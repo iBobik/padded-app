@@ -72,7 +72,9 @@ Risks
 - Static analysis and bounded harness execution can expose disqualifying defects, but receipts cover only the exact exercised code/cases, not an untested candidate closure or general codec safety. Synthetic geometry cannot certify physical input or displays.
 
 Open questions
-- None. The bounded synthetic deliverable, static audit and executed isolated non-secret harness are settled by D01–D06/D08; native unknowns and full candidate remediation are explicitly owned below, not prerequisites quietly imported into M001.
+- None
+
+The bounded synthetic deliverable, static audit and executed isolated non-secret harness are settled by D01–D06/D08; native unknowns and full candidate remediation are explicitly owned below, not prerequisites quietly imported into M001. The empty-list marker is normalized to the router's exact format; no question, scope or dependency was removed.
 
 ### M002 — deferred-safe-laboratory
 

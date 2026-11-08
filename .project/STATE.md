@@ -2,7 +2,7 @@
 pipeline: gsd-path/v2
 project: padded-app
 milestone: synthetic-walkthrough-and-proof-contracts
-phase: roadmap
+phase: plan
                     # inspect only for brownfield; greenfield starts at define
                     # roadmap only in program flow (CHARTER.md exists)
 status: done
@@ -37,3 +37,9 @@ it on completion. If this file and the artifacts disagree, the artifacts win
 - 2026-11-08 — decide — validated .project/SYNTHESIS.md D01-D09; no current unresolved user decisions; future VM, native proof and physical approval gates retained
 - 2026-11-08 — roadmap — roadmap started
 - 2026-11-08 — roadmap — program roadmap approved
+- 2026-11-08 — define — definition started
+- 2026-11-08 — define — milestone intent approved
+- 2026-11-08 — plan — planning started
+- 2026-11-08 — plan — plan gate failed after one revision: check_task_briefs rejects dynamic receipt output as source path and interface contracts as nonshared whole sections; structural SC/surface check passed; build not authorized
+- 2026-11-08 — plan — planning resumed
+- 2026-11-08 — plan — plan approved
