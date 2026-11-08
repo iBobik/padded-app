@@ -52,6 +52,15 @@ Walkthrough:
 2. Use synthetic held-input controls, then focus/capture/modeled-permission loss and disconnect/reconnect races. Observe local state cleared and releases delivered only to the original still-verified generation; otherwise show undelivered.
 3. Open two newly executed isolated harness runs and their distinct IDs, exact code hashes/revisions, input/case and artifact references. Inspect truncated/oversized/unsolicited/auth/server-proof/downgrade/fallback outcomes, the local model/slice label, the pinned candidate audit and unexecuted upstream blockers. Invalid receipts and a deliberately failing local harness case must remain visibly unsuccessful, never be replaced by a static “pass” resource.
 
+## Wave 3 — fix wave 1 cycle 1 review findings
+
+Goal: Repair the blocking findings of the wave 1 cycle 1 review without changing source task contracts.
+Review depth: full
+
+| Task | Title | Deps | Files |
+|------|-------|------|-------|
+| T004 | Fix wave 1 cycle 1 review findings in T002 | T002 | ProtocolProof/Fixtures, ProtocolProof/Package.swift, ProtocolProof/Sources, ProtocolProof/Tests, ProtocolProof/receipt-schema.json, ProtocolProof/verify.sh, docs/candidate-audit.md, docs/native-proof-gates.md, docs/proof-provenance.json |
+
 ## Intent coverage
 
 | Criterion | Task | Acceptance |
