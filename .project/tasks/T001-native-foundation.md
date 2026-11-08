@@ -3,9 +3,9 @@ id: T001
 title: Prove native rendering readiness and typed synthetic foundations
 wave: 1
 deps: []
-status: pending
-agent: null
-base: null
+status: done
+agent: build_t001
+base: fdb9b760b36c63a385e55618d1cf735686259459
 worktree: null
 task_branch: null
 files:
@@ -62,3 +62,21 @@ Heavy: yes
 ## Log
 
 - 2026-11-08 — created by planner; commands not executed during planning.
+- 2026-11-08 — coder preflight: isolated HEAD `fdb9b760b36c63a385e55618d1cf735686259459`, branch `gsd-path-task/T001`; only the orchestrator's task-frontmatter activation was dirty initially. Read coder role, isolated AGENTS/WORKFLOW, approved task, authoritative INTENT and generated unabridged intent view, program synthesis/charter and committed capability-map/pitfalls plus stack S16/S17. SC4 exists; declared product paths were absent and are new. T003 runtime/argument/native-environment contract text matches verbatim; no sibling, state, frontmatter or contract edits made.
+- 2026-11-08 — implementation: dependency-free Apple-SDK Swift package; replaceable SessionClient and typed in-memory effects; independent snapshot axes, GUID/challenge/ordered-generation gates, symbolic input origin/release, fixed profiles and bounded coordinate mapping. Added bounded duplicate-aware XML/binary typed importer, exact status/journal/receipt identity checks, supplied source-trust attributes, non-authenticating token metadata/pending binding and separate cleanup debt. Six synthetic XML originals, six independently generated bplist00 equivalents represented losslessly as hex, independent duplicate XML/binary negatives and pinned hashes; no excluded original copied or executed. Fixed seam, scenarios, diagnostics, evidence limits and command arguments documented in `docs/foundation-contracts.md`.
+- 2026-11-08 — checked `bash scripts/native-environment.sh /private/var/folders/44/hzrd8v4j0dz9p1f0s728tf0r0000gs/T/opencode/padded-t001-native-preflight`: exit 0, actual Xcode 27.2/27B52, Swift 6.4.2 and macOS27.2 SDK recorded. No install/license/developer-path/signing/permission change.
+- 2026-11-08 — intermediate `bash scripts/verify-foundation.sh` runs: `padded-foundation.fcBW0PXs` failed because SwiftPM flags preceded its build subcommand; fixed script argument placement. `padded-foundation.7sw3GmK8` failed compilation at main-actor Probe initialization; fixed main-thread actor entry. Logs retained under the temp root printed by each run. Subsequent `padded-foundation.GkykgUz7` passed native/runtime-only checks before the fixture matrix existed; not cited as complete task evidence. `padded-foundation.lmvmZxGB` passed native plus completed fixture/runtime tests before final inventory tightening.
+- 2026-11-08 — final coder Verify: `bash scripts/verify-foundation.sh`, exit 0. Retained `/private/var/folders/44/hzrd8v4j0dz9p1f0s728tf0r0000gs/T/opencode/padded-foundation.CctXvh8J/` (`foundation-result.json`, `environment/environment.json`, `build.log`, `tests.log`, executed-test inventory, fixture-input hashes, `native/native-probe.json`, execution log and own-view framebuffer/hosting/window PNGs). Actual NSApplication/NSWindow/NSHostingView draw and nonblank bitmap capture, real NSButton hitTest/performClick target/action, fullscreen enter and exit completion recorded. All 14 named DomainCoreTests passed (7 fixture-matrix methods including per-field/per-encoding cases; 7 runtime methods); no failed or skipped test family substituted. Verify checks required executed names, native steps and images and fails nonzero on absence. Parent still owns authoritative isolated Verify/acceptance/landing.
+- 2026-11-08 — limitations: all identities, tokens, work and input are synthetic; no real account/Keychain/credential/service/socket/clipboard/permission/event tap/VM path implemented or exercised. Native own-view/fullscreen prerequisite is not T003 surface, transport, authentication, physical-display or future native acceptance. Earlier script compatibility remains unsupported/unverified. No project Verify, stage, commit, push, worktree or pipeline mutation performed. Every foreground build/test/probe exited; final `pgrep -fl '/padded-foundation[.][^/]+/.*(NativeSurfaceProbe|xctest|swift-frontend)'` returned no matches (exit 1). Heavy execution slot released; ready for parent verification.
+- 2026-11-08 — orchestrator Verify (isolate gsd-path-task/T001): pass, exit 0; output tail:
+  ```
+  Foundation artifacts: /var/folders/44/hzrd8v4j0dz9p1f0s728tf0r0000gs/T//opencode/padded-foundation.9FYu0ijp
+  /var/folders/44/hzrd8v4j0dz9p1f0s728tf0r0000gs/T/opencode/padded-foundation.9FYu0ijp/environment/environment.json
+  Foundation Verify passed; retained artifacts: /var/folders/44/hzrd8v4j0dz9p1f0s728tf0r0000gs/T//opencode/padded-foundation.9FYu0ijp
+  ```
+- 2026-11-08 — orchestrator Verify (isolate gsd-path-task/T001): pass, exit 0; output tail:
+  ```
+  Foundation artifacts: /var/folders/44/hzrd8v4j0dz9p1f0s728tf0r0000gs/T//opencode/padded-foundation.2TmiLMdf
+  /var/folders/44/hzrd8v4j0dz9p1f0s728tf0r0000gs/T/opencode/padded-foundation.2TmiLMdf/environment/environment.json
+  Foundation Verify passed; retained artifacts: /var/folders/44/hzrd8v4j0dz9p1f0s728tf0r0000gs/T//opencode/padded-foundation.2TmiLMdf
+  ```
