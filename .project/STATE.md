@@ -2,10 +2,10 @@
 pipeline: gsd-path/v2
 project: padded-app
 milestone: synthetic-walkthrough-and-proof-contracts
-phase: plan
+phase: build
                     # inspect only for brownfield; greenfield starts at define
                     # roadmap only in program flow (CHARTER.md exists)
-status: done
+status: active
 branch: gsd-path/M001
                     # the router rebinds before any next-milestone file change
                     # the bound branch is never main; ship integrates it there
@@ -43,3 +43,4 @@ it on completion. If this file and the artifacts disagree, the artifacts win
 - 2026-11-08 — plan — plan gate failed after one revision: check_task_briefs rejects dynamic receipt output as source path and interface contracts as nonshared whole sections; structural SC/surface check passed; build not authorized
 - 2026-11-08 — plan — planning resumed
 - 2026-11-08 — plan — plan approved
+- 2026-11-08 — build — build started
