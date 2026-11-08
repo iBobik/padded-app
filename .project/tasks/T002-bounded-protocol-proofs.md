@@ -3,11 +3,11 @@ id: T002
 title: Execute bounded protocol refusal proofs with exact-code provenance
 wave: 1
 deps: []
-status: pending
-agent: null
-base: null
-worktree: null
-task_branch: null
+status: failed
+agent: build_t002
+base: fdb9b760b36c63a385e55618d1cf735686259459
+worktree: /Users/padded/.gsd-path/projects/524389d5962fb1bb24f9803bfb06dd6c8a15019b6a8caa8e0bd712e393eef24d/23973938a37de3ffcb9ed594011016bea4d14c663e2f0a6c1c36e0f19926b87b/task/T002
+task_branch: gsd-path-task/T002
 files:
   - ProtocolProof/Package.swift
   - ProtocolProof/Sources
@@ -60,3 +60,12 @@ Heavy: yes
 ## Log
 
 - 2026-11-08 — created by planner; commands not executed during planning.
+- 2026-11-08 — T002 coder preflight: isolated HEAD is fdb9b760b36c63a385e55618d1cf735686259459 on gsd-path-task/T002. Read isolated AGENTS.md, WORKFLOW.md, INTENT.md, actual generated helper intent context, coder role and committed synthesis/stack evidence; no owned SCs. All declared product paths are new. T002/T003 receipt seam confirmed verbatim; declared Verify path supplied by this patch. No task frontmatter/interface/criteria or other task files changed.
+- 2026-11-08 — Implemented original dependency-free ProtocolProof package: bounded PM frame/header/row decoder, checked products/output/input limits and symbolic endpoint/auth/server-proof/downgrade/fallback refusals; 34 enumerated fixture declarations, positive controls and all-header-prefix XCTest. Added local-only bounded evidence driver with fresh source/cache/build snapshots, source/executable/toolchain/fixture hashes, receipt v1 schema/strict validation, negative-control and repeated immutable sub-runs, failure retention and process-group cleanup. Added inherited pinned-candidate audit, original-authorship/knowledge provenance and outstanding D02/D03/D04/D05/D08 native gate specifications. No upstream/candidate code copied, installed, fetched or executed; all upstream/security/license/native blockers retained.
+- 2026-11-08 — Static inspection only: bash -n ProtocolProof/verify.sh passed; Python AST and fixture/schema/provenance JSON syntax passed; 34 declared fixture IDs match the independent required-ID set and their hex is well formed; git diff --check passed. These are syntax/contract inspections, NOT runtime evidence or acceptance verdicts.
+- 2026-11-08 — HEAVY VERIFY UNRUN: parent assigned the sole heavy slot to T001 and explicitly withheld Swift build/test, task Verify and model execution. No heavy command, candidate stack, credentials, network/account/Keychain/service/permission/VM operation or background process was launched. No generated execution receipt exists or is claimed. Implementation ready for parent-owned isolated authoritative Verify after slot release: bash ProtocolProof/verify.sh --output .verification/T002. Product project Verify not run.
+- 2026-11-08 — orchestrator Verify (isolate gsd-path-task/T002): fail, exit 1; output tail:
+  ```
+  /Users/padded/.gsd-path/projects/524389d5962fb1bb24f9803bfb06dd6c8a15019b6a8caa8e0bd712e393eef24d/23973938a37de3ffcb9ed594011016bea4d14c663e2f0a6c1c36e0f19926b87b/task/T002/.verification/T002/run-da981548-580d-4945-a6af-c5a257b80265/receipt.json
+  ```
+- 2026-11-09 — orchestrator rejection: receipt reports blocked/build failed and zero executed cases; no compiler cause inferred from the four-line build output. Full declared product patch, append-only Log and task-generated verification output retained at primary .git/gsd-path/rejections/T002-attempt1/retained-attempt.tar.gz; exact path set in rejection.json. Rejected patch SHA-256 3cfbf0e561d7db676aeed2241dad2bf589523890e4f46f86a6782e3809746e83; archive SHA-256 99434792b897f3004c59e81890ca2c4176f53f7939adb1102cd1634cb83a3b25. Only declared product files, owned task bookkeeping and generated .verification/T002 evidence were changed. One implementation redispatch is authorized by the unchanged build contract; retry must use a new clean base/isolate and preserve this failed evidence.
