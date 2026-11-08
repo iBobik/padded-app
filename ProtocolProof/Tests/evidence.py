@@ -17,6 +17,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 import uuid
 
@@ -316,6 +317,119 @@ def execute_cases(root, executable, fixtures, env):
     return cases, artifacts
 
 
+def proof_inventory(root):
+    """Verify the complete receipt closure, including the independently red run."""
+    main_path = regular(root, "receipt.json")
+    receipt = load_json(main_path)
+    validate(root, receipt)
+    if receipt["status"] != "pass" or {c["id"] for c in receipt["cases"]} != REQUIRED:
+        raise ValueError("incomplete main proof")
+    checks = load_json(regular(root, "validator-checks.json"))
+    if checks != [{"id": name, "result": "pass"} for name in (
+            "unknown-version", "malformed", "missing-evidence", "empty-green-run",
+            "false-upstream", "traversal", "absolute", "missing", "symlink",
+            "tampered-hash", "tampered-input", "tampered-file-bytes", "duplicate-json-key")]:
+        raise ValueError("incomplete validator proof")
+    retention = load_json(regular(root, "repeat-retention.json"))
+    if (retention.get("retention") != "pass" or retention.get("expectedNegativeControl") != "fail"
+            or len(retention.get("priorReceiptHashes", [])) != 2):
+        raise ValueError("incomplete repeat proof")
+    files = {"receipt.json"}
+    ids = [receipt["runID"]]
+    for index, item in enumerate(retention["priorReceiptHashes"]):
+        path = regular(root, item["path"])
+        if digest(path) != item["sha256"] or path.name != "receipt.json":
+            raise ValueError("changed sub-run receipt")
+        sub = load_json(path)
+        validate(path.parent, sub)
+        prefix = "expected-failure-" if index == 0 else "repeat-"
+        if (not path.parent.name.startswith(prefix) or sub["runID"] != path.parent.name
+                or sub["code"] != receipt["code"]
+                or sub["reviewedRevision"] != receipt["reviewedRevision"]):
+            raise ValueError("sub-run identity/source binding")
+        ids.append(sub["runID"])
+        if index == 0:
+            if (sub["status"] != "fail" or len(sub["cases"]) != 1
+                    or sub["cases"][0]["id"] != "deliberate-failure-control"
+                    or sub["cases"][0]["result"] != "fail"
+                    or sub["cases"][0]["observed"] != "refuse:server-proof"
+                    or load_json(regular(path.parent, "observations/deliberate-failure-control-exit.json"))["exitCode"] != 1):
+                raise ValueError("negative control not preserved")
+        elif sub["status"] != "pass" or {c["id"] for c in sub["cases"]} != REQUIRED:
+            raise ValueError("incomplete repeat execution")
+        files.add(item["path"])
+        for field in ("code", "artifacts"):
+            files.update((path.parent.relative_to(root) / x["path"]).as_posix() for x in sub[field])
+        files.update((path.parent.relative_to(root) / c["inputPath"]).as_posix() for c in sub["cases"])
+    if len(set(ids)) != 3 or retention.get("distinctRunIDs") != ids:
+        raise ValueError("non-distinct run IDs")
+    for field in ("code", "artifacts"):
+        files.update(x["path"] for x in receipt[field])
+    files.update(c["inputPath"] for c in receipt["cases"])
+    if not {"validator-checks.json", "repeat-retention.json", "source-review.json"} <= files:
+        raise ValueError("unbound proof artifact")
+    return [record(root, regular(root, name)) for name in sorted(files)]
+
+
+def retention_scratch():
+    # Do not trust TMPDIR, HOME, an output argument, or a caller-supplied retention
+    # destination. getconf reads the OS-assigned per-user Darwin scratch location.
+    raw = subprocess.check_output(["/usr/bin/getconf", "DARWIN_USER_TEMP_DIR"],
+                                  env={"PATH": "/usr/bin:/bin"}, text=True, timeout=5).strip()
+    if not re.fullmatch(r"/(?:private/)?var/folders/[A-Za-z0-9_-]+/[A-Za-z0-9_-]+/T/", raw):
+        raise ValueError("unexpected OS scratch root")
+    scratch = Path("/private") / raw.lstrip("/") if raw.startswith("/var/") else Path(raw)
+    scratch = scratch / "opencode"
+    if (not scratch.is_dir() or any(p.is_symlink() for p in (scratch, *scratch.parents))
+            or scratch.stat().st_uid != os.getuid()):
+        raise ValueError("safe pre-existing opencode scratch required")
+    return scratch
+
+
+def retain_proof(invocation):
+    inventory = proof_inventory(invocation)
+    scratch = retention_scratch()
+    if scratch == REPO or REPO in scratch.parents or invocation == scratch or invocation in scratch.parents:
+        raise ValueError("retention must be outside disposable proof/worktree")
+    bundle = Path(tempfile.mkdtemp(prefix="padded-protocol-proof-", dir=scratch))
+    target = bundle / invocation.name
+    target.mkdir(mode=0o700)
+    try:
+        # Copy only the validated evidence closure, never HOME, caches, arbitrary
+        # output siblings or SwiftPM symlinks. Preserve every receipt-relative path
+        # and byte, including nested build executable and all command metadata.
+        for item in inventory:
+            source = regular(invocation, item["path"])
+            destination = target / item["path"]
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            with source.open("rb") as incoming, destination.open("xb") as outgoing:
+                shutil.copyfileobj(incoming, outgoing)
+            destination.chmod(0o500 if os.access(source, os.X_OK) else 0o400)
+        if proof_inventory(target) != inventory or proof_inventory(invocation) != inventory:
+            raise ValueError("retained proof bytes changed")
+        # A separate manifest binds the original invocation to the byte-identical
+        # copy without changing receipt v1 or rewriting historical absolute argv.
+        manifest = bundle / "retention.json"
+        write_json(manifest, {"schemaVersion": 1, "status": "complete",
+                              "sourceInvocation": str(invocation), "retainedInvocation": str(target),
+                              "reviewedRevision": load_json(target / "receipt.json")["reviewedRevision"],
+                              "files": inventory,
+                              "excluded": "Unreferenced build intermediates, caches and temporary HOME only; no proof artifacts excluded."})
+        if load_json(manifest)["files"] != proof_inventory(target):
+            raise ValueError("retention manifest integrity")
+        manifest.chmod(0o400)
+        for directory in sorted((p for p in target.rglob("*") if p.is_dir()), reverse=True):
+            directory.chmod(0o500)
+        target.chmod(0o500)
+        print("Retained proof manifest: " + str(manifest), flush=True)
+        for item in load_json(target / "repeat-retention.json")["priorReceiptHashes"]:
+            print(target / item["path"], flush=True)
+        print(target / "receipt.json", flush=True)
+    except BaseException:
+        print("Incomplete retained proof (not acceptance evidence): " + str(bundle), file=sys.stderr, flush=True)
+        raise
+
+
 def main(output):
     if sys.version_info < (3, 9):
         raise ValueError("Python 3.9+ required")
@@ -516,6 +630,13 @@ def main(output):
         return 1
     write_json(invocation / "receipt.json", receipt)
     print(invocation / "receipt.json", flush=True)
+    # Exit zero only after the full three-run proof survives independently of the
+    # disposable worktree. Failed/incomplete copies never replace original output.
+    try:
+        retain_proof(invocation)
+    except BaseException as error:
+        print("Proof retention failed: " + str(error), file=sys.stderr, flush=True)
+        return 1
     return 0
 
 

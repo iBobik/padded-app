@@ -158,6 +158,34 @@ the driver exercises these refusals, actual altered-file bytes, duplicate JSON
 keys, empty green runs and false upstream claims in `validator-checks.json`. T003 must apply
 the same file/hash and status checks rather than trust a green process exit.
 
+### Evidence lifetime across verification-sidecar retirement
+
+The required `--output` still holds the original unique invocation and unchanged
+v1 receipts. Before a successful exit, Verify additionally copies the complete
+receipt-linked evidence closure into a fresh `padded-protocol-proof-*` directory
+under the OS-assigned Darwin user temporary directory's existing `opencode/`
+scratch folder. It accepts no retention destination argument and does not trust
+`TMPDIR` or `HOME` for this copy. Unsafe/symlinked scratch locations fail closed.
+This copy is outside the disposable verification worktree; stdout prints its
+`retention.json` manifest and all three retained receipt paths for the parent and
+reviewer to collect before retiring the sidecar. This is scratch retention, not
+a promise of backup or survival of OS/user scratch cleanup.
+
+The copy preserves receipt bytes, relative paths and hashes: source snapshots,
+toolchain/dependency/build/test/command records, executable, inputs, observations,
+validator checks and repeat/negative-control evidence. It excludes unreferenced
+build intermediates, temporary HOME and caches, not proof artifacts. Historical
+absolute command/environment paths remain provenance of the original execution,
+not instructions to rerun it. The separate manifest binds source and retained
+invocations to a complete file/hash inventory; it is not a replacement receipt.
+Both inventories and every retained receipt are revalidated after copying;
+missing/changed bytes, lost red control, incomplete repeat or validator evidence
+make Verify nonzero. Files are made read-only and each new invocation uses a new
+exclusive retention directory. Never substitute a coder selfcheck for the
+parent's authoritative isolated invocation. The old T002 authoritative artifacts
+were lost; this mechanism retains replacement execution, not a reconstruction
+or claim to have recovered those missing historical bytes.
+
 **Execution status is in generated receipts only.** This source document records
 no successful build/test/native result. Source audit and future specifications
 are not passing runtime tests.
