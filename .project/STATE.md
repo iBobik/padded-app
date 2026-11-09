@@ -69,3 +69,4 @@ it on completion. If this file and the artifacts disagree, the artifacts win
 - 2026-11-09 — build — build started
 - 2026-11-09 — build — T002 contract question requires owner ruling: approved artifacts do not uniquely define operation/storage input; no implementation failure or VM dependency; preserve T001 request-v1 and T004 separately wired controls
 - 2026-11-09 — build — T002 owner ruling: Samostatný požadavek (recommended); paired T002/T004 input convention and PLAN clarified; question resolved without failed-implementation retry or native effects
+- 2026-11-09 — build — wave 1/5 done; cycle 1 full review pass T001 T002 T003; canonical review collected and validated; panel off; native proof remains unverified
