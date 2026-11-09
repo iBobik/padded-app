@@ -2,7 +2,7 @@
 pipeline: gsd-path/v2
 project: padded-app
 milestone: synthetic-walkthrough-and-proof-contracts
-phase: build
+phase: ship
                     # inspect only for brownfield; greenfield starts at define
                     # roadmap only in program flow (CHARTER.md exists)
 status: active
@@ -48,3 +48,4 @@ it on completion. If this file and the artifacts disagree, the artifacts win
 - 2026-11-09 — build — T002 first isolated Verify failed at build before cases; rejected patch and output archived with hashes; sole unchanged-contract retry pending fresh isolation
 - 2026-11-09 — build — wave 1 passed full review cycle 2; t002_ac1 and t002_ac2 closed by retained authoritative T004 evidence; panel off; wave 2 ready
 - 2026-11-09 — build — completion metadata recovery: moved review/wave-1.cycle1.retained-T004.json to build/evidence/retained-T004.json (SHA256 ffe7d22b1ae42d141a4ef3befbbcc2f1a54a436c1524b53fd76400a9dee1d1be) and review/wave-2.retained-T003.json to build/evidence/retained-T003.json (SHA256 866d6809361758aba4efdfc943e584805bef2dea7791d11bb8102d6581be9d13); byte-identical mapping receipts verified against HEAD; historical review references resolve through this relocation record; product, verdicts and execution evidence unchanged
+- 2026-11-09 — ship — build done; final review pending
