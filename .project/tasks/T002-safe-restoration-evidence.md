@@ -3,10 +3,10 @@ id: T002
 title: Implement complete synthetic restore retention and evidence validation
 wave: 1
 deps: [T001]
-status: in-progress
-agent: build_t002
-base: 1cebafefb90e8e27a3566706eace018ddfcb366b
-worktree: /Users/padded/padded-app
+status: pending
+agent: null
+base: null
+worktree: null
 task_branch: null
 files:
   - Laboratory/Package.swift
@@ -40,6 +40,14 @@ M2-D02/D04 require complete per-clone closure and retained evidence outside repl
 - evidence-v1 has exact keys schemaVersion, evidenceClass, status, binding, provenance, requiredCaseSet, cases, files, interruption, completeness, retention; binding follows request-v1; provenance has codeRevision, artifactDigests, configurationDigest, termsReferences, approvalReferences, enrollmentReferences, measurementScope, units, samplingLimits; requiredCaseSet is laboratory-v1; cases each have id, expected, observed, result, inputReferences, outputReferences, controlReferences; files each have relativePath, sha256, byteCount; interruption is none/run/retention/restore; completeness is complete/incomplete; retention has namespace, state, journalReference. status is pass/fail/blocked/unknown, and native pass requires authenticated provenance and every applicable case from Laboratory/Contracts/required-cases-v1.json, never just a nonempty list. Finalized files are append-only and retained outside replaceable clone state.
 - Laboratory/Verification/readiness.py provides `check(mode, scratch)` for mode swift/app; it records bounded actual selected tool/SDK/OS observations and fails blocked before dependent build when unavailable, without install, onboarding, developer selection or terms acceptance. scratch is caller-created exclusive temporary storage, not a repository source path.
 
+- LabTransactions.runModel consumes a strict model transaction envelope with exact keys schemaVersion, operation, request, interruptionPoint: schemaVersion is 1; operation is capture/restore/recover/discover/contention; request embeds unchanged request-v1; interruptionPoint is null or a supported documented journal boundary. T002 documents bounded relative synthetic storage and boundary identifiers; T004 consumes them under explicit caller-created scratch. No native effects or caller-selected external paths.
+
+## SAFE transaction input clarification — owner ruling 2026-11-09
+
+`runModel` consumes a separate strict version-1 model transaction envelope, not a modified request-v1: exact top-level keys `schemaVersion`, `operation`, `request`, `interruptionPoint`. `schemaVersion` is 1; `request` is the unchanged request-v1 object passed directly to LabContracts; `operation` is capture/restore/recover/discover/contention; `interruptionPoint` is null or a documented stable journal-boundary identifier. Unknown/duplicate keys, unsupported operation/boundary combinations and native-effect requests refuse before mutation. Repeated restore is multiple real restore calls, not a decorative counter. Operations act only on small caller-created synthetic state beneath the explicit scratch root. No caller-selected absolute path, home default, real baseline or persistent native store is introduced.
+
+T002 owns and documents the bounded transaction envelope, journal-boundary identifiers and deterministic relative synthetic baseline/active/staging/results layout in its owned source/tests. Results remain outside replaceable active state, append-only, discoverable after reload; same-clone operations synchronize while distinct clones have independent namespaces. T004 uses this same documented envelope/layout, rather than inventing filesystem control inputs. Both public Swift signatures and T001 schemas/source remain unchanged. This clarification selects input convention only; all existing ACs, evidence output, failure preservation and SAFE/native limits remain binding.
+
 ## Intent coverage
 
 - None
@@ -62,5 +70,6 @@ Heavy: no
 ## Log
 
 - 2026-11-09 — created by planner; SAFE implementation, not native restore or authentication evidence.
+- 2026-11-09 — Orchestrator answer: owner selected verbatim “Samostatný požadavek (recommended)”. Use the separate strict model transaction envelope in Interface contract clarification, containing unchanged request-v1; operation/interruption are explicit, storage stays beneath caller-created synthetic scratch. Paired T004 contract and PLAN dependency note clarified; no T001 change, criterion waiver, native authorization or failed-implementation retry. Sources: T002 AC1–4; T004 Approach and AC1–2; PLAN SAFE boundary and Dependency notes; SYNTHESIS M2-D02/D04/D05; owner interactive ruling 2026-11-09.
 - 2026-11-09 — coder preflight: HEAD 1cebafefb90e8e27a3566706eace018ddfcb366b on gsd-path/M002; only existing task activation metadata was dirty. Read coder role/template, supplied generated intent context, approved PLAN, settled milestone SYNTHESIS, WORKFLOW, T001 and all consuming sibling interface contracts, committed request/baseline/evaluation schemas, producer implementation, manifest, fixtures and readiness/retention verifier patterns. No product files changed or build/test/native commands run.
 - 2026-11-09 — NEEDS-ORCHESTRATOR: What is the approved caller-input/storage convention for selecting capture, restore/repeat, contention and interruption/recovery through the unchanged public runModel(request, scratch) seam? — readings: (A) request is exactly request-v1 and each call executes one fixed complete synthetic scenario using a newly defined private scratch layout; (B) caller selects individual operations/interruption boundaries and supplies existing synthetic baseline/active/result locations through an additional request or scratch-control convention. T002 Interface contract fixes only the byte-oriented runModel signature and evidence output, while Approach/AC1–2 require real capture/restore/recovery and T004 Approach item 3 plus AC1–2 require distinct wired capture/restore/contention/interruption/discovery controls and reload preservation. Laboratory/Contracts/request-v1.json lines 6–8 permits exactly schemaVersion/evidenceClass/binding/prerequisites/capacity/baseline; Laboratory/Sources/LabContracts/LabContracts.swift lines 95–96 enforces those exact keys, and baseline component relativePath does not designate baseline versus active/results locations or an operation. Neither the approved task contracts nor PLAN Dependency notes specify that missing convention. Adding operation fields would violate T001's strict seam; inventing a caller-visible filesystem control protocol would silently expand it. Blocked before product implementation pending an append-only Orchestrator answer defining one convention; existing T001 source/contracts and all root M001 products remain untouched. Verify not run because implementation preflight is blocked; no child processes started, no sidecar entered, no scratch/evidence tree created, no Git mutation performed.

@@ -39,6 +39,12 @@ M2-D01 requires a distinct app target and Bundle ID, preserving the unsigned syn
 - Laboratory/Verification/readiness.py provides `check(mode, scratch)` for mode swift/app; it records bounded actual selected tool/SDK/OS observations and fails blocked before dependent build when unavailable, without install, onboarding, developer selection or terms acceptance. scratch is caller-created exclusive temporary storage, not a repository source path.
 - Laboratory/PaddedLaboratory.xcodeproj provides scheme PaddedLaboratorySafe compiling Laboratory/App with LabContracts and LabTransactions only, unsigned and without Virtualization/native adapters; later native integration must preserve this exact no-effects Safe build and console.py walkthrough. Laboratory/App presents Laboratory runner console; model paths remain available without native authorization.
 
+- LabTransactions.runModel consumes a strict model transaction envelope with exact keys schemaVersion, operation, request, interruptionPoint: schemaVersion is 1; operation is capture/restore/recover/discover/contention; request embeds unchanged request-v1; interruptionPoint is null or a supported documented journal boundary. T002 documents bounded relative synthetic storage and boundary identifiers; T004 consumes them under explicit caller-created scratch. No native effects or caller-selected external paths.
+
+## Paired SAFE input clarification — 2026-11-09
+
+Consume T002's documented strict version-1 transaction envelope with exact keys schemaVersion/operation/request/interruptionPoint; request embeds unchanged request-v1, operation is capture/restore/recover/discover/contention, and interruptionPoint is null or a supported documented journal boundary. Use repeated restore calls for repeat; use the T002-documented relative synthetic baseline/active/staging/results layout under explicit caller-created scratch. No hidden filesystem control protocol, arbitrary external paths or T001 schema changes. Reload discovers retained red/interrupted evidence through this same seam. All existing ACs and SAFE/native limits remain unchanged. Authority: owner selected “Samostatný požadavek (recommended)” for T002's contract question, 2026-11-09.
+
 ## Intent coverage
 
 - None
