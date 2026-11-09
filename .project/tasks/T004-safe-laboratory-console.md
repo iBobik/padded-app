@@ -3,9 +3,9 @@ id: T004
 title: Deliver the real inert Laboratory runner console and own-view walkthrough
 wave: 2
 deps: [T001, T002]
-status: pending
-agent: null
-base: null
+status: done
+agent: build_t004
+base: 8d7bff2f0d7dfd41e069c117d9ef534446b3bd2e
 worktree: null
 task_branch: null
 files:
@@ -86,3 +86,8 @@ Heavy: yes
 - 2026-11-09 — final proof survives outside retiring source/sidecar: /private/var/folders/44/hzrd8v4j0dz9p1f0s728tf0r0000gs/T/opencode/padded-m002-t004-geyomsmg/result.json SHA256 00fd08ef06e971872a7d5e0e64135de64d2b50bea179e8a0d95c40097a854a31; output-inventory.json SHA256 2f2280760c2570c5b1f0b890f12d0fc8147e7d1f49b7f72cd009de45080b3a90; retained 298691193 bytes. Actual executed app SHA256 ac542411c19c7e3f73073da0ed3ec68048ea42f3a86cfa1696dfc34d71f85d7c. Current/reject-all/allow-all raw logs SHA256 respectively 6554ec52402fb858f2b541d15ff594e24262833ae5ea2094419be77ed4a3f893 / 305b1ee59e0e743dd5487cc975e5c0e8974e118ff8435637f83d2986f0678927 / 0e0c9c6656243d35f52cea9ce781f4707ca5132e7d334ed7a01b17efe0b58baf. Final rendered red-discovery bitmap current/evidence/124-final-reloaded-console.png SHA256 f60c889e0f847eacdec2fc3288a211e09ebcf68d222d3256ae4b6e35b709127d. Rehashed all 29 retained input files against current repository sources: exact match. All 13 readiness observations and eight dependent command groups exited without timeout/leftover; remaining owned processes false. git diff --check exited 0.
 - 2026-11-09 — ready for parent independent authoritative sidecar Verify/review/landing, not self-acceptance. Complete coder-changed path set: Laboratory/App/main.swift; Laboratory/App/ConsoleController.swift; Laboratory/App/SyntheticConfiguration.swift; Laboratory/App/Scenarios.swift; Laboratory/PaddedLaboratory.xcodeproj/project.pbxproj; Laboratory/PaddedLaboratory.xcodeproj/xcshareddata/xcschemes/PaddedLaboratorySafe.xcscheme; Laboratory/Tests/OwnView/OwnViewWalkthrough.swift; Laboratory/Verification/console.py; Laboratory/Verification/safe_scope.py; this append-only task Log. Parent-owned dirty STATE.md and task activation metadata were not edited. No producer/library/schema/manifest/M001/archive/excluded-original change, root suite/project Verify, native task dispatch/effect, VM object/resource/image/mount/download/boot, endpoint/socket, personal HOME/configuration/account/service/Keychain/credential input, signing/trust/consent/event/AX/TCC/screen-capture effect, install/onboarding/license/developer-selection mutation, delegation, staging/commit/push/worktree creation or authoritative-sidecar access. SC1–SC4 remain native-unverified; temporary retained synthetic proof is not native durability, a persistent lab store or a backup.
 - 2026-11-09 — orchestrator recovery: checkpoint of parent readiness-resolution STATE Log refused while task product paths were pending; diagnostic found no transaction or lost work. All 29 retained coder input hashes match the live source. Preserved exactly nine task-owned regular untracked product files, with SHA256/modes, by moving them to /private/var/folders/44/hzrd8v4j0dz9p1f0s728tf0r0000gs/T/opencode/padded-m002-t004-recovery-yfs3p_yh/preserved; manifest.json records old dispatch base 5d37b1157a577916c06a8e52e995740a50e5129b and proof hash. No code edited, discarded or accepted; prior coder evidence remains historical. Return task metadata to pending for a clean bookkeeping base, retire only untouched old verification sidecar, then prepare/activate the same task and restore exact preserved bytes before authoritative Verify. No task/AC/wave/intent change, implementation-failure retry, runtime upgrade or native effect is authorized by this recovery.
+- 2026-11-09 — orchestrator Verify (sidecar gsd-path-verify/task-t004-verify): pass, exit 0; output tail:
+  ```
+  T004 retained evidence: /private/var/folders/44/hzrd8v4j0dz9p1f0s728tf0r0000gs/T/opencode/padded-m002-t004-p6ept7bd
+  T004 pass; model-only/native-unverified; /private/var/folders/44/hzrd8v4j0dz9p1f0s728tf0r0000gs/T/opencode/padded-m002-t004-p6ept7bd/result.json
+  ```

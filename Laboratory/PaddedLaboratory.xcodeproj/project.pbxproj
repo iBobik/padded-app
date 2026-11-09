@@ -1,0 +1,73 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+		A00000000000000000000001 = {isa = PBXBuildFile; fileRef = B00000000000000000000001; };
+		A00000000000000000000002 = {isa = PBXBuildFile; fileRef = B00000000000000000000002; };
+		A00000000000000000000003 = {isa = PBXBuildFile; fileRef = B00000000000000000000003; };
+		A00000000000000000000004 = {isa = PBXBuildFile; fileRef = B00000000000000000000004; };
+		A00000000000000000000005 = {isa = PBXBuildFile; fileRef = B00000000000000000000005; };
+		A00000000000000000000006 = {isa = PBXBuildFile; productRef = F00000000000000000000002; };
+		A00000000000000000000007 = {isa = PBXBuildFile; productRef = F00000000000000000000003; };
+		B00000000000000000000001 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/main.swift; sourceTree = SOURCE_ROOT; };
+		B00000000000000000000002 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/ConsoleController.swift; sourceTree = SOURCE_ROOT; };
+		B00000000000000000000003 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/SyntheticConfiguration.swift; sourceTree = SOURCE_ROOT; };
+		B00000000000000000000004 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/Scenarios.swift; sourceTree = SOURCE_ROOT; };
+		B00000000000000000000005 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tests/OwnView/OwnViewWalkthrough.swift; sourceTree = SOURCE_ROOT; };
+		B00000000000000000000006 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PaddedLaboratorySafe.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		C00000000000000000000001 = {isa = PBXGroup; children = (B00000000000000000000001, B00000000000000000000002, B00000000000000000000003, B00000000000000000000004, B00000000000000000000005, C00000000000000000000002); sourceTree = "<group>"; };
+		C00000000000000000000002 = {isa = PBXGroup; name = Products; children = (B00000000000000000000006); sourceTree = "<group>"; };
+		D00000000000000000000001 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A00000000000000000000001, A00000000000000000000002, A00000000000000000000003, A00000000000000000000004, A00000000000000000000005); runOnlyForDeploymentPostprocessing = 0; };
+		D00000000000000000000002 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (A00000000000000000000006, A00000000000000000000007); runOnlyForDeploymentPostprocessing = 0; };
+		D00000000000000000000003 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		E00000000000000000000001 = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E00000000000000000000003;
+			buildPhases = (D00000000000000000000001, D00000000000000000000002, D00000000000000000000003);
+			buildRules = (); dependencies = ();
+			name = PaddedLaboratorySafe;
+			packageProductDependencies = (F00000000000000000000002, F00000000000000000000003);
+			productName = PaddedLaboratorySafe;
+			productReference = B00000000000000000000006;
+			productType = "com.apple.product-type.application";
+		};
+		E00000000000000000000002 = {isa = XCConfigurationList; buildConfigurations = (E00000000000000000000004); defaultConfigurationIsVisible = 0; defaultConfigurationName = Safe; };
+		E00000000000000000000003 = {isa = XCConfigurationList; buildConfigurations = (E00000000000000000000005); defaultConfigurationIsVisible = 0; defaultConfigurationName = Safe; };
+		E00000000000000000000004 = {
+			isa = XCBuildConfiguration; name = Safe;
+			buildSettings = {CLANG_ENABLE_MODULES = YES; MACOSX_DEPLOYMENT_TARGET = 13.0; SDKROOT = macosx; SWIFT_VERSION = 5.0; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; };
+		};
+		E00000000000000000000005 = {
+			isa = XCBuildConfiguration; name = Safe;
+			buildSettings = {
+				CODE_SIGNING_ALLOWED = NO; CODE_SIGNING_REQUIRED = NO; CODE_SIGN_IDENTITY = "";
+				ENABLE_APP_SANDBOX = NO; ENABLE_HARDENED_RUNTIME = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Padded Laboratory SAFE";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
+				PRODUCT_BUNDLE_IDENTIFIER = io.padded.laboratory.safe;
+				PRODUCT_NAME = PaddedLaboratorySafe;
+				MARKETING_VERSION = 1.0; CURRENT_PROJECT_VERSION = 1;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+			};
+		};
+		F00000000000000000000001 = {isa = XCLocalSwiftPackageReference; relativePath = .; };
+		F00000000000000000000002 = {isa = XCSwiftPackageProductDependency; package = F00000000000000000000001; productName = LabContracts; };
+		F00000000000000000000003 = {isa = XCSwiftPackageProductDependency; package = F00000000000000000000001; productName = LabTransactions; };
+		F00000000000000000000004 = {
+			isa = PBXProject;
+			attributes = {BuildIndependentTargetsInParallel = NO; LastUpgradeCheck = 1600; };
+			buildConfigurationList = E00000000000000000000002;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base);
+			mainGroup = C00000000000000000000001;
+			packageReferences = (F00000000000000000000001);
+			productRefGroup = C00000000000000000000002;
+			projectDirPath = ""; projectRoot = "";
+			targets = (E00000000000000000000001);
+		};
+	};
+	rootObject = F00000000000000000000004;
+}
