@@ -3,10 +3,10 @@ id: T002
 title: Implement complete synthetic restore retention and evidence validation
 wave: 1
 deps: [T001]
-status: pending
-agent: null
-base: null
-worktree: null
+status: in-progress
+agent: build_t002
+base: 1cebafefb90e8e27a3566706eace018ddfcb366b
+worktree: /Users/padded/padded-app
 task_branch: null
 files:
   - Laboratory/Package.swift
@@ -62,3 +62,5 @@ Heavy: no
 ## Log
 
 - 2026-11-09 — created by planner; SAFE implementation, not native restore or authentication evidence.
+- 2026-11-09 — coder preflight: HEAD 1cebafefb90e8e27a3566706eace018ddfcb366b on gsd-path/M002; only existing task activation metadata was dirty. Read coder role/template, supplied generated intent context, approved PLAN, settled milestone SYNTHESIS, WORKFLOW, T001 and all consuming sibling interface contracts, committed request/baseline/evaluation schemas, producer implementation, manifest, fixtures and readiness/retention verifier patterns. No product files changed or build/test/native commands run.
+- 2026-11-09 — NEEDS-ORCHESTRATOR: What is the approved caller-input/storage convention for selecting capture, restore/repeat, contention and interruption/recovery through the unchanged public runModel(request, scratch) seam? — readings: (A) request is exactly request-v1 and each call executes one fixed complete synthetic scenario using a newly defined private scratch layout; (B) caller selects individual operations/interruption boundaries and supplies existing synthetic baseline/active/result locations through an additional request or scratch-control convention. T002 Interface contract fixes only the byte-oriented runModel signature and evidence output, while Approach/AC1–2 require real capture/restore/recovery and T004 Approach item 3 plus AC1–2 require distinct wired capture/restore/contention/interruption/discovery controls and reload preservation. Laboratory/Contracts/request-v1.json lines 6–8 permits exactly schemaVersion/evidenceClass/binding/prerequisites/capacity/baseline; Laboratory/Sources/LabContracts/LabContracts.swift lines 95–96 enforces those exact keys, and baseline component relativePath does not designate baseline versus active/results locations or an operation. Neither the approved task contracts nor PLAN Dependency notes specify that missing convention. Adding operation fields would violate T001's strict seam; inventing a caller-visible filesystem control protocol would silently expand it. Blocked before product implementation pending an append-only Orchestrator answer defining one convention; existing T001 source/contracts and all root M001 products remain untouched. Verify not run because implementation preflight is blocked; no child processes started, no sidecar entered, no scratch/evidence tree created, no Git mutation performed.
