@@ -1,0 +1,10 @@
+{
+  "task": "T003",
+  "landing": "b43623d57fbfcc51200f817cabac05571aa57787",
+  "authoritativeVerify": "/Users/padded/padded-app/.git/gsd-path/dispatch/gsd-path-M001/T003/manual-2026-11-09T003712+0000/verify.json",
+  "originalRoot": "/private/var/folders/44/hzrd8v4j0dz9p1f0s728tf0r0000gs/T/opencode/padded-t003-uz0it8ks",
+  "preservedRoot": "/Users/padded/padded-app/.git/gsd-path/evidence/T003-b43623d57fbfcc51200f817cabac05571aa57787",
+  "inventorySHA256": "781f284952a1300171d2fc959faf48018aac1ae123e718fa8c2ef371e32cd300",
+  "filesChecked": 276,
+  "note": "Byte-identical inventoried proof artifacts preserved, no product command rerun; original absolute paths remain provenance."
+}

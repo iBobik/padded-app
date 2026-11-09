@@ -1,0 +1,79 @@
+# Charter — Padded
+
+Status: approved — 2026-11-08
+Review panel: off
+
+## Vision
+
+Padded nahradí ruční používání padded.sh a Apple Screen Sharing nativní macOS aplikací. Po jednorázovém nastavení uživatel vybere doménu a otevře její ověřenou vlastní plochu v samostatném fullscreen Space, v ostré kvalitě, bez schránky s heslem a s předvídatelným vstupem. Domény zůstávají standardními macOS účty sdílejícími hostitelský systém, nikoli VM ani úplnou bezpečnostní izolací.
+
+Zdroj zadání: [INIT_PLAN.md](../INIT_PLAN.md), verze 0.1, 2026-11-04. Podrobné produktové a bezpečnostní požadavky tohoto dokumentu jsou vstupem pro roadmapu a jednotlivé INTENT.md; technické návrhy a tvrzení o externích implementacích nejsou ověřenými rozhodnutími. [padded.sh](../padded.sh) deklaruje verzi 0.4.11; jeho chování musí teprve doložit statická inspekce a izolované testy.
+
+## Full scope: in
+
+- Technická proveditelnost před plošným přepisem: prokázat vlastní GUI relaci standardního účtu za přihlášeného řídicího účtu, ověření identity endpointu i cílové relace, autentizaci bez schránky, same-host transport, obraz, fullscreen, klávesnici a reconnect. Zaznamenat důkazy, licenci a podporované prostředí. Selhání vyžaduje nový návrh nebo explicitní změnu rozsahu, ne přeznačení launcheru na hotové MVP.
+- Vlastní klient a každodenní UX01–UX09: připojení jednou akcí, uložená plná kvalita před zobrazením plochy, konzistentní fullscreen Space, stabilní geometrie, Command Space do zaměřené domény, bezpečné uvolnění vstupu a konkrétní diagnostika. Omezení kvality či rozlišení se oznamují, nikoli skrývají.
+- Životní cyklus: bezpečné převzetí existujících domén, create standardního účtu s náhodným heslem, přehled, onboarding, doctor, obnova po pádu, idempotentní transakce, zámky operací, reconciliation a odstranění s uchováním home v privátní karanténě. Odpojení, zamčení, odhlášení a odstranění jsou odlišné operace.
+- Credentials a oprávnění: systémový Keychain, GUID identity, obnovitelné pending transakce bez resetu živého hesla, respektování souhlasů; úzce vymezený broker s ověřeným IPC klientem a autorizací konkrétní operace. Zachovat uživatelské home ACL, chránit interní metadata, zámky a karanténu.
+- Bezpečná laboratoř: neprivilegovaný backend, disposable macOS VM se syntetickými účty a kontrolované fyzické testy. Oddělit produkční a laboratorní podpisy. Testovat skutečné systémové chování; fake backend ani VM samy nepotvrzují fyzický displej či High Performance.
+- První verze pro osobní použití: UX01–UX09, bezpečnostní revize, migrace, podpis potřebný pro schválený lokální provoz a testování oprávnění, aktualizace a odinstalace helperu se zachováním domén. Zdokumentovat podporovaný hardware, OS, limity odemykání a naměřené profily. Veřejná distribuce a její notarizační workflow vyžadují nové schválení.
+- Následná, odděleně schvalovaná etapa šablon: soukromý konzistentní draft, allowlist export, kontrola secrets a vytvoření z pevné verze s novou identitou. Není podmínkou prvního vydání. Veřejný katalog není nyní schváleným výstupem programu.
+
+## Full scope: out (vetoes)
+
+- „Nevratné mazání dat, vzdálený přístup z internetu a obecné spouštění příkazů jako root nejsou součástí MVP.“
+- „Virtuální stroje jsou v tomto návrhu především bezpečné vývojové a testovací prostředí, nikoli neodsouhlasená změna všech domén na VM.“
+- „Nikdy automaticky nepřejít na sdílení Bobikovy konzole ani na anonymního hosta, a to ani po chybě autentizace.“ Při neověřené relaci neodesílat vstup ani ji prezentovat jako správnou doménu; credentials předávat jen ověřenému cíli podle bezpečně prokázané autentizační posloupnosti.
+- „Heslo se nesmí objevit v URL, argumentech procesu, environment proměnné, logu, crash reportu, testovacím záznamu ani systémové schránce.“ Administrátorské heslo se neukládá.
+- „Aplikace nesmí obcházet Secure Input ani předpokládat, že oprávnění root tyto souhlasy nahrazuje.“ Neobcházet TCC, Keychain, FileVault, Secure Token ani odmítnutý přístup; nekopírovat TCC databáze.
+- Žádné nevyžádané síťové služby, otevření Screen Sharing do sítě, přepsání existujících home ACL či nastavení starých účtů, reset funkčního hesla, globální zásahy do loginwindow/WindowServer ani destruktivní reconnect.
+- „Agent nedostane sudo do skutečného hostitele, Bobikovu Keychain ani produkční podpisové klíče.“ Hostitelské služby a instalaci helperu schvaluje uživatel zvlášť podle konkrétních důsledků.
+- „Nepřipojovat do VM Bobikův home, Keychain, SSH agent, hesla, produkční certifikáty ani osobní cloudové účty.“ Sdílení schránky, složek, USB a další passthrough jsou standardně vypnuté; NAT sám není izolace od hostitele/LAN.
+- Nevratný purge ani veřejný katalog se neplánují v nyní schváleném rozsahu. Neprovádět komunitní recepty automaticky jako root, neexportovat celý home místo allowlistu.
+
+## Constraints
+
+- Nativní Swift; navržené AppKit/SwiftUI, DomainCore, SessionClient, CredentialStore a malý PrivilegedBroker. Přesný transport, oprávnění, integrace SMAppService/XPC a případný DomainAgent vyžadují výzkum a důkazy. Licence knihovny sama neprokazuje technickou vhodnost.
+- Počáteční cíl Apple silicon / macOS 27; podporovaný rozsah uzavřít po prototypu. Apple High Performance není sám o sobě podmínkou vydání: rozhoduje prokázaná bezpečnost, ostrý obraz a použitelná odezva. Měřitelné prahy je nutné schválit před akceptací prototypu.
+- Vývojový účet `padded` je uživatelem povolen pro Xcode a vývoj. To nepovoluje hostitelské sudo, přístup k cizím credentials ani instalaci root služby.
+- Read-only zjištění 2026-11-08: Apple M5, 32 GB RAM, macOS 27.0.1 (26A434); `xcode-select -p` ukazuje `/Applications/Xcode.app/Contents/Developer` (nepotvrzuje dokončený onboarding ani úspěšný build). Přibližně 30 GiB volného místa; dostupnost prostoru pro VM není potvrzená. Aktivní displej je hlášen jako virtuální, 2940×1912 pixelů / 1470×956 bodů při 60 Hz; fyzický displej a notch neověřeny.
+- VM ani její konfigurace a přidělení zdrojů dosud nejsou potvrzené. Uživatel její přípravu odložil: nyní pouze výzkum, statická inspekce a neprivilegovaný vývoj/testy bez zásahů do účtů a služeb. Úlohy vyžadující VM zůstávají zablokované do její přípravy, nikoli nahrazené privilegovaným testem na hostiteli. Privilegované testy až po ověření identity guestu, syntetických cílů a síťového omezení; žádné destruktivní pokusy na skutečných doménách.
+- Repozitář `https://github.com/iBobik/padded-app.git`, výchozí větev `master`, první pracovní větev `gsd-path/M001`. Instalovaný runtime GSD Path 1.7.1 s připnutým digestem v `.gsd-path/runtime.json`. „Oncode“ znamená aktuální OpenCode; konkrétní schopnosti GUI automatizace nejsou tímto potvrzené.
+- Termín a rozpočet nebyly stanoveny; odhad až po ověření technického základu. Nyní pouze osobní použití, bez rozhodnutí o veřejné licenci či zveřejnění zdrojů. Před převzetím závislosti prověřit její podmínky pro zvolený způsob použití; veřejná distribuce vyžaduje nové licenční rozhodnutí.
+- Výchozí sdílení schránky a souborů mezi účty vypnuté; případné povolení zvlášť pro relaci, nikdy pro přihlašovací hesla.
+- INIT_PLAN.md se nepřepisuje na seznam hotových funkcí. Kanonický programový kontrakt je po schválení tento CHARTER.md, milníkové kontrakty jsou INTENT.md; změny mají datum, důvod, důkaz a explicitní ruling, nejde o paralelní neřízené kopie plánu.
+
+## Program success criteria
+
+1. Před plošným vývojem existuje reprodukovatelný důkaz bezpečné same-host relace správného standardního účtu při přihlášeném řídicím účtu, autentizace bez schránky, obrazu, fullscreen, Command Space a reconnectu; rozhodnutí uvádí transport, licenci, hardware a OS.
+2. V první vydané verzi připravená doména splní UX01–UX09 z INIT_PLAN.md. Uživatel z přehledu jednou akcí vstoupí do ověřené vlastní plochy v ostrém uloženém profilu a samostatném Space, bez ručního přepínání kvality a bez posunu obrazu při zobrazení lokálních lišt.
+3. Negativní scénáře prokážou, že chyba autentizace, podvržený endpoint či nejistá GUI identita nevedou k předání credentials neověřenému cíli, zobrazení cizí plochy jako správné domény ani přenosu vstupu do cizí relace. Redigované artefakty neobsahují secrets.
+4. Command Space funguje v doméně jen za předepsaných podmínek fokusu a ověření; mimo ni zůstává hostiteli. Ztráta fokusu, spojení či oprávnění bezpečně uvolní zachycení a modifikátory; lokální únik funguje i při poruše.
+5. Odpojení a reconnect zachovají práci bez automatického odhlášení či restartu. Zámek má vlastní stav a poctivě uvedenou, ověřenou cestu odemčení; případný limit ručního odemčení je výslovně schválen před vydáním.
+6. Izolované nativní testy doloží import identit, create, pending Keychain transakce, opakování po pádu, zámky, změnu GUID/UID, home ACL, symlinky, reconciliation a odmítnutí neoprávněných XPC požadavků podle scénářů INIT_PLAN.md; bez resetu živého hesla či zásahu do neznámých dat.
+7. Odstranění ověří přesný neaktivní cíl a prokazatelně uchová home v privátní karanténě před odstraněním účtového záznamu. Přerušení je obnovitelné a stav dat i credential úklidu viditelný; odinstalace aplikace domény zachová.
+8. Fyzický smoke test doloží schválené displeje, HiDPI, notch, Spaces, focus a českou/anglickou klávesnici; profil zaznamená body, backing pixely, přijatý framebuffer, obnovování a latenci. Nepodporovaný režim ani 4K stream se nevydává za pixelové 5K/6K.
+9. Verze pro osobní použití má ověřené licenční podmínky použitých závislostí, podpis potřebný pro schválený lokální provoz, helper lifecycle, bezpečnostní revizi, popsané souhlasy a limity. Laboratorní testy doloží oddělení hostitelských účtů a secrets od testovacích guestů. Veřejné vydání ani notarizace nejsou pro nynější osobní rozsah vydávací branou.
+10. Pokud bude samostatně schválena následná etapa šablon, její dokončení vyžaduje konzistentní nedotčený zdroj, allowlist export s blokováním nevyřešených nálezů a vytvoření z pevné verze s novým GUID/UID a heslem. Není to brána prvního vydání; veřejný katalog není součástí tohoto kritéria.
+
+## Open questions
+
+- [RESEARCH] Transport a posloupnost ověření endpointu, autentizace a ověření GUI relace; prokázat fail-closed chování, same-host relace a zamčení, ne pouze existenci RFB autentizačního typu.
+- [RESEARCH] Technická a licenční vhodnost přesných verzí kandidátů, bezpečnost a kompatibilita s vybranou distribuční politikou; žádná závislost ještě není vybrána.
+- [RESEARCH] Veřejná rozhraní pro klávesnici, potřebné souhlasy, Secure Input, geometrie/HiDPI a skutečné limity přenosu. capturesSystemKeys pro VM není důkaz pro klienta účtové domény.
+- [RESEARCH] VM runner z účtu padded, ověřitelná identita guestu, síťová izolace, konzistentní obnova a laboratorní podpisový workflow; potřebné RAM a místo.
+- [RESEARCH] Statická inspekce padded.sh 0.4.11, přesné formáty metadat/credentials a regresní fixture; starší verze neslibovat jako ověřené bez zdrojů nebo vzorků.
+- [RESEARCH] Podmínky závislostí pro nynější osobní použití; před případnou veřejnou distribucí vyžádat novou volbu licence a distribučního modelu.
+- [NEEDS-USER — deferred until VM-dependent work] Uživatel později připraví VM a kapacitu; před příslušnými úlohami potvrdit umístění, zdroje a laboratorní konfiguraci. Do té doby žádné privilegované integrační testy ani tvrzení o jejich splnění.
+- [NEEDS-USER — before physical validation] Dostupné fyzické displeje a schválení konkrétních fyzických testů; virtuální aktivní displej tuto podmínku nenahrazuje.
+- [NEEDS-USER] Konkrétní profil a prahy kvality/latence, politika ostatních systémových zkratek, úniková zkratka a případné limity odemykání — uzavřít před příslušným implementačním/vydávacím checkpointem.
+
+## Corrections
+
+- 2026-11-08 — High Performance, odpověď na přijatelnost prvního vydání bez něj při prokázané bezpečné relaci, ostrosti a odezvě: „Ano, rozhoduje výsledek“.
+- 2026-11-08 — vývojový účet: „Ano, jsi na účtu který můžeme používat pro xcode apod“.
+- 2026-11-08 — dostupnost skriptu: „Přidal jsem jej teď zde“. Ověřená cesta v repozitáři: `padded.sh`, deklarovaná verze 0.4.11; skript nebyl spuštěn.
+- 2026-11-08 — zamýšlená distribuce: „Zatím jen osobní použití“.
+- 2026-11-08 — příprava VM a kapacity: „Zatím pracujme bez toho, zařídím později“. Odklad nepovoluje privilegované náhradní testy na hostiteli a neruší VM ověřovací brány.
+- 2026-11-08 — upřesnění názvu Oncode: „Ano, OpenCode“.
+- 2026-11-08 — schválení programového zadání s odkladem VM a zachovanými bezpečnostními branami: „Schválit (recommended)“.

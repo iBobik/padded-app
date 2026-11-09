@@ -1,0 +1,7 @@
+# Generated M001 verification/build outputs only; never source or pipeline inputs.
+/.build/
+/.swiftpm/
+/.verification/
+/ProtocolProof/.build/
+/PaddedSynthetic.xcodeproj/xcuserdata/
+/PaddedSynthetic.xcodeproj/project.xcworkspace/

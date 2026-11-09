@@ -1,0 +1,53 @@
+---
+pipeline: gsd-path/v2
+project: padded-app
+milestone: synthetic-walkthrough-and-proof-contracts
+phase: shipped
+                    # inspect only for brownfield; greenfield starts at define
+                    # roadmap only in program flow (CHARTER.md exists)
+status: done
+branch: gsd-path/M001
+                    # the router rebinds before any next-milestone file change
+                    # the bound branch is never main; ship integrates it there
+archive: .project/archive/001-synthetic-walkthrough-and-proof-contracts
+integration_default: direct # direct | pull-request | external-landing; project setting
+integration: direct # current milestone; may override the default before build
+integration_source: default # default | milestone; preserves override provenance
+default_branch: master # corrected by explicit owner ruling before initial binding
+---
+
+# Project State
+
+One file, always current. The router reads this first; every phase updates
+it on completion. If this file and the artifacts disagree, the artifacts win
+— fix this file.
+
+## Log
+
+<!-- append one line per transition: date, phase, event -->
+- 2026-11-08 — define — project initialized
+- 2026-11-08 — define — owner ruling: "Povoluji úvodní commit instalačních souborů bez .project/, jeho push na origin/main a následné navázání GSD Path." Correction verbatim: "oprava origin/master"; default_branch corrected to master before initial binding.
+- 2026-11-08 — define — router bound initial milestone
+- 2026-11-08 — define — program charter approved
+- 2026-11-08 — research — research started
+- 2026-11-08 — research — .project/research/RESEARCH.md validated; dispatched domain,stack,pitfalls,capability-map; skipped similar; 6 questions; documentary/static evidence only, native proof deferred
+- 2026-11-08 — decide — decision synthesis started
+- 2026-11-08 — decide — synthesis gate failed after one corrected redispatch: For the planner missing required Pitfalls → tasks field; existing mapping is a subsection/table, requires template field format; no roadmap advancement
+- 2026-11-08 — decide — decision synthesis resumed; owner authorized one additional format-only correction for Pitfalls → tasks: Povolit opravu (recommended)
+- 2026-11-08 — decide — validated .project/SYNTHESIS.md D01-D09; no current unresolved user decisions; future VM, native proof and physical approval gates retained
+- 2026-11-08 — roadmap — roadmap started
+- 2026-11-08 — roadmap — program roadmap approved
+- 2026-11-08 — define — definition started
+- 2026-11-08 — define — milestone intent approved
+- 2026-11-08 — plan — planning started
+- 2026-11-08 — plan — plan gate failed after one revision: check_task_briefs rejects dynamic receipt output as source path and interface contracts as nonshared whole sections; structural SC/surface check passed; build not authorized
+- 2026-11-08 — plan — planning resumed
+- 2026-11-08 — plan — plan approved
+- 2026-11-08 — build — build started
+- 2026-11-09 — build — deferred roadmap re-slice at first boundary after integrated M001: owner "Rád bych to začlenil do roadmap." then "Po dokončení M001 (recommended)"; local TODO.md SHA256 58c921f36b9cd35986b1b2dfe22fb03127d001fb87e7fa70203542dfd3ef618e records predefined GUI-managed commands/services under domain identity without desktop, start/stop/restart/log/status, own environment/no inherited secrets, concurrent tasks/no duplicate service, scoped graceful stop, survive VNC disconnect and GUI logout; launchd optional, no root command runner; roadmap and current M001 scope unchanged; owner authorized temporary local Git exclusion of TODO.md; follow-up required before next milestone definition
+- 2026-11-09 — build — T002 first isolated Verify failed at build before cases; rejected patch and output archived with hashes; sole unchanged-contract retry pending fresh isolation
+- 2026-11-09 — build — wave 1 passed full review cycle 2; t002_ac1 and t002_ac2 closed by retained authoritative T004 evidence; panel off; wave 2 ready
+- 2026-11-09 — build — completion metadata recovery: moved review/wave-1.cycle1.retained-T004.json to build/evidence/retained-T004.json (SHA256 ffe7d22b1ae42d141a4ef3befbbcc2f1a54a436c1524b53fd76400a9dee1d1be) and review/wave-2.retained-T003.json to build/evidence/retained-T003.json (SHA256 866d6809361758aba4efdfc943e584805bef2dea7791d11bb8102d6581be9d13); byte-identical mapping receipts verified against HEAD; historical review references resolve through this relocation record; product, verdicts and execution evidence unchanged
+- 2026-11-09 — ship — build done; final review pending
+- 2026-11-09 — ship — final gate passed; shipping approval pending
+- 2026-11-09 — shipped — archive preflight passed; shipment recorded

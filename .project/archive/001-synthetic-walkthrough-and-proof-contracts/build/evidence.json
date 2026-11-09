@@ -1,0 +1,104 @@
+{
+  "canonical_project_dir": ".project",
+  "command": "verify-landed",
+  "head": "4826a43160b608e89fc525608ea241f351a521cb",
+  "project_dir": ".project",
+  "tasks": [
+    {
+      "classification": "proven-landed",
+      "command": "reconcile",
+      "history": {
+        "branch": "gsd-path/M001",
+        "candidates": [
+          {
+            "base": "fdb9b760b36c63a385e55618d1cf735686259459",
+            "commit": "1111b6eb4d2db1082fd712afd5bb5b92cdfd912c",
+            "valid": true
+          }
+        ],
+        "head": "4826a43160b608e89fc525608ea241f351a521cb",
+        "subject": "T001: Prove native rendering readiness and typed synthetic foundations"
+      },
+      "landed_commit": "1111b6eb4d2db1082fd712afd5bb5b92cdfd912c",
+      "reasons": [],
+      "task": {
+        "base": "fdb9b760b36c63a385e55618d1cf735686259459",
+        "id": "T001",
+        "status": "done",
+        "task_file": ".project/tasks/T001-native-foundation.md"
+      }
+    },
+    {
+      "classification": "proven-landed",
+      "command": "reconcile",
+      "history": {
+        "branch": "gsd-path/M001",
+        "candidates": [
+          {
+            "base": "863cb3dd00cabb933abd2b9dec6a0096131b6ec9",
+            "commit": "ffe1859e910df75df176dc6e2b3ed1c9603c91e6",
+            "valid": true
+          }
+        ],
+        "head": "4826a43160b608e89fc525608ea241f351a521cb",
+        "subject": "T002: Execute bounded protocol refusal proofs with exact-code provenance"
+      },
+      "landed_commit": "ffe1859e910df75df176dc6e2b3ed1c9603c91e6",
+      "reasons": [],
+      "task": {
+        "base": "863cb3dd00cabb933abd2b9dec6a0096131b6ec9",
+        "id": "T002",
+        "status": "done",
+        "task_file": ".project/tasks/T002-bounded-protocol-proofs.md"
+      }
+    },
+    {
+      "classification": "proven-landed",
+      "command": "reconcile",
+      "history": {
+        "branch": "gsd-path/M001",
+        "candidates": [
+          {
+            "base": "eb896e503fe5603e3f686166ac7f9cc556a27e58",
+            "commit": "b43623d57fbfcc51200f817cabac05571aa57787",
+            "valid": true
+          }
+        ],
+        "head": "4826a43160b608e89fc525608ea241f351a521cb",
+        "subject": "T003: Deliver rendered native walkthrough diagnostics and bounded no-effects evidence"
+      },
+      "landed_commit": "b43623d57fbfcc51200f817cabac05571aa57787",
+      "reasons": [],
+      "task": {
+        "base": "eb896e503fe5603e3f686166ac7f9cc556a27e58",
+        "id": "T003",
+        "status": "done",
+        "task_file": ".project/tasks/T003-rendered-synthetic-walkthrough.md"
+      }
+    },
+    {
+      "classification": "proven-landed",
+      "command": "reconcile",
+      "history": {
+        "branch": "gsd-path/M001",
+        "candidates": [
+          {
+            "base": "f55e6656e76948947087d3de6c06da3fb1bd8147",
+            "commit": "22eac26d9421cfbaa784dfe23797dd16d03c0210",
+            "valid": true
+          }
+        ],
+        "head": "4826a43160b608e89fc525608ea241f351a521cb",
+        "subject": "T004: Fix wave 1 cycle 1 review findings in T002"
+      },
+      "landed_commit": "22eac26d9421cfbaa784dfe23797dd16d03c0210",
+      "reasons": [],
+      "task": {
+        "base": "f55e6656e76948947087d3de6c06da3fb1bd8147",
+        "id": "T004",
+        "status": "done",
+        "task_file": ".project/tasks/T004-fix-wave-1-cycle-1.md"
+      }
+    }
+  ]
+}

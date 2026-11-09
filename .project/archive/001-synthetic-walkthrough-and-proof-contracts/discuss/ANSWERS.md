@@ -1,0 +1,21 @@
+# GSD Path Discussion — Answers
+
+<!-- Written by gsd-path-discuss. Append one record per turn; never rewrite prior answers. -->
+
+## Answer A001 — 2026-11-09 — Nezávazný podnět: testování bez VM a fake-door UI
+
+- **Thread**: T001
+- **Turn**: D001
+- **Supersedes**: none
+- **Question**: Uložit předchozí návrh jako nezávazný neblokující podnět pro budoucí přeplánování.
+- **Status**: final
+- **Phase/status**: build/active
+- **Conclusion**: Pouze nezávazný podnět, nikoli změna aktuálního kontraktu nebo povinný follow-up: maximalizovat UI a čisté testy bez VM; výběr, nákup a praktické ověření cloudové VM odložit do příslušného laboratorního milníku. Uživatel verbatim: /gsd-path-discuss Ulož předchozí návrh testování bez VM a fake-door UI jako nezávazný podnět pro přeplánování na hranici milníku, nikoli jako povinný follow-up blokující aktuální build. Nákup a ověření cloudové VM odložit do příslušného milníku.
+- **Reasoning / pushback**: Při budoucí legální revizi pending roadmapy zvážit: proklikatelné tlačítko Vytvořit doménu, celý formulář/configuraci, validace a potvrzení, obdobně import/delete/onboarding/doctor/chybové stavy; po uložení výslovné Zatím neimplementováno, žádná systémová změna neproběhla, nebo označená simulace. Neotestovanou skutečnou implementaci na hostiteli nespouštět jen s varováním; případný laboratorní backend zůstává vypnutý. Pozdější skutečný klient může běžet jako padded proti vyhrazenému místnímu standardnímu účtu, který uživatel ručně připraví pomocí padded.sh, bez agentova spouštění skriptu, host sudo nebo správy služeb/účtů. Před credential-bearing přihlášením stále splnit audit/remediace klienta a endpoint/auth/GUID/GUI/stream brány; samotné VNC přihlášení nedokazuje správnou oddělenou GUI relaci. Existující uživatelské nastavení VNC/tunelu je předpoklad, nikoli reprodukovaný důkaz nové aplikace. Místní účet sdílí kernel/služby a nenahrazuje izolovanou laboratoř pro create/delete, Keychain transakce, helper/XPC, migrace, pády/recovery a zásahy do služeb; fyzické display/input důkazy jsou samostatné. VM má blokovat jen testy skutečně závislé na izolovaném systémovém prostředí, ne UI/syntetický průchod/čistou logiku. Nynější M001 ani jeho veto živých účtů, credentials, služeb a endpointů se tím nemění. Budoucí roadmap/define revize musí dodržet schvalovací brány a případně vyřešit změny settled synthesis; tento podnět sám nic nepovoluje.
+- **Evidence**: .project/ROADMAP.md M001-M005; .project/intent/INTENT.md SC6 a Scope out; .project/CHARTER.md Constraints a vetoes; .project/SYNTHESIS.md D02/D03/D08; WORKFLOW.md program flow. discussion_records.py prepare potvrdil build/active, threads vrátil prázdný seznam. První append přes /dev/stdin selhal před publikací: append input must be a real file: /dev/stdin. pipeline_diagnose.py diagnose poté status ok, probes ok; pouze informační worktree task-t002-verify, bez zásahu do souběžného buildu.
+- **Research**: Nový externí výzkum nebyl potřeba pro uložení podnětu. Kontext předchozího průzkumu, nikoli akceptace: https://nomac.app/docs/session a https://nomac.app/security deklarují samostatnou VM, admin a sudo bez hesla; https://nomac.app/docs/api a https://nomac.app/docs/session/desktop popisují SSH/API/desktop, ale negarantují manipulaci se systémovým VNC bez zásahu správního agenta či ztráty ovládání. NoMac zůstává kandidát: budoucí milník ověří root, druhý standardní účet/GUI, stop/start/reconfiguration VNC a nezávislé SSH/API recovery, síťovou izolaci, verzi OS, heslo v environmentu, automatické souhlasy a sdílenou schránku. Režim prompts ask sám nedokazuje odstranění ostatních problémů. Cena dříve dokumentovaná $0.015/min, minimum 1 minuta a kredit $10; v příslušném milníku znovu ověřit podmínky. Žádný nákup ani praktický cloudový test neproběhl.
+- **Confidence**: high
+- **Unresolved**: Žádný aktuální blocker z tohoto nezávazného podnětu. Budoucí RESEARCH: schválené pořadí/scope milníků, lokální testovací rozsah a praktická vhodnost cloudové laboratoře. Automatické zapracování není garantováno.
+- **Next owner**: none — nezávazně zvážit gsd-path-roadmap na legální hranici milníku
+- **Target artifact**: .project/ROADMAP.md (jen případná budoucí revize, nyní beze změny)
+- **Follow-up**: none

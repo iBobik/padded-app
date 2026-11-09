@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "codeKind": "local-model",
+  "upstreamExecuted": false,
+  "authorship": "Original local Swift PM frame/row/policy model, fixtures and standard-library evidence harness authored for Padded M001 T002; not copied or translated candidate code.",
+  "knowledgeProvenance": "Inherited committed documentary/static research only; no fresh upstream fetch, complete source audit, candidate install or native cryptographic proof.",
+  "contextRevision": "863cb3dd00cabb933abd2b9dec6a0096131b6ec9",
+  "initialKnowledgeContextRevision": "fdb9b760b36c63a385e55618d1cf735686259459",
+  "sources": [
+    {"path": ".project/research/evidence-stack.md", "sha256": "63d1b9c33c00ad743f145a66bd30e3d84fe35a5dd1733899a9e449bea2155174", "sections": ["S01", "S02", "S03", "S04", "S05", "S06", "S07", "S08", "S09", "S18", "S20", "S21"]},
+    {"path": ".project/SYNTHESIS.md", "sha256": "647c4c1e0f8a7a6cdac13e8f1acd3483f50f46110ef6cbc2462f4cd5bf43d35c", "sections": ["D02", "D03", "D04", "D05", "D08"]},
+    {"path": ".project/research/evidence-domain.md", "sha256": "9910841c482b2dd607a5b615cac18195d196c821dde02064a3897080998bf71f", "sections": ["User-session runner", "Network isolation", "Complete recovery", "Capacity", "Signing", "Terms unconfirmed"]}
+  ],
+  "candidateContext": [
+    {"name": "Chapoly1305/iShareScreen", "revision": "91c0409f7a2dc12d1671e7018fa11cb5296a35f4", "declaredTerms": "AGPL-3.0-or-later", "accepted": false},
+    {"name": "renegadelink/iShareScreen", "revision": "9ab40d3a3151524f954cff9d6239d891197c1705", "declaredTerms": "AGPL-3.0-or-later", "accepted": false},
+    {"name": "Chapoly1305/libvncserver applevnchp-dev", "revision": "21307a4013bdcca569a9112b138d7d94ac3426a1", "declaredTerms": "GPL candidate; exact closure not reviewed", "decoderPatchStatus": "unknown", "accepted": false},
+    {"name": "LibVNCServer/LibVNCClient 0.9.15", "revision": "9b54b1ec32731bd23158ca014dc18014db4194c3", "declaredTerms": "GPL-2.0-or-later", "accepted": false},
+    {"name": "LibVNC PR 698 unmerged head", "revision": "b16271e95d53aae7a93c3d5bc9b86f6072ab3a56", "accepted": false}
+  ],
+  "copiedOrTranslatedUpstreamSlices": [],
+  "excludedOriginals": {"inspected": false, "copied": false, "executed": false},
+  "executionDependencies": ["Installed Apple Swift/SwiftPM/Foundation/XCTest and macOS SDK", "Installed Python 3.9+ standard library", "System bash and read-only Git revision lookup"],
+  "receiptAuthority": "Generated per-run receipts, never this static provenance document. Exact source snapshot and executable hashes identify execution, not candidate pins.",
+  "openBlockers": [
+    "Both Tight advisories unresolved for baseline; experimental C-fork patch status unknown",
+    "Candidate skipped M2/server proof and downgrade path unresolved",
+    "Candidate console/anonymous/error fallback and recorder key-export paths not accepted",
+    "Exact native/transitive/codec/artifact/license closure and actual conveying/network-user obligations unresolved",
+    "Independent enrollment and native GUID/GUI/display/actual-stream binding not demonstrated",
+    "Same-host coexistence, lock/reconnect, physical quality thresholds and signed native input policy/consent outstanding",
+    "VM preparation deferred; authenticated lab, network denial, complete recovery and measured capacity outstanding"
+  ],
+  "futureReuseStop": "Any actual copy/translation requires exact reviewed source slice and digest, applicable notices/terms, modification provenance and minimal dependency review BEFORE execution. Personal use is not closure acceptance."
+}
