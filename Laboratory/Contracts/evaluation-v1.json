@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "evaluation-v1.json",
+  "title": "Non-authorizing SAFE evaluation v1",
+  "$comment": "Blocked takes precedence over unknown; malformed inputs throw ContractError instead of evaluation. Reasons are stable dotted diagnostic codes (prerequisite name plus state/staleEvidence/configurationChanged/missingProvenance, baseline identityMismatch/bindingMismatch, capacity unsupported/incompleteSamples/diskOverflow/ramOverflow/diskShortage/ramShortage). Static/native claims without a refusal return nativeUnverified with authority.independentEnrollmentUnverified and authority.nativeExecutionNotGranted. No SAFE producer issues pass, token, effect launcher or execution authority.",
+  "type": "object", "additionalProperties": false,
+  "required": ["schemaVersion", "state", "reasons", "binding"],
+  "properties": {
+    "schemaVersion": {"const": 1},
+    "state": {"enum": ["blocked", "unknown", "modelAllowed", "nativeUnverified"]},
+    "reasons": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^[A-Za-z]+\\.[A-Za-z]+$"}},
+    "binding": {"$ref": "request-v1.json#/$defs/binding"}
+  },
+  "if": {"properties": {"state": {"const": "modelAllowed"}}},
+  "then": {"properties": {"reasons": {"maxItems": 0}}},
+  "else": {"properties": {"reasons": {"minItems": 1}}}
+}

@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "request-v1.json",
+  "title": "Inert laboratory request v1",
+  "$comment": "Same bounded integer-only, duplicate-refusing JSON rules as baseline-v1. Model success never grants execution authority. Provenance is a claim with an exact binding and external reference, not authentication; no independent enrollment ceremony is implemented. Every accepted prerequisite must have non-null current provenance. All code/config/baseline/clone/hardware/run/challenge/endpoint/key/GUID/revision fields must match, including consent and restore generation. Connectivity absent with null provenance is the disconnected default. Missing/denied/revoked block; unknown remains unknown unless another gate blocks. Capacity is exact aggregate measured bytes for the declared run; samplesComplete and supported are claims, not measurements made by this parser. Capacity.Plan retains separate minimum/configuration/peak/inventory inputs. No fixture can clear native prerequisites.",
+  "type": "object", "additionalProperties": false,
+  "required": ["schemaVersion", "evidenceClass", "binding", "prerequisites", "capacity", "baseline"],
+  "properties": {
+    "schemaVersion": {"const": 1},
+    "evidenceClass": {"enum": ["model", "static", "native"]},
+    "binding": {"$ref": "#/$defs/binding"},
+    "prerequisites": {
+      "type": "object", "additionalProperties": false,
+      "required": ["preparation", "terms", "readiness", "signing", "consent", "connectivity"],
+      "properties": {
+        "preparation": {"$ref": "#/$defs/prerequisite"},
+        "terms": {"$ref": "#/$defs/prerequisite"},
+        "readiness": {"$ref": "#/$defs/prerequisite"},
+        "signing": {"$ref": "#/$defs/prerequisite"},
+        "consent": {"$ref": "#/$defs/prerequisite"},
+        "connectivity": {
+          "type": "object", "additionalProperties": false,
+          "required": ["state", "configurationDigest", "provenance"],
+          "properties": {
+            "state": {"enum": ["missing", "denied", "revoked", "unknown", "accepted", "absent"]},
+            "configurationDigest": {"$ref": "baseline-v1.json#/$defs/digest"},
+            "provenance": {"$ref": "#/$defs/provenance"}
+          }
+        }
+      }
+    },
+    "capacity": {
+      "type": "object", "additionalProperties": false,
+      "required": ["unit", "availableDisk", "requiredDisk", "availableRAM", "requiredRAM", "diskReserve", "ramReserve", "samplesComplete", "supported"],
+      "properties": {
+        "unit": {"const": "bytes"},
+        "availableDisk": {"$ref": "baseline-v1.json#/$defs/uint64"},
+        "requiredDisk": {"$ref": "baseline-v1.json#/$defs/uint64"},
+        "availableRAM": {"$ref": "baseline-v1.json#/$defs/uint64"},
+        "requiredRAM": {"$ref": "baseline-v1.json#/$defs/uint64"},
+        "diskReserve": {"$ref": "baseline-v1.json#/$defs/uint64"},
+        "ramReserve": {"$ref": "baseline-v1.json#/$defs/uint64"},
+        "samplesComplete": {"type": "boolean"}, "supported": {"type": "boolean"}
+      }
+    },
+    "baseline": {"$ref": "baseline-v1.json"}
+  },
+  "$defs": {
+    "binding": {
+      "type": "object", "additionalProperties": false,
+      "required": ["runnerCodeDigest", "configurationDigest", "baselineDigest", "cloneID", "hardwareID", "runID", "challenge", "endpointID", "peerKeyDigest", "enrollmentRevision", "syntheticGUIDs"],
+      "properties": {
+        "runnerCodeDigest": {"$ref": "baseline-v1.json#/$defs/digest"},
+        "configurationDigest": {"$ref": "baseline-v1.json#/$defs/digest"},
+        "baselineDigest": {"$ref": "baseline-v1.json#/$defs/digest"},
+        "cloneID": {"$ref": "baseline-v1.json#/$defs/identity"},
+        "hardwareID": {"$ref": "baseline-v1.json#/$defs/identity"},
+        "runID": {"$ref": "baseline-v1.json#/$defs/identity"},
+        "challenge": {"$ref": "baseline-v1.json#/$defs/identity"},
+        "endpointID": {"$ref": "baseline-v1.json#/$defs/identity"},
+        "peerKeyDigest": {"$ref": "baseline-v1.json#/$defs/digest"},
+        "enrollmentRevision": {"type": "integer", "minimum": 1, "maximum": 18446744073709551615},
+        "syntheticGUIDs": {"type": "array", "minItems": 1, "maxItems": 4096, "uniqueItems": true, "items": {"type": "string", "pattern": "^(?!00000000-0000-0000-0000-000000000000$)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"}}
+      }
+    },
+    "prerequisite": {
+      "type": "object", "additionalProperties": false,
+      "required": ["state", "configurationDigest", "provenance"],
+      "properties": {
+        "state": {"enum": ["missing", "denied", "revoked", "unknown", "accepted"]},
+        "configurationDigest": {"$ref": "baseline-v1.json#/$defs/digest"},
+        "provenance": {"$ref": "#/$defs/provenance"}
+      }
+    },
+    "provenance": {
+      "oneOf": [
+        {"type": "null"},
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["kind", "binding", "consentRevision", "restoreGeneration", "reference"],
+          "properties": {
+            "kind": {"enum": ["fixture", "staticObservation", "nativeObservation"]},
+            "binding": {"$ref": "#/$defs/binding"},
+            "consentRevision": {"$ref": "baseline-v1.json#/$defs/uint64"},
+            "restoreGeneration": {"$ref": "baseline-v1.json#/$defs/uint64"},
+            "reference": {"$ref": "baseline-v1.json#/$defs/path"}
+          }
+        }
+      ]
+    }
+  }
+}

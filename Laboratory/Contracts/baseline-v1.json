@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "baseline-v1.json",
+  "title": "Baseline v1 — structural claims, not observed native closure",
+  "$comment": "At most 1 MiB JSON, depth 32, string 4096 UTF8 bytes. Duplicate decoded keys refused. All integers are unsigned 64-bit integer tokens, never real/exponent/Boolean. Components at most 256, exactly one of each non-disk role, one or more writableDisk. All component generations must agree. Distinct non-overlapping confined relative regular-file path claims. Actual regular files/hashes and every attached disk must be independently checked by the consumer; validateInventory accepts the enumerated effective attachment set. baselineDigest is an external pin, not a self-hash. No display-name identity, actual shutdown or native provenance is established here.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "cloneID", "hardwareID", "baselineDigest", "configurationDigest", "shutdownState", "components", "enrollmentRevision", "consentRevision"],
+  "properties": {
+    "schemaVersion": {"const": 1},
+    "cloneID": {"$ref": "#/$defs/identity"},
+    "hardwareID": {"$ref": "#/$defs/identity"},
+    "baselineDigest": {"$ref": "#/$defs/digest"},
+    "configurationDigest": {"$ref": "#/$defs/digest"},
+    "shutdownState": {"const": "consistentShutdown"},
+    "enrollmentRevision": {"type": "integer", "minimum": 1, "maximum": 18446744073709551615},
+    "consentRevision": {"type": "integer", "minimum": 1, "maximum": 18446744073709551615},
+    "components": {
+      "type": "array", "minItems": 11, "maxItems": 256,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["role", "relativePath", "sha256", "logicalBytes", "allocatedBytes", "generation"],
+        "properties": {
+          "role": {"enum": ["writableDisk", "auxiliary", "machineIdentity", "hardwareModel", "runnerConfiguration", "deviceConfiguration", "channelConfiguration", "networkConfiguration", "syntheticAccounts", "enrollmentDependencies", "consentDependencies"]},
+          "relativePath": {"$ref": "#/$defs/path"},
+          "sha256": {"$ref": "#/$defs/digest"},
+          "logicalBytes": {"$ref": "#/$defs/uint64"},
+          "allocatedBytes": {"$ref": "#/$defs/uint64"},
+          "generation": {"type": "integer", "minimum": 1, "maximum": 18446744073709551615}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "uint64": {"type": "integer", "minimum": 0, "maximum": 18446744073709551615},
+    "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "identity": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,128}$"},
+    "path": {"type": "string", "minLength": 1, "maxLength": 1024, "pattern": "^(?!.*(?:^|/)\\.{1,2}(?:/|$))[A-Za-z0-9_.-]{1,128}(?:/[A-Za-z0-9_.-]{1,128})*$"}
+  }
+}
