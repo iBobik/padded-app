@@ -2,10 +2,10 @@
 pipeline: gsd-path/v2
 project: padded-app
 milestone: deferred-safe-laboratory
-phase: inspect
+phase: plan
                     # inspect only for brownfield; greenfield starts at define
                     # roadmap only in program flow (CHARTER.md exists)
-status: active
+status: done
 branch: gsd-path/M002
                     # the router rebinds before any next-milestone file change
                     # the bound branch is never main; ship integrates it there
@@ -53,3 +53,16 @@ it on completion. If this file and the artifacts disagree, the artifacts win
 - 2026-11-09 — shipped — archive preflight passed; shipment recorded
 - 2026-11-09 — inspect — router bound next milestone gsd-path/M002 at base eae29867519db753efcf27fcd6a5d0907d57b799; previous branch gsd-path/M001 ship 5439b34af9e25c05179cc0528fb9cd842a6a8791 archive .project/archive/001-synthetic-walkthrough-and-proof-contracts integrated at eae29867519db753efcf27fcd6a5d0907d57b799; deferred owner-requested roadmap re-slice before next milestone definition
 - 2026-11-09 — inspect — program roadmap re-slice approved
+- 2026-11-09 — inspect — inspection artifacts passed
+- 2026-11-09 — define — definition started
+- 2026-11-09 — define — milestone intent approved
+- 2026-11-09 — research — research started
+- 2026-11-09 — research — research gate failed after one format-only corrected redispatch: evidence-domain.md assigned-question answers do not match RESEARCH.md; header normalization passed but answer row syntax remains invalid; domain14 stack17 pitfalls11 findings retained, no product/native execution; NEEDS-USER extra correction round or stop
+- 2026-11-09 — research — research resumed
+- 2026-11-09 — research — .project/research/RESEARCH.md passed; dispatched domain stack pitfalls, skipped similar;3 questions answered documentary/static with native unknowns retained; owner authorized extra format correction: Povolit opravu (recommended); VM preparation remains deferred
+- 2026-11-09 — decide — decision synthesis started
+- 2026-11-09 — decide — .project/research/SYNTHESIS.md structural gate passed with5 cited technical directions;0 current values choices;4 deferred approval groups remain unresolved including INTENT VM preparation deferral, exact applicable accepted terms and signing/consents; planner precondition forbids unresolved NEEDS-USER and synthesis forbids provisional full executable plan; pause without requesting preparation now, provisioning or host substitute; safe nonnative sub-work cannot satisfy SC1-SC4
+- 2026-11-09 — decide — decision synthesis resumed
+- 2026-11-09 — decide — .project/research/SYNTHESIS.md passed with5 cited directions and owner correction verbatim: Co to blokuje? Vždyť ještě nemáme hotové vše co jde testovat bez VM.;0 current user decisions; staged safe non-VM planning allowed, future VM-dependent per-effect approval gates and native SC1-SC4 completion unchanged
+- 2026-11-09 — plan — planning started
+- 2026-11-09 — plan — plan approved
