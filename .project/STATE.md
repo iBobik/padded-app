@@ -1,18 +1,18 @@
 ---
 pipeline: gsd-path/v2
 project: padded-app
-milestone: synthetic-walkthrough-and-proof-contracts
-phase: shipped
+milestone: deferred-safe-laboratory
+phase: inspect
                     # inspect only for brownfield; greenfield starts at define
                     # roadmap only in program flow (CHARTER.md exists)
-status: done
-branch: gsd-path/M001
+status: active
+branch: gsd-path/M002
                     # the router rebinds before any next-milestone file change
                     # the bound branch is never main; ship integrates it there
-archive: .project/archive/001-synthetic-walkthrough-and-proof-contracts
-integration_default: direct # direct | pull-request | external-landing; project setting
-integration: direct # current milestone; may override the default before build
-integration_source: default # default | milestone; preserves override provenance
+archive: null
+integration_default: direct
+integration: direct
+integration_source: default
 default_branch: master # corrected by explicit owner ruling before initial binding
 ---
 
@@ -51,3 +51,5 @@ it on completion. If this file and the artifacts disagree, the artifacts win
 - 2026-11-09 — ship — build done; final review pending
 - 2026-11-09 — ship — final gate passed; shipping approval pending
 - 2026-11-09 — shipped — archive preflight passed; shipment recorded
+- 2026-11-09 — inspect — router bound next milestone gsd-path/M002 at base eae29867519db753efcf27fcd6a5d0907d57b799; previous branch gsd-path/M001 ship 5439b34af9e25c05179cc0528fb9cd842a6a8791 archive .project/archive/001-synthetic-walkthrough-and-proof-contracts integrated at eae29867519db753efcf27fcd6a5d0907d57b799; deferred owner-requested roadmap re-slice before next milestone definition
+- 2026-11-09 — inspect — program roadmap re-slice approved
