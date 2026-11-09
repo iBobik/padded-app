@@ -43,8 +43,8 @@ Future approval questions below are carried gates, not present scope conflicts o
 Goal: Deliver the thinnest clearly synthetic native end-to-end domain walkthrough with fail-closed safety contracts, a bounded static candidate audit and executed isolated no-credentials malformed-protocol/decoder/auth/refusal checks, without real system integration.
 Depends on: []
 Surfaces: Synthetic domain overview, Synthetic session viewport, Synthetic safety diagnostics
-Status: active
-Archive: null
+Status: shipped
+Archive: .project/archive/001-synthetic-walkthrough-and-proof-contracts
 Integrated: null
 
 Scope: in
