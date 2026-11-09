@@ -5,7 +5,7 @@ milestone: deferred-safe-laboratory
 phase: build
                     # inspect only for brownfield; greenfield starts at define
                     # roadmap only in program flow (CHARTER.md exists)
-status: active
+status: blocked
 branch: gsd-path/M002
                     # the router rebinds before any next-milestone file change
                     # the bound branch is never main; ship integrates it there
@@ -74,3 +74,4 @@ it on completion. If this file and the artifacts disagree, the artifacts win
 - 2026-11-09 — build — Owner ruling Zkus teď: unchanged isolated app readiness now ready; receipt padded-m002-t004-readiness-retry-w815qv3a/readiness.json; no install or configuration effects by agent; resume retained T004 draft at original dispatch base
 - 2026-11-09 — build — T004 coder ready; authoritative Verify not run: bookkeeping checkpoint refuses pending task product paths alongside parent STATE readiness-resolution Log. Diagnostic reports preserved dirty worktree and prepared sidecar; needs forensics recovery without discarding draft, bypassing allowlists or rerunning proven coder claims
 - 2026-11-09 — build — T004 bookkeeping recovery: preserve nine task-owned untracked files with all29 input hashes matched; task pending metadata cleared; untouched old verification sidecar retired; checkpoint parent state and task Log before fresh task activation and exact-byte restoration
+- 2026-11-09 — build — wave 2/5 done; cycle1 full review pass T004; all authorized SAFE T001-T004 landed and both wave reviews pass. Planned stop BEFORE T005 isolation/dispatch: later configuration-specific U1/U3/U4 approvals absent, U2 conditional; do not request VM preparation now. No native effects or project Verify, SC1-SC4 and M002 shipment remain unverified
