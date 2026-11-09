@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "required-cases-v1.json",
+  "title": "Mandatory laboratory case inventory v1",
+  "$comment": "Inventory data, not caller-selected cases. Every base case is mandatory. Enabled connectivity adds all six denial cases, each with nonempty hash-bound positive reachability controlReferences. Absent connectivity requires disconnectedObservation. Unobserved cases remain unknown/blocked; SAFE model receipts never certify native observations.",
+  "schemaVersion": 1,
+  "requiredCaseSet": "laboratory-v1",
+  "base": ["signedNonAdminLaunch", "validatedConfiguration", "actualBoot", "wrongClone", "wrongRun", "staleEndpoint", "emptyGUID", "unknownGUID", "missingEnrollment", "replay", "rollback", "duplicateEnrollment", "changedKey", "approvedTransfer", "forbiddenInputInventory", "forbiddenTransferAttempts", "disconnectedObservation", "capacityMeasurements", "fullShutdownClosure", "repeatedRestore", "missingBaselinePart", "identityCollision", "twoConcurrentClones", "interruptedRun", "interruptedRestore", "retainedResults", "firstConsent", "deniedConsent", "revokedConsent", "changedSignature", "changedConfiguration", "restoredConsent", "termsBeforeProvisioning", "zeroUnauthorizedHostOperations"],
+  "enabledConnectivity": ["hostIPv4", "hostIPv6", "lanIPv4", "lanIPv6", "inboundIPv4", "inboundIPv6"],
+  "positiveControlsRequired": true
+}
