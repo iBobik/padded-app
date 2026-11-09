@@ -1,0 +1,46 @@
+// !$*UTF8*$!
+{
+ archiveVersion = 1;
+ classes = {};
+ objectVersion = 56;
+ objects = {
+  A00000000000000000000001 = {isa = PBXProject; attributes = {BuildIndependentTargetsInParallel = 0; LastUpgradeCheck = 2700;}; buildConfigurationList = A00000000000000000000002; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base); mainGroup = A00000000000000000000003; productRefGroup = A00000000000000000000004; projectDirPath = ""; projectRoot = ""; targets = (A00000000000000000000005); packageReferences = (A00000000000000000000006);};
+  A00000000000000000000002 = {isa = XCConfigurationList; buildConfigurations = (A00000000000000000000007); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug;};
+  A00000000000000000000003 = {isa = PBXGroup; children = (B00000000000000000000001, B00000000000000000000002, B00000000000000000000003, B00000000000000000000004, B00000000000000000000005, B00000000000000000000006, B00000000000000000000007, B00000000000000000000008, B00000000000000000000009, B00000000000000000000010, B00000000000000000000011, A00000000000000000000004); sourceTree = "<group>";};
+  A00000000000000000000004 = {isa = PBXGroup; children = (A00000000000000000000008); name = Products; sourceTree = "<group>";};
+  A00000000000000000000005 = {isa = PBXNativeTarget; buildConfigurationList = A00000000000000000000009; buildPhases = (A00000000000000000000010, A00000000000000000000011, A00000000000000000000012); buildRules = (); dependencies = (); name = PaddedSynthetic; packageProductDependencies = (A00000000000000000000013); productName = PaddedSynthetic; productReference = A00000000000000000000008; productType = "com.apple.product-type.application";};
+  A00000000000000000000006 = {isa = XCLocalSwiftPackageReference; relativePath = .;};
+  A00000000000000000000007 = {isa = XCBuildConfiguration; buildSettings = {MACOSX_DEPLOYMENT_TARGET = 13.0; SDKROOT = macosx; SUPPORTED_PLATFORMS = macosx; ONLY_ACTIVE_ARCH = YES; SWIFT_VERSION = 5.0; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; CLANG_ENABLE_MODULES = YES;}; name = Debug;};
+  A00000000000000000000008 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PaddedSynthetic.app; sourceTree = BUILT_PRODUCTS_DIR;};
+  A00000000000000000000009 = {isa = XCConfigurationList; buildConfigurations = (A00000000000000000000014); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug;};
+  A00000000000000000000010 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (C00000000000000000000001, C00000000000000000000002, C00000000000000000000003, C00000000000000000000004, C00000000000000000000005, C00000000000000000000006, C00000000000000000000007, C00000000000000000000008); runOnlyForDeploymentPostprocessing = 0;};
+  A00000000000000000000011 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (A00000000000000000000015); runOnlyForDeploymentPostprocessing = 0;};
+  A00000000000000000000012 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (C00000000000000000000009, C00000000000000000000010, C00000000000000000000011); runOnlyForDeploymentPostprocessing = 0;};
+  A00000000000000000000013 = {isa = XCSwiftPackageProductDependency; productName = DomainCore;};
+  A00000000000000000000014 = {isa = XCBuildConfiguration; buildSettings = {PRODUCT_BUNDLE_IDENTIFIER = io.padded.synthetic; PRODUCT_NAME = "$(TARGET_NAME)"; INFOPLIST_FILE = App/Info.plist; GENERATE_INFOPLIST_FILE = NO; CODE_SIGNING_ALLOWED = NO; CODE_SIGNING_REQUIRED = NO; CODE_SIGN_IDENTITY = ""; ENABLE_APP_SANDBOX = NO; ENABLE_HARDENED_RUNTIME = NO; ENABLE_DEBUG_DYLIB = NO; SWIFT_VERSION = 5.0; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";}; name = Debug;};
+  A00000000000000000000015 = {isa = PBXBuildFile; productRef = A00000000000000000000013;};
+  B00000000000000000000001 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/main.swift; sourceTree = SOURCE_ROOT;};
+  B00000000000000000000002 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/AppController.swift; sourceTree = SOURCE_ROOT;};
+  B00000000000000000000003 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/Overview.swift; sourceTree = SOURCE_ROOT;};
+  B00000000000000000000004 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/Session.swift; sourceTree = SOURCE_ROOT;};
+  B00000000000000000000005 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/Receipt.swift; sourceTree = SOURCE_ROOT;};
+  B00000000000000000000006 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/MemoryBoundary.swift; sourceTree = SOURCE_ROOT;};
+  B00000000000000000000007 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tests/SafetyBoundary/SafetyChecks.swift; sourceTree = SOURCE_ROOT;};
+  B00000000000000000000008 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tests/NativeWalkthrough/NativeWalkthrough.swift; sourceTree = SOURCE_ROOT;};
+  B00000000000000000000009 = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = docs/candidate-audit.md; sourceTree = SOURCE_ROOT;};
+  B00000000000000000000010 = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = docs/native-proof-gates.md; sourceTree = SOURCE_ROOT;};
+  B00000000000000000000011 = {isa = PBXFileReference; lastKnownFileType = text.json; path = docs/proof-provenance.json; sourceTree = SOURCE_ROOT;};
+  C00000000000000000000001 = {isa = PBXBuildFile; fileRef = B00000000000000000000001;};
+  C00000000000000000000002 = {isa = PBXBuildFile; fileRef = B00000000000000000000002;};
+  C00000000000000000000003 = {isa = PBXBuildFile; fileRef = B00000000000000000000003;};
+  C00000000000000000000004 = {isa = PBXBuildFile; fileRef = B00000000000000000000004;};
+  C00000000000000000000005 = {isa = PBXBuildFile; fileRef = B00000000000000000000005;};
+  C00000000000000000000006 = {isa = PBXBuildFile; fileRef = B00000000000000000000006;};
+  C00000000000000000000007 = {isa = PBXBuildFile; fileRef = B00000000000000000000007;};
+  C00000000000000000000008 = {isa = PBXBuildFile; fileRef = B00000000000000000000008;};
+  C00000000000000000000009 = {isa = PBXBuildFile; fileRef = B00000000000000000000009;};
+  C00000000000000000000010 = {isa = PBXBuildFile; fileRef = B00000000000000000000010;};
+  C00000000000000000000011 = {isa = PBXBuildFile; fileRef = B00000000000000000000011;};
+ };
+ rootObject = A00000000000000000000001;
+}
