@@ -4,8 +4,8 @@ Scope: synthetic, non-authenticating model and own-window native prerequisite.
 No endpoint, account, Keychain, permission, keyboard, VM or physical-display
 acceptance is implied. No external dependencies or host adapters exist.
 Sources: approved T001/T003 interface; `.project/SYNTHESIS.md` D01/D03–D06;
-`.project/research/evidence-capability-map.md` base/receipt/pending tables;
-`evidence-pitfalls.md` P01–P09 and `evidence-stack.md` S16/S17.
+[`.project/research/evidence-capability-map.md`](../.project/archive/001-synthetic-walkthrough-and-proof-contracts/research/evidence-capability-map.md) base/receipt/pending tables;
+[`evidence-pitfalls.md`](../.project/archive/001-synthetic-walkthrough-and-proof-contracts/research/evidence-pitfalls.md) P01–P09 and [`evidence-stack.md`](../.project/archive/001-synthetic-walkthrough-and-proof-contracts/research/evidence-stack.md) S16/S17.
 Excluded originals were neither copied nor read as implementation inputs.
 
 ## Runtime seam (binding for T003)

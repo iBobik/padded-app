@@ -4,7 +4,7 @@
 This document compares committed research inherited from initial context revision
 `fdb9b760b36c63a385e55618d1cf735686259459`, unchanged at retry base
 `863cb3dd00cabb933abd2b9dec6a0096131b6ec9`, principally
-[stack S01–S09/S18/S20/S21](../.project/research/evidence-stack.md).
+[stack S01–S09/S18/S20/S21](../.project/archive/001-synthetic-walkthrough-and-proof-contracts/research/evidence-stack.md).
 Its claims inherit that report's 2026-11-08 static source review and confidence;
 they are not fresh fetches, reproduced exploits or native runtime results.
 [Provenance](proof-provenance.json) records source-document hashes separately

@@ -3,9 +3,9 @@ id: T003
 title: Align three approved historical research links with the M001 archive
 wave: 1
 deps: []
-status: pending
-agent: null
-base: null
+status: done
+agent: build_t003
+base: 5ffb692d86928ed93f21b9c7dce0b599a3983538
 worktree: null
 task_branch: null
 files:
@@ -55,3 +55,10 @@ Heavy: no
 ## Log
 
 - 2026-11-09 — created by planner; DOCS-AUDIT queue 1 → T003, queue 2 → T003, queue 3 → T003. Parent updates Planned after gate; this task does not edit audit.
+- 2026-11-09 — coder preflight at 5ffb692d86928ed93f21b9c7dce0b599a3983538: read isolated AGENTS/WORKFLOW, assigned brief/template, authoritative intent and generated intent context, approved plan and audit queue/rulings, all three declared existing docs. No owned SC or exchanged interface; verifier is declared new. Six historical citations map to four existing archived reports; active program references stay active. Initial task-file changes were dispatch metadata and were preserved.
+- 2026-11-09 — implemented only six archive-target citations (foundation citation labels retain their original text and T001/T003 context) and the stdlib bounded verifier. Exact byte comparison against pinned Git base permits only those replacements, preserving all other prose/pins/gates; archived inputs must be regular, non-symlink files byte-identical to Git base. Receipt retains exact doc/verifier/base/archive snapshots and SHA-256 inventory in exclusive approved OpenCode scratch. Git reads have 10-second and 256-KiB output-file bounds; no product imports/execution, network, compiler, VM, excluded originals, or archive writes.
+- 2026-11-09 — coder Verify: initial `python3 -B Laboratory/Verification/doc_links.py` exited 1 before creating scratch because Python did not expose CS_DARWIN_USER_TEMP_DIR; replaced that lookup with bounded read-only `/usr/bin/getconf DARWIN_USER_TEMP_DIR`. Intermediate run then exited 0 (receipt /private/var/folders/44/hzrd8v4j0dz9p1f0s728tf0r0000gs/T/opencode/padded-doc-links-tntt5u81/receipt.json). After adding child output/core limits, final owned Verify exited 0: 16 checks including all three claims, six absent-fix negatives, three non-location-change negatives and missing/directory/traversal/symlink target negatives; regular-target positive control also executed. Final receipt: /private/var/folders/44/hzrd8v4j0dz9p1f0s728tf0r0000gs/T/opencode/padded-doc-links-7wca_g01/receipt.json; SHA-256 5b4f56a1b09751b216e297243f3d5f261d3d3592bdcbfcd1e6a14930da02ed35. `git -c core.fsmonitor=false diff --check` exited 0. Coder selfcheck only, not parent authoritative Verify or acceptance. All foreground subprocesses completed; no background processes started. Ready for parent isolated verification/landing; no staging/commit/state/audit edits.
+- 2026-11-09 — orchestrator Verify (isolate gsd-path-task/T003): pass, exit 0; output tail:
+  ```
+  {"status": "pass", "receipt": "/private/var/folders/44/hzrd8v4j0dz9p1f0s728tf0r0000gs/T/opencode/padded-doc-links-_k9s0idj/receipt.json", "receipt_sha256": "5b4f56a1b09751b216e297243f3d5f261d3d3592bdcbfcd1e6a14930da02ed35", "checks": 16}
+  ```

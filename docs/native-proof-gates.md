@@ -2,8 +2,8 @@
 
 Authority: [program synthesis D02–D05/D08](../.project/SYNTHESIS.md),
 [charter](../.project/CHARTER.md), inherited
-[stack research](../.project/research/evidence-stack.md) and
-[lab research](../.project/research/evidence-domain.md).
+[stack research](../.project/archive/001-synthetic-walkthrough-and-proof-contracts/research/evidence-stack.md) and
+[lab research](../.project/archive/001-synthetic-walkthrough-and-proof-contracts/research/evidence-domain.md).
 Status of every native gate below: **outstanding/blocked for dependent work**.
 No model result, source review, VM screenshot, requested profile, successful
 socket/auth acknowledgement or signed-binary presence substitutes for evidence.
