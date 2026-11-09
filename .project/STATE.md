@@ -2,10 +2,10 @@
 pipeline: gsd-path/v2
 project: padded-app
 milestone: deferred-safe-laboratory
-phase: plan
+phase: build
                     # inspect only for brownfield; greenfield starts at define
                     # roadmap only in program flow (CHARTER.md exists)
-status: done
+status: active
 branch: gsd-path/M002
                     # the router rebinds before any next-milestone file change
                     # the bound branch is never main; ship integrates it there
@@ -66,3 +66,4 @@ it on completion. If this file and the artifacts disagree, the artifacts win
 - 2026-11-09 — decide — .project/research/SYNTHESIS.md passed with5 cited directions and owner correction verbatim: Co to blokuje? Vždyť ještě nemáme hotové vše co jde testovat bez VM.;0 current user decisions; staged safe non-VM planning allowed, future VM-dependent per-effect approval gates and native SC1-SC4 completion unchanged
 - 2026-11-09 — plan — planning started
 - 2026-11-09 — plan — plan approved
+- 2026-11-09 — build — build started
