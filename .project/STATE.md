@@ -2,10 +2,10 @@
 pipeline: gsd-path/v2
 project: padded-app
 milestone: deferred-safe-laboratory
-phase: plan
+phase: build
                     # inspect only for brownfield; greenfield starts at define
                     # roadmap only in program flow (CHARTER.md exists)
-status: done
+status: blocked
 branch: gsd-path/M002
                     # the router rebinds before any next-milestone file change
                     # the bound branch is never main; ship integrates it there
@@ -87,3 +87,5 @@ it on completion. If this file and the artifacts disagree, the artifacts win
 - 2026-11-10 — plan — planning started
 - 2026-11-10 — plan — Owner approved recovery reconciliation: Schválit sladění (recommended). Only PLAN Dependency notes A001 carry-forward changed; unchanged INTENT and seven tasks/non-Dependency PLAN independently confirmed; gate-plan42 checks pass, panel off. Approval grants no native effects or drag&drop implementation; restore eligible reviews and return to planned native gate
 - 2026-11-10 — plan — plan approved
+- 2026-11-10 — build — build started
+- 2026-11-10 — build — Recovery complete: approved charter A001 future-product drag&drop clarification and PLAN Dependency note; helper restored passing wave1/2 reviews with review_again empty, all T001-T004 landings proven. Return to unchanged planned stop BEFORE T005 isolation/dispatch: VM preparation deferred, concrete U1/U3/U4 native authorization absent and U2 conditional. No new product work, Verify reruns, host permissions or native effects; discussion pending empty
