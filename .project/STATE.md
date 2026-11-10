@@ -2,10 +2,10 @@
 pipeline: gsd-path/v2
 project: padded-app
 milestone: deferred-safe-laboratory
-phase: build
+phase: plan
                     # inspect only for brownfield; greenfield starts at define
                     # roadmap only in program flow (CHARTER.md exists)
-status: blocked
+status: done
 branch: gsd-path/M002
                     # the router rebinds before any next-milestone file change
                     # the bound branch is never main; ship integrates it there
@@ -76,3 +76,14 @@ it on completion. If this file and the artifacts disagree, the artifacts win
 - 2026-11-09 — build — T004 bookkeeping recovery: preserve nine task-owned untracked files with all29 input hashes matched; task pending metadata cleared; untouched old verification sidecar retired; checkpoint parent state and task Log before fresh task activation and exact-byte restoration
 - 2026-11-09 — build — wave 2/5 done; cycle1 full review pass T004; all authorized SAFE T001-T004 landed and both wave reviews pass. Planned stop BEFORE T005 isolation/dispatch: later configuration-specific U1/U3/U4 approvals absent, U2 conditional; do not request VM preparation now. No native effects or project Verify, SC1-SC4 and M002 shipment remain unverified
 - 2026-11-09 — build — Owner ruling: Upřesnit zadání (recommended). Authorizes controlled define clarification of A001 administrator file access and domain-readable imports, not permissions changes, implementation or VM preparation. All four landed tasks proven; remaining tasks unstarted; no retained sidecars or live children. Preserve complete discussion records before intent recovery
+- 2026-11-09 — define — build intent corrections requested
+- 2026-11-09 — define — build recovery: {"base": "67cef2076915056f4a744befd7978cfad98978ba", "branch": "gsd-path/M002", "kind": "define", "source": "build"}
+- 2026-11-10 — define — Owner approved charter A001 supplement: Schválit doplnění (recommended), selected working folders and drag&drop copy/shared-data outcome; mechanism remains RESEARCH and future roadmap assignment. X001 applied disposition recorded. M002 INTENT SC1-SC4 and landed task contracts unchanged; no host effects or VM approval. No user feedback required for technical console
+- 2026-11-10 — define — milestone intent approved
+- 2026-11-10 — research — research started
+- 2026-11-10 — research — M002 research handoff revalidated unchanged: .project/research/RESEARCH.md, existing domain/stack/pitfalls reports, similar skipped, three questions. Reuse recorded sourced evidence under unchanged milestone INTENT, no duplicate research or new native observation. Charter A001 file-sharing research is future product scope, not added to M002; all native unknowns and approval gates persist
+- 2026-11-10 — decide — decision synthesis started
+- 2026-11-10 — decide — Validated .project/research/SYNTHESIS.md after A001 charter clarification; M2-D01-05 unchanged, future product drag&drop carry-forward noted without selecting link/mount or changing M002 scope; zero current user decisions; native gates preserved
+- 2026-11-10 — plan — planning started
+- 2026-11-10 — plan — Owner approved recovery reconciliation: Schválit sladění (recommended). Only PLAN Dependency notes A001 carry-forward changed; unchanged INTENT and seven tasks/non-Dependency PLAN independently confirmed; gate-plan42 checks pass, panel off. Approval grants no native effects or drag&drop implementation; restore eligible reviews and return to planned native gate
+- 2026-11-10 — plan — plan approved

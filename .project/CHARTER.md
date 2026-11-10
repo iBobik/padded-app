@@ -77,3 +77,28 @@ Zdroj zadání: [INIT_PLAN.md](../INIT_PLAN.md), verze 0.1, 2026-11-04. Podrobn�
 - 2026-11-08 — příprava VM a kapacity: „Zatím pracujme bez toho, zařídím později“. Odklad nepovoluje privilegované náhradní testy na hostiteli a neruší VM ověřovací brány.
 - 2026-11-08 — upřesnění názvu Oncode: „Ano, OpenCode“.
 - 2026-11-08 — schválení programového zadání s odkladem VM a zachovanými bezpečnostními branami: „Schválit (recommended)“.
+
+### Doplnění A001 — pracovní soubory mezi účty
+
+Status: approved — 2026-11-10. Uživatel po přečtení návrhu a českém shrnutí zvolil doslova „Schválit doplnění (recommended)“. Tato korekce doplňuje programový rozsah a budoucí produktovou akceptaci; nemění kritéria M002 ani nepovoluje současné systémové zásahy. Zdroj: [A001](discuss/ANSWERS.md), [původní diskuse](discuss/DIALOGUE.md) a upřesnění uživatele při řízené obnově define z M002 build/blocked.
+
+Uživatelské odpovědi, doslova:
+- „Upřesnit zadání (recommended)“
+- „Pracovní složky (recommended)“
+- „Určitě by se hodilo mít možnost jednotlivé soubory a složky přenášet přes drag&drop. Pokud by to šlo, tak by bylo super kdyby tot nabídlo buď zkopírování nebo vytvoření linku. S linkem by pak adresář nebo soubor být otevřený na obou účtech, ale bez problémů s tím že nový soubor v adresáři má ACL jen toho kdo ho vytvořil. Nebo to řešit přes mounted volume?“
+
+Schválené doplnění Full scope: in:
+- Uživatelem iniciované drag & drop jednotlivých pracovních souborů a složek mezi konkrétním řídicím/správcovským účtem a ověřenou standardní účtovou doménou. Před operací je vidět zdroj, cílová doména a cílové umístění. Zkopírovat znamená vytvořit samostatnou kopii bez odstranění původních dat; konflikty se nesmějí tiše přepisovat.
+- Po ověření technické proveditelnosti nabídnout také sdílení bez duplikace: oba konkrétní účty pracují se stejným souborem či adresářem a běžné doménové aplikace dokážou pracovní data číst a upravovat i po vytvoření nového souboru druhým účtem. Název akce může být odkaz/sdílení; pouhý symlink bez vyřešení práv není splnění. Nepodporované sdílení je výslovně nedostupné s důvodem, nikoli falešně úspěšné nebo potichu změněné na kopii. Uživatel technický mechanismus dosud nevybral.
+
+Schválené doplnění Constraints a ochrany dat:
+- Pouze výslovně zvolené pracovní soubory/složky a konkrétní dvojice ověřených identit. Žádné plošné zpřístupnění celého home či skupině všech administrátorů; Keychain, SSH/produkční klíče, osobní secrets, interní metadata, zámky a karanténa zůstávají mimo. Zachovat existující home ACL a nesouvisející práva; žádná rekurzivní normalizace, chmod 777 nebo obcházení TCC/sandboxových odmítnutí.
+- Sdílení souborů zůstává ve výchozím stavu vypnuté; konkrétní drag & drop/volba sdílení je samostatná explicitní operace, ne blanket oprávnění jiné doméně ani síťové službě. Týká se standardních macOS účtů, nikoli VM passthrough. Schválení požadavku neopravňuje agenta ke změnám skutečných oprávnění, mountům, hostitelskému sudo, instalaci helperu, přípravě VM ani přístupu k osobním datům.
+
+Schválená pozorovatelná akceptace pro budoucí produktovou etapu:
+- V reálném produktovém UI uživatel přetáhne jednotlivý soubor i složku, zvolí kopii a doménová aplikace výsledek skutečně přečte/upraví; originál zůstane zachovaný. Je-li sdílení pro dané prostředí ověřené a nabídnuté, oba účty otevřou tatáž data a soubor nově vytvořený kterýmkoli z nich zůstane čitelný/upravitelný druhým. Prokáže se také uložení editorem přes dočasný soubor/nahrazení a vložení existujícího souboru, ne pouze vytvoření adresáře. Změněná identita, nepovolený cíl, konflikt názvu nebo odmítnutý přístup mají konkrétní viditelný výsledek bez ztráty dat či tichého rozšíření práv. Feedback uživatele se týká skutečného produktového postupu, nikoli technické laboratorní konzole.
+
+Otevřené technické otázky — RESEARCH, nikoli rozhodnutí:
+- Ověřit vytvoření/import pod identitou domény oproti omezené sdílené pracovní složce s děděním práv pro oba účty; zjistit chování kopie, přesunu, nových potomků a atomického uložení editoru. Přímá práce ve Finderu/editoru není prokázaná pouhou položkou ACL na rodiči.
+- Porovnat bezpečné sdílení/odkaz a případný lokální připojený svazek: přístup k cíli, vyhodnocení identit a práv, symlinky/záměna cíle, souběh, životnost a odpojení/odebrání sdílení bez smazání dat. Odkaz ani mount sám nezaručuje správné oprávnění; žádný konkrétní filesystem, mount postup ani obcházení vlastnictví se nyní neschvaluje.
+- Při příští legální úpravě roadmapy přiřadit schválený produktový požadavek konkrétní etapě a regresím. M005 je kandidát podle odpovědnosti za import/lifecycle, nikoli nyní potichu změněný schválený milník. M002 a jeho SC1–SC4, hotové T001–T004, nativní brány a odklad VM se tímto doplněním nemění; žádný nový produktový úkol se nyní nespouští.

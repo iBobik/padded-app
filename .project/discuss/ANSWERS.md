@@ -19,3 +19,11 @@
 - **Next owner**: gsd-path-define
 - **Target artifact**: .project/CHARTER.md
 - **Follow-up**: required
+
+## Disposition X001 — 2026-11-10
+
+- **Answer**: A001
+- **Status**: applied
+- **Owner**: gsd-path-define
+- **Artifact**: .project/CHARTER.md
+- **Evidence**: CHARTER.md Corrections: approved Doplnění A001 — pracovní soubory mezi účty; owner selected Pracovní složky (recommended), specified drag&drop copy or shared/link behavior, and approved Schválit doplnění (recommended). Records verbatim requests, two-account new-file readability/editability acceptance, unchanged home/secret protections and VM deferral. Symlink/ACL/shared-folder/mounted-volume mechanism remains RESEARCH; future roadmap assignment required at legal milestone boundary; M002 SC1-SC4 and INTENT remain unchanged; no host permission effects authorized.
