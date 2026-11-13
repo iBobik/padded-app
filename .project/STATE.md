@@ -2,10 +2,10 @@
 pipeline: gsd-path/v2
 project: padded-app
 milestone: deferred-safe-laboratory
-phase: plan
+phase: build
                     # inspect only for brownfield; greenfield starts at define
                     # roadmap only in program flow (CHARTER.md exists)
-status: done
+status: active
 branch: gsd-path/M002
                     # the router rebinds before any next-milestone file change
                     # the bound branch is never main; ship integrates it there
@@ -108,3 +108,4 @@ it on completion. If this file and the artifacts disagree, the artifacts win
 - 2026-11-13 — plan — planning started
 - 2026-11-13 — plan — Replacement plan ready for separate owner approval: seven waves eleven tasks, landed T001-T004 preserved, pending T005-T011; independent product UI and actual offline RFB parser precede profile/closure-gated transport, U5 live acceptance and later U1-U4 native lab. First coverage-format gate failed SC5/SC6; one corrected revision passed full gate-plan with six criteria, three surfaces, fourteen rows,83brief checks and panel off; receipt plan/plan-gate.json. No implementation/live/VM effects or plan checkpoint yet.
 - 2026-11-13 — plan — plan approved
+- 2026-11-13 — build — build started
