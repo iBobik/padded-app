@@ -3,9 +3,9 @@ id: T006
 title: Implement and attack the actual bounded incremental RFB parser
 wave: 3
 deps: []
-status: pending
-agent: null
-base: null
+status: done
+agent: build_t006
+base: 9de5763e1ff9861871f93d88f5ddacf99f226ee2
 worktree: null
 task_branch: null
 files:
@@ -57,3 +57,13 @@ Heavy: no
 ## Log
 
 - 2026-11-13 — created by planner; independent actual in-memory parser work, no live server or engine acceptance and no commands executed.
+- 2026-11-13 — build_t006 implementation: original dependency-free RestrictedRFB Swift package, bounded field-staging incremental exact-3.8/inner-None/Raw parser, owned BGRA8 frames and input/update encoder. Unsupported bodies are refused before copying; typed errors close state. Fixed limits, monotonic deadlines, checked geometry/update budgets, reset/immutable-frame behavior and consumer-authenticated-stream precondition documented. Consumer demand is the next consume call after frame delivery; no prefetch, one outstanding request, at most one frame/event call (stricter than queue ceiling 2). Only declared Product/Protocol paths created; authority/transport/credentials/account/engine selection remain outside and unaccepted. No questions.
+- 2026-11-13 — coder Verify: `python3 -B Product/Protocol/Verification/offline.py` exited 0 against frozen final sources using installed Apple Swift 6.4.2 / arm64-apple-macosx27.0.0. Baseline: 20 exact XCTest families, zero failures/skips, 69 positive fragmentation/bytewise cases, 112 truncated prefixes, 17 malformed-encoding split boundaries. Three separately compiled mutations each ran the same 20 families with zero skips and exited 1 on the intended ENCODING_ASSERTION / BOUNDS_ASSERTION / PIXEL_ASSERTION. Fresh retained scratch receipt `/private/var/folders/44/hzrd8v4j0dz9p1f0s728tf0r0000gs/T/opencode/rfb-offline-sw7wyrrx/receipt.json`, SHA256 `1366ef412f61d910b03516633a89cd3af8887f7c32f1b50c9dcbe275200fd552`; receipt includes exact source/input/tool/compiler/build/executable/output hashes and linked inventories. Post-run source hashes match receipt. Declared command/module/output scope only; no live interoperability, crypto, peer/domain authority, whole-OS absence or acceptance claim. Parent owns isolated authoritative Verify and landing.
+- 2026-11-13 — orchestrator Verify (isolate gsd-path-task/T006): pass, exit 0; output tail:
+  ```
+  baseline: executed 20 cases; pass
+  encoding: executed 20 cases; intended assertion failed
+  bounds: executed 20 cases; intended assertion failed
+  pixel: executed 20 cases; intended assertion failed
+  receipt: /private/var/folders/44/hzrd8v4j0dz9p1f0s728tf0r0000gs/T/opencode/rfb-offline-89uud798/receipt.json
+  ```
