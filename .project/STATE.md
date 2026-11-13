@@ -5,7 +5,7 @@ milestone: deferred-safe-laboratory
 phase: build
                     # inspect only for brownfield; greenfield starts at define
                     # roadmap only in program flow (CHARTER.md exists)
-status: active
+status: blocked
 branch: gsd-path/M002
                     # the router rebinds before any next-milestone file change
                     # the bound branch is never main; ship integrates it there
@@ -110,3 +110,4 @@ it on completion. If this file and the artifacts disagree, the artifacts win
 - 2026-11-13 — plan — plan approved
 - 2026-11-13 — build — build started
 - 2026-11-13 — build — Recovery waves1/2 full cycle1 reviews pass at ae473747d8ac68be7a6176646a090d12b12629d9; original T001-T004 isolated evidence/diffs reused, no Verify reruns, zero findings. Canonical reviews validated and collected; both reviewer sidecars retired, assignments released; panel off, pending discussions empty. New independent wave3 T005/T006 ready; no live/native effects.
+- 2026-11-13 — build — T005 contract question: coder local Verify exit2 retains12core tests10own-view cases12negative controls, but canonical Finder launch/relaunch is unobserved and contract defines no provenance-checked observation interface. No authoritative Verify or landing attempted; not an implementation-failure retry. Exact append-only coder Log collected, task marked blocked after dispatch deactivation; all declared product work retained in task/T005 at base9de5763e1ff9861871f93d88f5ddacf99f226ee2. T006 landed independently with authoritative pass. Need narrow evidence-interface ruling and actual standard-user launch, never waive SC5 or fabricate observation.
