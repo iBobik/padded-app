@@ -1,0 +1,37 @@
+{
+  "status": "complete",
+  "steps": [
+    {
+      "command": ["/Applications/Xcode.app/Contents/Developer/usr/bin/python3", "-B", "/Users/padded/.gsd-path/runtimes/e05c5aad5982108a3f3615d16754ab136883c6c461f7fb1eb3c1d869b9d5df31/discussion_records.py", "pending", "--repo", "/Users/padded/padded-app"],
+      "exit_code": 0,
+      "result": {"pending": []},
+      "script": "discussion_records.py",
+      "stderr": "",
+      "stdout": "{\"pending\": []}\n"
+    },
+    {
+      "command": ["/Applications/Xcode.app/Contents/Developer/usr/bin/python3", "-B", "/Users/padded/.gsd-path/runtimes/e05c5aad5982108a3f3615d16754ab136883c6c461f7fb1eb3c1d869b9d5df31/check_handoffs.py", "plan", "--repo", "/Users/padded/padded-app", "--project-dir", ".project"],
+      "exit_code": 0,
+      "result": {"criteria": ["SC1", "SC2", "SC3", "SC4", "SC5", "SC6"], "held_out": {}, "phase": "plan", "rows": 14, "surfaces": {"Laboratory runner console": "T011", "Product VNC session window": "T008", "Product overview and connection editor": "T005"}, "tasks": 11, "waves": [1, 2, 3, 4, 5, 6, 7]},
+      "script": "check_handoffs.py",
+      "stderr": "",
+      "stdout": "{\"criteria\": [\"SC1\", \"SC2\", \"SC3\", \"SC4\", \"SC5\", \"SC6\"], \"held_out\": {}, \"phase\": \"plan\", \"rows\": 14, \"surfaces\": {\"Laboratory runner console\": \"T011\", \"Product VNC session window\": \"T008\", \"Product overview and connection editor\": \"T005\"}, \"tasks\": 11, \"waves\": [1, 2, 3, 4, 5, 6, 7]}\n"
+    },
+    {
+      "command": ["/Applications/Xcode.app/Contents/Developer/usr/bin/python3", "-B", "/Users/padded/.gsd-path/runtimes/e05c5aad5982108a3f3615d16754ab136883c6c461f7fb1eb3c1d869b9d5df31/check_task_briefs.py", "--repo", "/Users/padded/padded-app", "--base", "360f8096c0cdc49d16f8f2e1fa9cebfa6753ecef", "--tasks-dir", ".project/tasks", "--project-dir", ".project"],
+      "exit_code": 0,
+      "result": {"base": "360f8096c0cdc49d16f8f2e1fa9cebfa6753ecef", "checked": 83, "elapsed_seconds": 0.075, "tasks": 11},
+      "script": "check_task_briefs.py",
+      "stderr": "",
+      "stdout": "{\"base\": \"360f8096c0cdc49d16f8f2e1fa9cebfa6753ecef\", \"checked\": 83, \"elapsed_seconds\": 0.075, \"tasks\": 11}\n"
+    },
+    {
+      "command": ["/Applications/Xcode.app/Contents/Developer/usr/bin/python3", "-B", "/Users/padded/.gsd-path/runtimes/e05c5aad5982108a3f3615d16754ab136883c6c461f7fb1eb3c1d869b9d5df31/review_panel.py", "validate-plan", "--plan", "/Users/padded/padded-app/.project/plan/PLAN.md", "--intent", "/Users/padded/padded-app/.project/intent/INTENT.md", "--charter", "/Users/padded/padded-app/.project/CHARTER.md"],
+      "exit_code": 0,
+      "result": {"families": [], "mode": "off", "source": "plan"},
+      "script": "review_panel.py",
+      "stderr": "",
+      "stdout": "{\n  \"families\": [],\n  \"mode\": \"off\",\n  \"source\": \"plan\"\n}\n"
+    }
+  ]
+}

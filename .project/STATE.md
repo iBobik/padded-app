@@ -2,10 +2,10 @@
 pipeline: gsd-path/v2
 project: padded-app
 milestone: deferred-safe-laboratory
-phase: build
+phase: plan
                     # inspect only for brownfield; greenfield starts at define
                     # roadmap only in program flow (CHARTER.md exists)
-status: blocked
+status: done
 branch: gsd-path/M002
                     # the router rebinds before any next-milestone file change
                     # the bound branch is never main; ship integrates it there
@@ -90,3 +90,21 @@ it on completion. If this file and the artifacts disagree, the artifacts win
 - 2026-11-10 — build — build started
 - 2026-11-10 — build — Recovery complete: approved charter A001 future-product drag&drop clarification and PLAN Dependency note; helper restored passing wave1/2 reviews with review_again empty, all T001-T004 landings proven. Return to unchanged planned stop BEFORE T005 isolation/dispatch: VM preparation deferred, concrete U1/U3/U4 native authorization absent and U2 conditional. No new product work, Verify reruns, host permissions or native effects; discussion pending empty
 - 2026-11-10 — build — Owner correction verbatim: /gsd-path Uprav zadání a plán: nejprve produktové UI bez admin práv a skutečné připojení ke schválenému existujícímu VNC serveru, teprve potom VM. Zachovej bezpečnostní brány transportu a credentials. Request changes milestone scope/order, not permission to contact an unspecified server, install/privilege/VM effects or accept unsafe engine. Preserve landed T001-T004 and enter controlled definition recovery
+- 2026-11-10 — define — build intent corrections requested
+- 2026-11-10 — define — build recovery: {"base": "360f8096c0cdc49d16f8f2e1fa9cebfa6753ecef", "branch": "gsd-path/M002", "kind": "define", "source": "build"}
+- 2026-11-12 — define — Owner approved new intent and program order correction: Schválit nové zadání (recommended); add SC5-6 product UI and audited existing-server VNC before VM, E11-16 N5-6, retain SC1-4 and transport/credential gates. Specific live target not approved. Charter records higher scoped correction against prior roadmap exclusion; no silent roadmap/engine edit. Structural intent gate six criteria16edges6prohibitions passed
+- 2026-11-12 — define — milestone intent approved
+- 2026-11-12 — research — research started
+- 2026-11-13 — research — C5/C6 research supplements returned: domain D15-D24, stack S18-S28, pitfalls P12-P21. Normalize two question markers from RESEARCH — C5 to standard RESEARCH without changing wording, criteria or permission; all five questions explicitly assigned. Bounded format-only correction consolidates exact answer rows and preserves evidence/confidence limits before research gate. Older roadmap/program sequencing conflict retained for owner reconciliation; no engine or live target accepted
+- 2026-11-13 — research — Validated .project/research/RESEARCH.md: domain stack pitfalls dispatched and settled; similar skipped; all five assigned questions answered; C5/C6 supplements D15-D24 S18-S28 P12-P21 preserve historical evidence; no engine acceptance or live target permission; sequencing conflict handed to legal owners
+- 2026-11-13 — decide — decision synthesis started
+- 2026-11-13 — decide — Synthesis structural gate passed ten decisions after bounded confidence-format correction; diagnostic status ok. CURRENT C01 NEEDS-USER: approved C5/C6 client-first scope conflicts with unchanged ROADMAP M002/M003 and program D02 prepared-lab sequencing. Roadmap phase preconditions bar mid-milestone correction reslice; milestone decide cannot edit program artifacts. Request narrow explicit owner-reconciliation recovery ruling and review gates before replacement plan; preserve branch/milestone/landed T001-T004/native criteria/security and deferred U1-U5; no program mutation or implementation authorized
+- 2026-11-13 — decide — decision synthesis resumed
+- 2026-11-13 — decide — C01 owner verbatim: Povolit sladění (recommended). One-time exception authorizes prepare and present bounded program synthesis/roadmap amendment for approval during M002; preserve identity/landed T001-T004/native criteria/security; no product/live/VM effects. Ordinary pinned-runtime roadmap gate and checkpoint require inspect/define/roadmap and reject recovery, so no normal reslice claimed or state/runtime workaround permitted. Prepare canonical review proposal with exact changes and explicitly distinguish exceptional review/checkpoint from unsupported normal gate
+- 2026-11-13 — decide — C01 preparation ruling applied to proposal .project/plan/program-reconciliation.md; exact nine replacements prepared, not applied. Parent corrected read-only comparison PASS: canonical hashes/unique matches/ordered dependencies/unchanged M001 M004-M007/native SC1-4/D02 gate/landed T001-4. Pinned runtime source supports incorporating separately approved program amendment in future normal recovery plan checkpoint, no standalone roadmap-reslice gate or receipt. Await approval of exact amendment and exceptional review/checkpoint path; then apply reviewed bytes and continue planning automatically, retaining separate plan approval/live/VM gates. Current C01 remaining approval supersedes earlier no-ruling wording
+- 2026-11-13 — decide — decision synthesis resumed
+- 2026-11-13 — decide — C01 amendment approved verbatim: Schválit sladění (recommended). Approved nine literal replacements S1-S4/R1-R5 and exceptional source-reviewed path in plan/program-reconciliation.md; applied hashes program SYNTHESIS 507c99d38481181bfb3f628354f9d347db77ac3d747313e6e6dccf3c7e545c14 and ROADMAP 94e96d12299a609956e04ab7dfafd8ff6575225698e70b179f1994d0351a2709 match proposal. Preserve native SC1-SC4, T001-T004, M003/M004 and all security/effect gates. No ordinary roadmap-reslice receipt claimed; persist separately approved amendment through normal later plan checkpoint after separate plan approval. No implementation/live/VM effects authorized.
+- 2026-11-13 — decide — Validated research/SYNTHESIS.md ten decisions after approved C01 exact program amendment and exceptional path; zero current NEEDS-USER, U1-U5 deferred. Preserve landed work/native SC1-SC4 and all closure/target/VM effect gates; replacement planning may proceed, separate plan approval/checkpoint outstanding.
+- 2026-11-13 — plan — planning started
+- 2026-11-13 — plan — Replacement plan ready for separate owner approval: seven waves eleven tasks, landed T001-T004 preserved, pending T005-T011; independent product UI and actual offline RFB parser precede profile/closure-gated transport, U5 live acceptance and later U1-U4 native lab. First coverage-format gate failed SC5/SC6; one corrected revision passed full gate-plan with six criteria, three surfaces, fourteen rows,83brief checks and panel off; receipt plan/plan-gate.json. No implementation/live/VM effects or plan checkpoint yet.
+- 2026-11-13 — plan — plan approved
