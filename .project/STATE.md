@@ -5,7 +5,7 @@ milestone: deferred-safe-laboratory
 phase: build
                     # inspect only for brownfield; greenfield starts at define
                     # roadmap only in program flow (CHARTER.md exists)
-status: blocked
+status: active
 branch: gsd-path/M002
                     # the router rebinds before any next-milestone file change
                     # the bound branch is never main; ship integrates it there
@@ -112,3 +112,4 @@ it on completion. If this file and the artifacts disagree, the artifacts win
 - 2026-11-13 — build — Recovery waves1/2 full cycle1 reviews pass at ae473747d8ac68be7a6176646a090d12b12629d9; original T001-T004 isolated evidence/diffs reused, no Verify reruns, zero findings. Canonical reviews validated and collected; both reviewer sidecars retired, assignments released; panel off, pending discussions empty. New independent wave3 T005/T006 ready; no live/native effects.
 - 2026-11-13 — build — T005 contract question: coder local Verify exit2 retains12core tests10own-view cases12negative controls, but canonical Finder launch/relaunch is unobserved and contract defines no provenance-checked observation interface. No authoritative Verify or landing attempted; not an implementation-failure retry. Exact append-only coder Log collected, task marked blocked after dispatch deactivation; all declared product work retained in task/T005 at base9de5763e1ff9861871f93d88f5ddacf99f226ee2. T006 landed independently with authoritative pass. Need narrow evidence-interface ruling and actual standard-user launch, never waive SC5 or fabricate observation.
 - 2026-11-13 — build — T005 owner ruling verbatim: Upřesnit důkaz (recommended). Authorize narrow parent-verified exact source/application hash-bound actual canonical standard-user Finder launch/relaunch observation interface; absent or invalid provenance remains nonzero, no SC5 waiver/live/VM permission. Decision recorded in task Log; implementation and actual observation pending. Read-only recover and reconcile block on null canonical task base with retained dirty task/T005; preserve work, no manual metadata repair or redispatch. Diagnostic status ok does not clear this task-specific block.
+- 2026-11-14 — build — Owner ruling verbatim: Doplnit vstup (recommended). T005 question answered with parent-owned exact source/bundle-bound Finder observation input; no SC5 waiver. Standard question handling returns canonical task pending and syncs append-only answer to retained isolate; recover now ok/resume at original base9de5763e1ff9861871f93d88f5ddacf99f226ee2, no base metadata repair, discarded work or failed-implementation retry. Resume only observation-interface implementation; actual Finder events/acceptance still unobserved and must remain nonzero.
