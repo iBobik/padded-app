@@ -1,0 +1,16 @@
+{
+  "task": "T005",
+  "date": "2026-11-14",
+  "ownerRulingVerbatim": "Zkontrolováno, zkusit znovu",
+  "operation": "parent canonical bundle preparation, not task Verify",
+  "command": "python3 -B Product/Scripts/build.py",
+  "commandExitCode": 0,
+  "worktree": "/Users/padded/.gsd-path/projects/524389d5962fb1bb24f9803bfb06dd6c8a15019b6a8caa8e0bd712e393eef24d/23973938a37de3ffcb9ed594011016bea4d14c663e2f0a6c1c36e0f19926b87b/task/T005",
+  "base": "9de5763e1ff9861871f93d88f5ddacf99f226ee2",
+  "scratch": "/private/var/folders/44/hzrd8v4j0dz9p1f0s728tf0r0000gs/T/opencode/padded-product-build-ytx8ruja",
+  "canonicalBundlePublished": true,
+  "bundlePath": "/Users/padded/padded-app/build/Product/Padded.app",
+  "finderObservation": "unobserved",
+  "authoritativeTaskVerify": "not-run",
+  "next": "Actual standard-user Finder launch/walkthrough/application-menu Quit/relaunch and independent parent observation remain required. This host exposes browser tools but no native desktop observation tool; do not fabricate observation or accept build success as SC5."
+}
