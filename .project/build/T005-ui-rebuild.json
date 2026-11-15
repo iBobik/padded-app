@@ -1,0 +1,42 @@
+{
+  "task": "T005",
+  "date": "2026-11-16",
+  "status": "rebuilt-not-accepted",
+  "command": "python3 -B Product/Scripts/build.py",
+  "exitCode": 0,
+  "scratch": "/private/var/folders/44/hzrd8v4j0dz9p1f0s728tf0r0000gs/T/opencode/padded-product-build-eutwypn3",
+  "bundlePath": "/Users/padded/padded-app/build/Product/Padded.app",
+  "sourceInventoryMatches": true,
+  "artifactInventoryMatches": true,
+  "declaredPathCheck": [
+    ".project/tasks/T005-product-ui-and-authority.md",
+    "Product/App/Info.plist",
+    "Product/App/SharedViews.swift",
+    "Product/App/main.swift",
+    "Product/Package.swift",
+    "Product/Padded.xcodeproj/project.pbxproj",
+    "Product/Padded.xcodeproj/xcshareddata/xcschemes/Padded.xcscheme",
+    "Product/README.md",
+    "Product/Scripts/build.py",
+    "Product/Sources/ProductCore/Controller.swift",
+    "Product/Sources/ProductCore/CredentialScope.swift",
+    "Product/Sources/ProductCore/Wire.swift",
+    "Product/Sources/ProductDemo/DemoTransport.swift",
+    "Product/Tests/OwnView/main.swift",
+    "Product/Tests/ProductCoreTests/ProductTests.swift",
+    "Product/Verification/readiness.py",
+    "Product/Verification/scope.py",
+    "Product/Verification/ui.py"
+  ],
+  "taskBodyAppendOnly": true,
+  "oldBuildRelocation": {
+    "from": "/Users/padded/padded-app/build/Product/Padded.previous-1794785972863449000.app",
+    "to": "/private/var/folders/44/hzrd8v4j0dz9p1f0s728tf0r0000gs/T/opencode/padded-t005-prior-build-8xbgbyfz/Padded.previous-1794785972863449000.app",
+    "inventoryMatchedBeforeMove": true,
+    "reason": "Preserve prior generated app outside source checkout; keep approved single canonical ignore rule without widening it. Original build marker priorRetainedAt remains historical and this receipt maps the move."
+  },
+  "focusedEvidence": "/private/var/folders/44/hzrd8v4j0dz9p1f0s728tf0r0000gs/T/opencode/padded-t005-presentation-rxaajeid/result.json",
+  "finderObservation": "unobserved",
+  "authoritativeVerify": "not-run",
+  "SC5": "unverified"
+}
