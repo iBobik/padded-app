@@ -5,7 +5,7 @@ milestone: deferred-safe-laboratory
 phase: build
                     # inspect only for brownfield; greenfield starts at define
                     # roadmap only in program flow (CHARTER.md exists)
-status: blocked
+status: active
 branch: gsd-path/M002
                     # the router rebinds before any next-milestone file change
                     # the bound branch is never main; ship integrates it there
@@ -117,3 +117,4 @@ it on completion. If this file and the artifacts disagree, the artifacts win
 - 2026-11-14 — build — Owner ruling verbatim: Zkontrolováno, zkusit znovu. Retained T005 ordinary preparation retry exited0 and published canonical build/Product/Padded.app; evidence build/T005-launch-readiness-retry.json. Xcode readiness/build block cleared, not task acceptance. Actual standard-user Finder launch/walkthrough/Quit/relaunch remains unobserved; host has no native desktop observation tool. No fabricated finder-launch-v1 record/pin, authoritative Verify, landing, live or VM effects; preserve retained task/base until genuine independent observation is available.
 - 2026-11-15 — build — Owner feedback verbatim: Aplikaco jsem spustil, ale není tam zatím nic z reálného UI. Clarification verbatim: Jen technickou ukázku. Read-only deployed bundle/source comparison matches10source/3artifact entries; exact launched process remains unknown. SharedViews exposes technical profile/hash/trust/closure/approval fields in ordinary editor; treat SC5 presentation as unresolved, not launch-only evidence. Bounded unchanged-contract repair and exact generated-bundle local-exclude proposal recorded in build/T005-ui-feedback.md. Preserve dirty retained task/base and canonical app; checkpoint still blocked on generated untracked bundle; no ignore edit, dispatch, fabricated observation, Verify or landing.
 - 2026-11-16 — build — Owner ruling verbatim: Povolit opravu (recommended). Applied only approved repository-local exclude /build/Product/Padded.app/ preserving existing content and canonical generated app; no source ignored or deleted. Feedback/repair boundary recorded in build/T005-ui-feedback.md; checkpoint then supported retained T005 continuation, no intent/security/interface change or fabricated acceptance.
+- 2026-11-16 — build — Resume owner-approved unchanged-contract T005 product UI repair after checkpoint89f02d99acd6b036d2c70bd512d83e8ed38a9235. Recover proves retained resume at original base; generated canonical bundle excluded only by explicit ruling. Premature ready probe refused blocked state (STATE.md must be build with status in: active); diagnosis ok, no task or product mutation from probe. Actual Finder acceptance remains unverified; no live/native authorization.
