@@ -47,3 +47,16 @@ This ruling authorizes only preservation and entry to prepare/review corrections
 ## Current execution
 
 No source changes, new children, Verify, live probes or script execution for this proposal. [Reference comparison](../build/T007-same-host-reference.md) supplies the checked source observations; [G1 profile](../build/T007-profile-gate.md) remains incomplete.
+
+## Preparation recovery ruling and preservation receipt
+
+Owner selected verbatim: "Uchovat a pokračovat (recommended)". This authorizes the narrow dormant-T005 correction-entry exception above, not this proposal's intent/program/plan approval or effects.
+
+- Original deactivated task worktree and `gsd-path-task/T005` remain intact at base `9de5763e1ff9861871f93d88f5ddacf99f226ee2`.
+- Child terminal completion and inactive model assignment were checked. No child was relaunched.
+- External archive: `/private/var/folders/44/hzrd8v4j0dz9p1f0s728tf0r0000gs/T/opencode/padded-t005-dormant-recovery-u157qfk0/retained-T005.tar`.
+- SHA256: `264b9860cfa41222e5d65544a98a633a89a3145599c05dd6219e5b5ffdb9ce4a`.
+- Receipt: `/private/var/folders/44/hzrd8v4j0dz9p1f0s728tf0r0000gs/T/opencode/padded-t005-dormant-recovery-u157qfk0/receipt.json`.
+- All 18 members (17 Product files plus live task file) were read back from the archive and compared byte-for-byte/hash-by-hash to the retained originals. Tracked binary diff is additionally preserved beside it. This snapshot does not claim to archive external compiler caches or all prior generated test evidence.
+
+During upstream preparation T005 remains dormant and unaccepted. Any later changed task contract must reconcile this retained draft through the owning approved plan/build workflow; never reuse its old acceptance evidence for changed requirements.
