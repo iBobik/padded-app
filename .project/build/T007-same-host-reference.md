@@ -45,3 +45,7 @@ Alternatives:
 2. Request an external Apple Screen Sharing launcher instead: this changes the owned-frontend success criterion and requires explicit Define approval; it cannot pass current SC5/SC6.
 
 Before any recovery transition, preserve retained T005 work through the owning supported workflow, settle task/child/sidecar bookkeeping, and require the clean primary and recovery preconditions. Never discard the draft or repair metadata by hand merely to enter a phase.
+
+## Preparation disposition
+
+Owner selected verbatim "Připravit změnu (recommended)". [The prepared scope/order proposal](../plan/same-host-amendment.md) keeps owned UI, concrete same-host Apple client feasibility and exact credential/effect gates distinct from later full domain/lab proof. No canonical upstream contract was changed. The proposal also exposes the retained-started-T005 recovery precondition and a narrow preservation ruling; do not silently call that draft unstarted merely because canonical metadata is pending/null.
