@@ -23,3 +23,7 @@ Sources: `.project/research/SYNTHESIS.md` M2-D07 and remaining transport questio
 3. Already-known transport encryption and independently established peer/destination trust facts. Unknown stays unknown; no scan/contact to infer them.
 
 If these facts do not fit an approved route, return the dependent branch for bounded decision/planning rather than silently accepting an unsafe fallback or changing the server. T005 ordinary-launch evidence and wave-3 review also remain prerequisites to T007; collecting G1 facts does not bypass them.
+
+## Subsequent supplied reference
+
+Owner: "Viz @padded.sh a jeho volba connect". [Static comparison](T007-same-host-reference.md) identifies its local alternate-account SSH/Apple-client workflow and the current scope/order mismatch. It supplies no installed-version/live profile proof or engine acceptance. Resolve that bounded ruling instead of asking the owner to choose a generic server family again.
