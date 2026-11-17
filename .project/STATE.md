@@ -2,10 +2,10 @@
 pipeline: gsd-path/v2
 project: padded-app
 milestone: deferred-safe-laboratory
-phase: plan
+phase: build
                     # inspect only for brownfield; greenfield starts at define
                     # roadmap only in program flow (CHARTER.md exists)
-status: done
+status: active
 branch: gsd-path/M002
                     # the router rebinds before any next-milestone file change
                     # the bound branch is never main; ship integrates it there
@@ -141,3 +141,5 @@ it on completion. If this file and the artifacts disagree, the artifacts win
 - 2026-11-16 — plan — C7 build-repair planner dispatched native child ses_e1a0130f8ffexyyeVbHUQSOkjj; model scope M002/active/recovery-9ac43099/plan-c7 ready inherited. prepare-build-recovery revalidated backup. Only plan/PLAN.md and pending/new task briefs writable, five landed task files immutable; dormant T005 original/snapshot untouched. Complete12decision and applied C02 inputs, no new research/product/effects; exact surface proof/crypto/geometry risks before consumers, SC1-SC6 full conditional coverage, deferred U1-U5 gates. DOCS queue already landed T003 not reoffered. Await terminal planner artifact before full plan gates and separate approval.
 - 2026-11-16 — plan — C7 planner terminal/released;7waves12tasks. Full installed workflow_run gate-plan complete:6SC14rows3surfaces96brief checks, discussion empty panel off/no stale artifacts. Initial runner path absent in runtime failed before gate; diagnose ok, documented installed-runner selection corrected with no runtime change. Parent semantic/byte review recorded plan/c7-plan-review.md and exact JSON receipt c7-plan-gates.json; five landed unchanged,3pending Logs preserved, program candidate hashes exact. No actual proof/product/task/project Verify/effects or approval run. Ready for separate plan approval, Czech audio-friendly playback required.
 - 2026-11-17 — plan — plan approved
+- 2026-11-17 — build — build started
+- 2026-11-17 — build — Owner plan approval verbatim: Schválit a zahájit (recommended). Normal journaled approval succeeded c9f9330439dba27dee2149522283be40e5c33632, persisted exact C02 amendment with complete replacement plan; recovery_reviews restored none review_again waves1,2 due INTENT change. Remote fetched origin/master eae29867519db753efcf27fcd6a5d0907d57b799, clean bound branch verified no M002ship. Start new independent wave reviews from recorded original isolated evidence/diffs, no historical Verify rerun; no new live/credential/listener/system/VM effects.
