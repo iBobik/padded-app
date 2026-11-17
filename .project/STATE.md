@@ -5,7 +5,7 @@ milestone: deferred-safe-laboratory
 phase: build
                     # inspect only for brownfield; greenfield starts at define
                     # roadmap only in program flow (CHARTER.md exists)
-status: active
+status: blocked
 branch: gsd-path/M002
                     # the router rebinds before any next-milestone file change
                     # the bound branch is never main; ship integrates it there
@@ -143,3 +143,5 @@ it on completion. If this file and the artifacts disagree, the artifacts win
 - 2026-11-17 — plan — plan approved
 - 2026-11-17 — build — build started
 - 2026-11-17 — build — Owner plan approval verbatim: Schválit a zahájit (recommended). Normal journaled approval succeeded c9f9330439dba27dee2149522283be40e5c33632, persisted exact C02 amendment with complete replacement plan; recovery_reviews restored none review_again waves1,2 due INTENT change. Remote fetched origin/master eae29867519db753efcf27fcd6a5d0907d57b799, clean bound branch verified no M002ship. Start new independent wave reviews from recorded original isolated evidence/diffs, no historical Verify rerun; no new live/credential/listener/system/VM effects.
+- 2026-11-17 — build — Entry recover returned verdict block for preserved dormant T005: retained task body does not extend the current task, original dirty branch/base retained. Five landed tasks recovered; ready separately lists T005/T007 and unreviewed waves1,2 but cannot override recovery block. Stop before dispatch/review; investigate owning supported preservation/rebind path without modifying original root/base or retiring valid draft. Plan approval remains valid; no product/Verify/live/system/VM effects.
+- 2026-11-17 — build — T005 preservation/migration blocker diagnosed in build/T005-c7-recovery-block.md. Selected runtime recover contract-prefix check rejects old draft; activation demands exact recorded base, serial blocked by registered parallel worktree, dirty retirement is landed/failed retry only. No supported direct changed-contract rebind found; approved PLAN explicitly says stop rather than improvise Git/metadata or retire valid draft. Original root/branch/base/snapshot intact; plan and C02 checkpoint remain approved, no repeated approvals requested. No coder/reviewer/product/Verify/live/system/VM effect; owning supported recovery required before dispatch.
