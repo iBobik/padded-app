@@ -1,0 +1,137 @@
+{
+  "schemaVersion": 1,
+  "status": "proposed-not-applied",
+  "preparationRulingVerbatim": "Povolit sladění (recommended)",
+  "baseline": {
+    ".project/SYNTHESIS.md": "507c99d38481181bfb3f628354f9d347db77ac3d747313e6e6dccf3c7e545c14",
+    ".project/ROADMAP.md": "94e96d12299a609956e04ab7dfafd8ff6575225698e70b179f1994d0351a2709"
+  },
+  "candidateSHA256": {
+    ".project/SYNTHESIS.md": "b932ef7226e7e9bae42f6f2079cea487713c18ea8c52c05fe00691d08c7b1e89",
+    ".project/ROADMAP.md": "29f2a8cb116e3a7af57e50f4f501d9ee4ab37fd266f4f63fc3c9ea3e7e5da20d"
+  },
+  "replacements": [
+    {
+      "id": "S1",
+      "file": ".project/SYNTHESIS.md",
+      "old": "Choose Apple-compatible client interoperability as the first bounded Apple alternate-account transport strategy for M003, after M002's required native laboratory acceptance, prioritizing alternate-account session selection over HP. This does not select an engine for M002's separate existing-server VNC branch.",
+      "new": "Choose Apple-compatible client interoperability as the bounded alternate-account strategy, prioritizing safe session selection over HP. Approved CHARTER C7 and INTENT C8 allocate its narrow owned same-host client proof direction and separately approved small existing-host experiment to M002 before VM work; full prepared-lab native acceptance remains M003 after M002's required laboratory acceptance. This is not acceptance of any engine, current Apple profile, crypto implementation or surface-proof producer."
+    },
+    {
+      "id": "S2",
+      "file": ".project/SYNTHESIS.md",
+      "old": "**Exit gate**: for the Apple alternate-account strategy, only a remediated, reviewed exact closure proceeds to M003's prepared-lab endpoint/auth/GUID/GUI/display/stream/image/input/reconnect proof (D03–D05), after native M002 acceptance; M004 physical acceptance remains separate.",
+      "new": "**Exit gate**: only a remediated, reviewed exact closure may enter the separately authorized bounded C7 same-host client experiment in M002; actual independently checked current approved-surface/stream binding must precede its display/input, with no unknown/console fallback. Missing safe proof stops that experiment. M003's complete prepared-lab endpoint/auth/GUID/GUI/display/stream/image/input/reconnect acceptance (D03–D05) still follows native M002 laboratory acceptance; M004 physical acceptance remains separate."
+    },
+    {
+      "id": "S3",
+      "file": ".project/SYNTHESIS.md",
+      "old": "**M002 existing-server exception**: approved CHARTER § Korekce pořadí and INTENT C5/C6 add independent non-root product UI, then a narrowly gated client for a specifically approved already-existing VNC server, before unstarted VM work.",
+      "new": "**M002 existing-server / C7 Apple exception**: approved CHARTER C7 and INTENT C8 concretize the pre-VM client branch as an owned native Apple same-host account-client proof direction and separately authorized small experiment against an already-existing built-in macOS Screen Sharing server and standard account while the controller remains logged in. Keep the same product frontend, not the shell or external Apple viewer. Full laboratory and later account-domain acceptance remain mandatory."
+    },
+    {
+      "id": "S4",
+      "file": ".project/SYNTHESIS.md",
+      "old": "No generic engine is accepted here. Milestone M2-D06–M2-D10 govern additive product composition, offline profile-first prototyping, credential authority and private evidence;",
+      "new": "No engine is accepted here. Milestone M2-D06–M2-D12 govern additive product composition, the narrow owned Apple extended-protocol proof direction, credential/privacy boundaries, explicitly separate current-surface authority and conservative geometry rejection. Legacy ARD, a successful authentication, cmd=2 acknowledgement, localhost/listener ownership or SSH forwarding do not prove the selected stream. Missing trustworthy proof blocks pixels/input now, not later in M003;"
+    },
+    {
+      "id": "S5",
+      "file": ".project/SYNTHESIS.md",
+      "old": "Only later approved VM preparation and native M002 SC1–SC4 permit M003's Apple alternate-account adapter/session experiment inside a disposable guest while its controller stays logged in, with independent endpoint/auth/GUID/GUI/display/actual-stream proof, lock/reconnect and no fallback/secrets.",
+      "new": "Under approved C7 the early Apple same-host experiment additionally needs its exact nonsecret profile/native-crypto/record/session/surface proof, separate versioned surface authority and compatible bounded geometry; no real frame/input crosses missing proof. No credentials precede closure approval and no host contact or new tunnel/listener/process follows without its exact separate permission. Only later approved VM preparation and native M002 SC1–SC4 permit M003's complete Apple alternate-account laboratory acceptance inside a disposable guest while its controller stays logged in, with independent endpoint/auth/GUID/GUI/display/actual-stream adversarial proof, lock/reconnect and no fallback/secrets."
+    },
+    {
+      "id": "S6",
+      "file": ".project/SYNTHESIS.md",
+      "old": "M002 adds independent standard-user product UI → separately approved and closure-gated existing-server VNC → later approved native lab enablement.",
+      "new": "M002 preserves independent standard-user product UI → separately approved closure/current-surface-gated Apple same-host client experiment under C7 → later approved native lab enablement. Actual current-surface safety is required already in that early experiment; it is not deferred to the broader laboratory matrix."
+    },
+    {
+      "id": "S7",
+      "file": ".project/SYNTHESIS.md",
+      "old": "Evidence: research/evidence-domain.md D24; research/evidence-stack.md S18; research/evidence-pitfalls.md P21; research/SYNTHESIS.md M2-D06–M2-D10 and U5.",
+      "new": "Evidence: CHARTER C7; INTENT C7/C8/SC6/E17–E18/N7; research/evidence-domain.md D25–D32; research/evidence-stack.md S29–S38; research/evidence-pitfalls.md P22–P31; research/SYNTHESIS.md M2-D06–M2-D12 and U5. C7 changes scoped ordering only, not the byte-unchanged candidate security gate, D03 trust invariants or actual effect permissions."
+    },
+    {
+      "id": "R1",
+      "file": ".project/ROADMAP.md",
+      "old": "Approved CHARTER § Korekce pořadí and INTENT C5/C6 narrowly add to active M002 independent non-root product UI, then a separately approved and securely gated existing-server VNC client before unstarted VM work;",
+      "new": "Approved CHARTER C7 and INTENT C8 concretize active M002's independent non-root product UI followed by a separately approved, closure/current-surface-gated owned Apple same-host account-client experiment before unstarted VM work;"
+    },
+    {
+      "id": "R2",
+      "file": ".project/ROADMAP.md",
+      "old": "M002 additive product UI and gated existing-server VNC, not domain proof;",
+      "new": "M002 additive product UI and bounded Apple same-host client with immediate current-surface safety, not complete laboratory domain acceptance;"
+    },
+    {
+      "id": "R3",
+      "file": ".project/ROADMAP.md",
+      "old": "| D02 pinned interoperability candidate and security gates | M001 bounded static audit and executed isolated non-secret malformed-protocol/decoder/auth/refusal harness with exact-code receipts; M002 separate existing-server profile/engine and exact remediated closure checks before credentials, plus U5 before contact; M003 retains Apple alternate-account strategy and complete candidate-closure checks before credentials/native acceptance after native M002; M006 exact release closure |",
+      "new": "| D02 pinned interoperability candidate and security gates | M001 retained bounded audit/non-secret harness; M002 C7 owned Apple same-host client proof direction, exact remediated closure and actual nonsecret negatives before credentials, actual current-surface binding before display/input and separate U5/effect gates; M003 full prepared-lab Apple alternate-account acceptance after native M002, never inferred from early client success; M006 exact release closure |"
+    },
+    {
+      "id": "R4",
+      "file": ".project/ROADMAP.md",
+      "old": "| D03 connection-bound endpoint/GUID/GUI/display trust | M001 synthetic refusal model; M003 real witness/stream proof; M004 physical confirmation; M005–M006 regression |",
+      "new": "| D03 connection-bound endpoint/GUID/GUI/display trust | M001 synthetic refusal model; M002 early C7 requires actual bounded approved-surface/current-stream binding before display/input, with no ready witness assumed; M003 complete laboratory witness/stream adversarial proof; M004 physical confirmation; M005–M006 regression |"
+    },
+    {
+      "id": "R5",
+      "file": ".project/ROADMAP.md",
+      "old": "Goal: Deliver evaluable non-root product UI and a narrowly approved existing-server VNC client before unstarted VM work, then the approved disposable macOS laboratory for isolated native experiments without host privilege or personal secrets. Client progress does not complete the mandatory native laboratory criteria.",
+      "new": "Goal: Preserve evaluable non-root product UI and deliver the narrowly approved owned Apple same-host account-client experiment under C7 before unstarted VM work, then the approved disposable macOS laboratory for isolated native experiments without host privilege or personal secrets. The early experiment must prove its current approved surface before pixels/input and does not complete native laboratory or full later account-domain acceptance."
+    },
+    {
+      "id": "R6",
+      "file": ".project/ROADMAP.md",
+      "old": "- After exact selected-code/artifact/dependency/license/auth/crypto/decoder remediation and isolated nonsecret negative evidence, and separate U5 approval before discovery/DNS/contact, bounded actual VNC frames, permitted ordinary focused-window input, fullscreen, disconnect and fresh verified reconnect to a specifically approved already-existing server. Reuse the same product frontend; label endpoint/peer trust separately from macOS account-domain identity. M2-D07's original bounded RFB/Raw offline direction is conditional, not an accepted engine or a promise of compatibility with an unknown profile. No account credentials, including synthetic passwords, before closure approval; no personal Keychain or persisted passwords. Real-mode automatic sensitive capture is denied before writing; live evidence uses separately approved nonsensitive content. (INTENT SC6/E14–E16/N6; milestone M2-D07–M2-D10/U5.)",
+      "new": "- After exact selected-code/artifact/dependency/license/auth/crypto/decoder remediation and isolated nonsecret negative evidence, and separate U5 approval before discovery/DNS/contact, bounded actual VNC frames, permitted ordinary focused-window input, fullscreen, disconnect and fresh verified reconnect to a specifically approved already-existing server. Reuse the same product frontend; label endpoint/peer trust separately from macOS account-domain identity. M2-D07's original bounded RFB/Raw offline direction is conditional, not an accepted engine or a promise of compatibility with an unknown profile. No account credentials, including synthetic passwords, before closure approval; no personal Keychain or persisted passwords. Real-mode automatic sensitive capture is denied before writing; live evidence uses separately approved nonsensitive content. (INTENT SC6/E14–E16/N6; milestone M2-D07–M2-D10/U5.) C7 makes the intended family an already-existing built-in Apple Screen Sharing service and explicitly approved standard account on the same Mac with its controller still logged in; exact target version/profile remains unknown. M2-D07's new owned extended-protocol direction is a low-confidence proof spike, not engine acceptance. Required selected actual-code crypto/record/session and independent current approved-surface/stream proof, versioned separate surface authority and compatible bounded geometry precede graduation. Missing surface proof hides/discards pixels and disables input; do not defer that safety to M003. Never infer safe compatibility from the former generic A/B/C profiles or the script. (INTENT C8/SC6/E17–E18/N7; M2-D07–M2-D12; D25–D32/S29–S38/P22–P31.)"
+    },
+    {
+      "id": "R7",
+      "file": ".project/ROADMAP.md",
+      "old": "M003's selected-account same-host alternate-login/GUID/GUI/display/stream proof,",
+      "new": "M003's complete prepared-lab selected-account same-host alternate-login/GUID/GUI/display/stream adversarial acceptance (distinct from C7's mandatory bounded current-surface proof),"
+    },
+    {
+      "id": "R8",
+      "file": ".project/ROADMAP.md",
+      "old": "server/account/service/ACL changes, new listener/helper installation, global input capture,",
+      "new": "server/account/service/ACL changes, unapproved new listeners/tunnels/processes or helper installation, global input capture,"
+    },
+    {
+      "id": "R9",
+      "file": ".project/ROADMAP.md",
+      "old": "6. Product VNC session window, only after exact transport closure and separate specific existing-server approval, shows actual received frames, permitted ordinary focused input, fullscreen, disconnect and new connection without automatic target logout/restart. Actual state, target, supported profile and limits are visible; no invented connection/quality claim. Unknown/changed peer, rejected authentication, invalid/unsupported messages, cancel during connecting and connection loss visibly fail closed; stale generations cannot send input to another session and no console/anonymous/other-server fallback occurs. Credentials reach only the preverified approved target over the reviewed path; declared client source/artifact boundaries and controlled negatives with non-account-secret sentinels demonstrate no leakage into argv/environment/clipboard/logs/diagnostics/test artifacts. Automatic evidence retains no personal content; live checks use separately approved nonsensitive content. The flow runs as a standard user without VM or server/host-account/service/ACL changes, explicitly labelled existing VNC server, not verified Padded account domain. It does not satisfy M003 GUID/GUI/display/stream or M004 physical acceptance. (Approved INTENT SC6/E14–E16/N6.)",
+      "new": "6. Product VNC session window, only after exact transport closure and separate specific existing-server approval, shows actual received frames, permitted ordinary focused input, fullscreen, disconnect and new connection without automatic target logout/restart. Actual state, target, supported profile and limits are visible; no invented connection/quality claim. Unknown/changed peer, rejected authentication, invalid/unsupported messages, cancel during connecting and connection loss visibly fail closed; stale generations cannot send input to another session and no console/anonymous/other-server fallback occurs. Credentials reach only the preverified approved target over the reviewed path; declared client source/artifact boundaries and controlled negatives with non-account-secret sentinels demonstrate no leakage into argv/environment/clipboard/logs/diagnostics/test artifacts. Automatic evidence retains no personal content; live checks use separately approved nonsensitive content. The flow runs as a standard user without VM or server/host-account/service/ACL changes, explicitly labelled existing VNC server, not verified Padded account domain. It does not satisfy M003 GUID/GUI/display/stream or M004 physical acceptance. (Approved INTENT SC6/E14–E16/N6.) C7 specifically requires the separately approved built-in Apple same-host standard-account login experiment inside this same Padded frontend while the controller remains logged in. Before its first display/input, actual reviewed evidence must bind the approved account/GUI/display/current stream to the authenticated connection and fresh generation; username, desktop name, localhost, listener owner, SSH success and session acknowledgement alone do not suffice. Unknown/wrong/changed surface or occupied/replaced port stays visibly blocked without pixels/input/fallback. The declared source/build/link/configuration and controlled negative-case inventory must show zero unapproved account/service/ACL/personal-Keychain/agent/clipboard-password/TOFU/console-fallback or sensitive-capture paths. This remains a bounded client result, not full M003/M004 acceptance. (INTENT C8/SC6/E17–E18/N7.)"
+    },
+    {
+      "id": "R10",
+      "file": ".project/ROADMAP.md",
+      "old": "- [Future user approval — U5, before any existing-server discovery/DNS/contact, credentials or input] Supply/approve exact already-existing address/port/software/version/profile, owner/test authority, independently established nonpersonal peer trust/provenance and downstream-service binding for any outer channel, credential method without secret values in chat/config, permitted view/input/share/reconnect effects and nonsensitive content/evidence policy. None is selected or approved yet; respect network privacy denial. Missing U5 does not block independent UI/in-memory parser work. (INTENT Constraints/Open questions; milestone SYNTHESIS U5.)",
+      "new": "- [Future user approval — U5, before any existing-server discovery/DNS/contact, credentials or input] Supply/approve exact already-existing address/port/software/version/profile, owner/test authority, independently established nonpersonal peer trust/provenance and downstream-service binding for any outer channel, credential method without secret values in chat/config, permitted view/input/share/reconnect effects and nonsensitive content/evidence policy. None is selected or approved yet; respect network privacy denial. Missing U5 does not block independent UI/in-memory parser work. (INTENT Constraints/Open questions; milestone SYNTHESIS U5.) C7 supplies the Apple built-in/same-host/macOS-account family only, not exact host/account/service/OS/profile/trust approval. Any proposed new loopback listener, tunnel, child process or witness also needs reviewed exact address-family/bind scope/topology/lifetime/cleanup permission before effects; no personal Keychain/agent, accept-new, script execution, service enablement or server mutation is implied."
+    },
+    {
+      "id": "R11",
+      "file": ".project/ROADMAP.md",
+      "old": "- [RESEARCH / client profile and exact closure] M2-D07 settles an offline bounded RFB/Raw prototype direction and conditional selection gate, not a live engine. Match the eventual supplied existing profile without server changes; prove exact source/artifact/transitive/license/auth/crypto/decoder remediation and actual isolated nonsecret negatives before credentials, including synthetic passwords. If no safe route fits, block dependent adapter work and revisit with evidence, never weaken gates or force VM preparation. (M2-D07–M2-D08; program D02.)",
+      "new": "- [RESEARCH / client profile and exact closure] Under C7, M2-D07 selects a narrow owned Apple extended-protocol proof direction, not an accepted engine or ready backend. Prove safe exact account-auth/server-proof/transcript/record/session-selection and actual current approved-surface/stream producer with isolated actual-code non-account-secret positives/negatives before dependent credentials/display/input. Retain exact source/artifact/transitive/license/crypto/decoder remediation and no downgrade/fallback; original generic A/B/C do not establish Apple compatibility. If no safe mechanism/profile fits, block dependent work and revisit the bounded decision without changing the server, inventing proof or forcing VM preparation. (M2-D07–M2-D12; C7 evidence; program D02.)"
+    },
+    {
+      "id": "R12",
+      "file": ".project/ROADMAP.md",
+      "old": "- Minimal reviewed native Apple alternate-account interoperability adapter using D02's selected strategy, after M002's mandatory native laboratory acceptance, not the Python viewer/proxy/clipboard stack. M002's generic existing-server branch is not this strategy's acceptance or selected-account GUID/GUI/display/stream proof. Exact source/artifact/transitive/codec closure, provenance and personal-use terms before candidate use.",
+      "new": "- Complete prepared-lab native Apple alternate-account interoperability acceptance using D02's strategy after M002's mandatory native laboratory acceptance; reuse any eligible exact earlier C7 owned slice only with renewed relevant closure/proof, not assumed acceptance. The earlier bounded experiment must already satisfy its own current-surface safety but is not M003's complete selected-account GUID/GUI/display/stream adversarial, lock/reconnect or quality acceptance. No Python viewer/proxy/clipboard stack. Exact source/artifact/transitive/codec closure, provenance and personal-use terms remain required before candidate use."
+    }
+  ],
+  "checks": [
+    "all OLD blocks uniquely match and apply in order",
+    "M001 and M004-M007 byte-unchanged",
+    "M002 immutable fields and SC1-SC5 byte-unchanged",
+    "M003 immutable fields and all Scope-out/criteria/risks/questions byte-unchanged",
+    "D02 candidate security gate and full D03 bytes unchanged",
+    "canonical files unchanged; candidates exist only in memory"
+  ]
+}

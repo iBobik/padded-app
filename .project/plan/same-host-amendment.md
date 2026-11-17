@@ -2,6 +2,8 @@
 
 Status: preparation draft; NOT an approved INTENT, program amendment, plan or effect permission.
 
+Subsequent disposition: owner approved the scope/order correction through canonical INTENT C8 and CHARTER C7 with "Schválit korekci (recommended)". This document remains the preparation/preservation history, not approval of exact program SYNTHESIS/ROADMAP replacements or a replacement plan. Current legal-owner blocker is C02 in `.project/research/SYNTHESIS.md`; do not repeat the already approved product-scope question.
+
 ## Owner request
 
 - Reference verbatim: "Viz @padded.sh a jeho volba connect".
