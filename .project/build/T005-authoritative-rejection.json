@@ -1,0 +1,184 @@
+{
+  "accepted": false,
+  "archive": "/private/var/folders/44/hzrd8v4j0dz9p1f0s728tf0r0000gs/T/opencode/padded-t005-rejected-1o4lk0gn/rejected-task.tar",
+  "archiveSHA256": "c0d38198ba489ee3b06230c91fb00ef9a3b086d4082df1c70939e826027dcfce",
+  "base": "41cb504e86dafe1b12940c6e169da10623ffb4c5",
+  "commandLog": "/private/var/folders/44/hzrd8v4j0dz9p1f0s728tf0r0000gs/T/opencode/padded-product-ui-5z76fps5/command-007.log",
+  "failureEvidence": "/Users/padded/padded-app/.git/gsd-path/dispatch/gsd-path-M002/9ac430999d0944fb7340ccfb5a3faca7a98cff5e/T005/manual-2026-11-18T231656+0000/verify.json",
+  "paths": [
+    {
+      "byteCount": 92534,
+      "mode": 420,
+      "path": ".project/tasks/T005-product-ui-and-authority.md",
+      "sha256": "f89821759bcd570bf9b20421f2f333393cb0ebd6febcf3770e3cff8dcc6e50c7"
+    },
+    {
+      "byteCount": 602,
+      "mode": 420,
+      "path": "Product/App/Info.plist",
+      "sha256": "d2c5456dbd49cc30c41ab90ae84a4096ec84bb905ffcb59c1208e522a09c82c1"
+    },
+    {
+      "byteCount": 32345,
+      "mode": 420,
+      "path": "Product/App/SharedViews.swift",
+      "sha256": "8702bf8953abb970fa29c706610602fdc23f035fb472527edd6845716a783812"
+    },
+    {
+      "byteCount": 723,
+      "mode": 420,
+      "path": "Product/App/main.swift",
+      "sha256": "a74f2ca917fda89b975a0bb58775c53f932f886c7a231a80db7d9247c97238d8"
+    },
+    {
+      "byteCount": 488,
+      "mode": 420,
+      "path": "Product/Package.swift",
+      "sha256": "1101141d20ed4f120ce4360c2bd9a2644379264db0afd1ee7da5d1896b25d700"
+    },
+    {
+      "byteCount": 4275,
+      "mode": 420,
+      "path": "Product/Padded.xcodeproj/project.pbxproj",
+      "sha256": "2b84f9552ba3f5300325a04aa3558438c0bbdefa3c4f4366d831d2166863a08d"
+    },
+    {
+      "byteCount": 1149,
+      "mode": 420,
+      "path": "Product/Padded.xcodeproj/xcshareddata/xcschemes/Padded.xcscheme",
+      "sha256": "616c35bb72de738e5ad50b8ae10db3ecee210421bfd38629cd040f0fa9af92d4"
+    },
+    {
+      "byteCount": 21492,
+      "mode": 420,
+      "path": "Product/README.md",
+      "sha256": "14933ab54f0e2063e1b882d664accf2bf49f6af8465cd65d53c1b4c2f8e55f73"
+    },
+    {
+      "byteCount": 6980,
+      "mode": 420,
+      "path": "Product/Scripts/build.py",
+      "sha256": "847c523086ef0b86d694ee73648fb4ecce9bb28da227bd330ca1db8da18a388a"
+    },
+    {
+      "byteCount": 6014,
+      "mode": 420,
+      "path": "Product/Sources/ProductCore/BoundedWork.swift",
+      "sha256": "c7423e3eb9deed23dcaabbfa8cd17078bc9378489cb627cc69142699fa1b5c5a"
+    },
+    {
+      "byteCount": 22567,
+      "mode": 420,
+      "path": "Product/Sources/ProductCore/Controller.swift",
+      "sha256": "32b390231dc1a1b06cb3421d3228489d6e2909608683617e43d472ff27e56a73"
+    },
+    {
+      "byteCount": 4608,
+      "mode": 420,
+      "path": "Product/Sources/ProductCore/CredentialScope.swift",
+      "sha256": "341f284e49fb1c9c8c185931979ef76a7ce8d2d56abb0566ca5ba35759db0f06"
+    },
+    {
+      "byteCount": 1450,
+      "mode": 420,
+      "path": "Product/Sources/ProductCore/InputLease.swift",
+      "sha256": "58cedf73b17153b2a6f338e90e93b833a10290867ed8688b5dee007390f7c593"
+    },
+    {
+      "byteCount": 9020,
+      "mode": 420,
+      "path": "Product/Sources/ProductCore/PayloadCodec.swift",
+      "sha256": "e23a83be19445c41a053d7c82f829fcc8dde0781d991b1808e0ae92463685075"
+    },
+    {
+      "byteCount": 8451,
+      "mode": 420,
+      "path": "Product/Sources/ProductCore/PayloadStorage.swift",
+      "sha256": "177b7f6a27fe65347e75895b01dfbc9dc697b30d2605abce4493a7634a4c3fe8"
+    },
+    {
+      "byteCount": 6122,
+      "mode": 420,
+      "path": "Product/Sources/ProductCore/SurfaceResources.swift",
+      "sha256": "6db24e632f53c07442c73ebada46f85c73cef6ce859bbe9069fe5bf1c64af517"
+    },
+    {
+      "byteCount": 27460,
+      "mode": 420,
+      "path": "Product/Sources/ProductCore/Wire.swift",
+      "sha256": "7f3aa7df97c821f266127dca73585663b0021e610d25600f7b9ada2e26c03f2e"
+    },
+    {
+      "byteCount": 3443,
+      "mode": 420,
+      "path": "Product/Sources/ProductCore/WireConstruction.swift",
+      "sha256": "2284d7751d6ae65fdd700a0198c6b03cb2176f92d0fddf50e3fcaf1cb04d4a23"
+    },
+    {
+      "byteCount": 7150,
+      "mode": 420,
+      "path": "Product/Sources/ProductDemo/DemoTransport.swift",
+      "sha256": "07b585da08518d06d6064c5fb1b61c66e00ca26f5ee443978299ee3480a9b344"
+    },
+    {
+      "byteCount": 19791,
+      "mode": 420,
+      "path": "Product/Tests/OwnView/main.swift",
+      "sha256": "1416d2e20886f89b324e0038f88d947d63ce41c25507bdbcf64efe0fbc7c7859"
+    },
+    {
+      "byteCount": 9163,
+      "mode": 420,
+      "path": "Product/Tests/ProductCoreTests/AllocationTests.swift",
+      "sha256": "ae92b0e302db43ec19672c88899aa2c96fc13a9bdbf838051aea32ea13998001"
+    },
+    {
+      "byteCount": 17203,
+      "mode": 420,
+      "path": "Product/Tests/ProductCoreTests/LifetimeTests.swift",
+      "sha256": "e5bed2ede2e09784a02515ef36512ec8b068a9af6f0da7cf84adb1096843393b"
+    },
+    {
+      "byteCount": 8876,
+      "mode": 420,
+      "path": "Product/Tests/ProductCoreTests/PayloadTests.swift",
+      "sha256": "2c278e009479d5badb97ca2a524febd107db39a7d3f85a5de8329e688892c798"
+    },
+    {
+      "byteCount": 15059,
+      "mode": 420,
+      "path": "Product/Tests/ProductCoreTests/ProductTests.swift",
+      "sha256": "d302366245746edef90cb731fc30216327c1d0b851cc6fdf5c7e5b82c2872a1a"
+    },
+    {
+      "byteCount": 18572,
+      "mode": 420,
+      "path": "Product/Tests/ProductCoreTests/ResourceTests.swift",
+      "sha256": "03f81ff710aa64110a4cd36f9ebd6bc6191eb5a854476e74d51a5694a88805c6"
+    },
+    {
+      "byteCount": 3195,
+      "mode": 420,
+      "path": "Product/Verification/readiness.py",
+      "sha256": "6d1f929ee5327fa3d9ec3e4d6d9408277fff126d025bd7117b5982704ff08cdc"
+    },
+    {
+      "byteCount": 5553,
+      "mode": 420,
+      "path": "Product/Verification/scope.py",
+      "sha256": "85f90677e3884b5e87b842ebfbbb958acbabfd470e7c395b807ae88ce2a7f01d"
+    },
+    {
+      "byteCount": 46131,
+      "mode": 420,
+      "path": "Product/Verification/ui.py",
+      "sha256": "bba4287d6d188d92daecd31488e63c8cecc85a6f69cefbe491bf07ab08045d19"
+    }
+  ],
+  "readOnlySource": "/private/var/folders/44/hzrd8v4j0dz9p1f0s728tf0r0000gs/T/opencode/padded-t005-rejected-1o4lk0gn/rejected-source",
+  "reason": "authoritative Verify failed; 36/37 Core tests passed; ResourceTests.swift:270 missing SurfaceFrame",
+  "root": "/private/var/folders/44/hzrd8v4j0dz9p1f0s728tf0r0000gs/T/opencode/padded-t005-rejected-1o4lk0gn",
+  "schemaVersion": 1,
+  "task": "T005",
+  "trackedPatchSHA256": "3ccd550089af8a22234505d50f34d80fb641c2d1513e1ad589dbd3f9d4eaa3df"
+}

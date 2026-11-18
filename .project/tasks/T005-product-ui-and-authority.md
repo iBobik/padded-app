@@ -3,11 +3,11 @@ id: T005
 title: Deliver the ordinary product app and generation-owned shared frontend
 wave: 3
 deps: []
-status: pending
-agent: null
-base: null
-worktree: null
-task_branch: null
+status: blocked
+agent: build_t005
+base: 41cb504e86dafe1b12940c6e169da10623ffb4c5
+worktree: /Users/padded/.gsd-path/projects/524389d5962fb1bb24f9803bfb06dd6c8a15019b6a8caa8e0bd712e393eef24d/23973938a37de3ffcb9ed594011016bea4d14c663e2f0a6c1c36e0f19926b87b/task/T005
+task_branch: gsd-path-task/T005
 files:
   - Product/Package.swift
   - Product/Sources/ProductCore
@@ -138,3 +138,10 @@ Heavy: yes
 - 2026-11-18 — build_t005 parent handoff only, source frozen at this candidate: from the matching reviewed checkout run `python3 -B Product/Scripts/build.py` to canonical /Users/padded/padded-app/build/Product/Padded.app after parent review. Parent independently checks standard nonadministrator identity, ordinary Finder launch, eleven README finder-launch-v1 walkthrough IDs in exact order (overview-empty; create-edit-select-target; invalid-host-port-profile; equal-label-distinct-targets; pending-double-connect-cancel; demo-session-pattern; demo-error-back; focused-input-disengage; local-fullscreen-exit-reconnect; unavailable-system-and-existing-server; relaunch-empty), application-menu Quit and Finder relaunch; relaunch-empty belongs to the second interval. README's exact schemaVersion-1 root/nested keys, UTC second-resolution ordering, complete current deployed artifact/source inventories and independently authored parentProvenance still apply. Only parent may publish the fixed Git-common-dir live record and its exact latest main-worktree task-Log SHA256 pin, then own authoritative default Verify. Refused launch or changed source/artifacts remains blocked, with no root/self-sign/consent workaround. Coder has not read/deployed/launched canonical app or created live record/pin, and claims no SC5/SC6/domain/remote/physical acceptance. Same isolate/base 41cb504e86dafe1b12940c6e169da10623ffb4c5 and gsd-path-task/T005; no frontmatter/state/Git/primary/preserved/sibling/delegation/network/DNS/listener/account/credential/Keychain/VM/service/install/terms/sign/trust/consent effect occurred.
 - 2026-11-18 — Orchestrator actual observation: canonical normal build/source binding and UID505 nonadministrator identity checked; actual Finder launch, ordinary controls, pending/cancel, explicit unavailable modes, application-menu Quit and Finder relaunch/empty overview independently observed via MCP. Owner authorized only one exact offline-demo window image; Macuse window-only capture at 2026-11-19T00:10:07.953248+01:00 shows actual synthetic pattern/readable controls, frame160,64,1000,732, no other app or real/secure content. Local helper preflight refused capture without prompting; no helper image was created. All 27 current owned UI sources match freeze candidate; all four deployed artifacts and marker compile inputs rechecked. Full parent evidence: .project/build/T005-native-walkthrough-partial.md and .project/build/T005-canonical-launch-check.md. Collected exact append-only coder Log delta into primary without changing metadata; same parent entries synchronized to isolate. Genuine record published at Git-common-dir/gsd-path/observations/T005/finder-launch.json; task/project Verify and acceptance are not claimed by this observation.
 - 2026-11-18 — Orchestrator Finder observation SHA256: 2f23ece47cf6c523a4946a175ff82b86bf8e2259326de754522eaeb4cdcb4a2f — observationID: 734058ba-d772-4931-94b2-d220ce93c91e — parentSessionID: ses_e23c55930ffekwTyov0aF703WL
+- 2026-11-18 — orchestrator Verify (isolate gsd-path-task/T005): fail, exit 1; output tail:
+  ```
+  Evidence: /private/var/folders/44/hzrd8v4j0dz9p1f0s728tf0r0000gs/T/opencode/padded-product-ui-5z76fps5
+  Focused observation tests: /private/var/folders/44/hzrd8v4j0dz9p1f0s728tf0r0000gs/T/opencode/padded-finder-observation-tests-psb2p0vm
+  command failed (1); retained /private/var/folders/44/hzrd8v4j0dz9p1f0s728tf0r0000gs/T/opencode/padded-product-ui-5z76fps5/command-007.log
+  ```
+- 2026-11-19 — Orchestrator rejected authoritative Verify, not native observation: actual 37-case Core run has 36 passes and testSurfaceRevocationDuringFrameAndInputSuspension failing ResourceTests.swift:270 at initial SurfaceFrame unwrap after fixed 650-ms fixture sleep. Root cause is not yet decided; do not weaken revocation assertions, rerun blindly or claim a fixture-only defect without evidence. No product landing. Selected forensics diagnose returned ok with retained task worktrees only. Parallel dispatch deactivated before blocked bookkeeping; original base/source retained. Exact rejected 28-path inventory, patch hash and verified tar/source snapshot are .project/build/T005-authoritative-rejection.json, archive c0d38198ba489ee3b06230c91fb00ef9a3b086d4082df1c70939e826027dcfce at /private/var/folders/44/hzrd8v4j0dz9p1f0s728tf0r0000gs/T/opencode/padded-t005-rejected-1o4lk0gn/rejected-task.tar, read-only source alongside in rejected-source. Normal workflow owns one logged clean-isolate retry from the next bookkeeping base; reuse only task-owned snapshot source, never old metadata/pass claims. New source changes must preserve the strict observation channel and require renewed exact binding before final Verify. Original pre-C7 preserved root and current canonical bundle remain untouched.
