@@ -68,3 +68,13 @@ canonical ordinary composition, without new test hooks or launch workarounds.
 Only complete genuine evidence may produce a finder-launch-v1 record/pin and
 unlock authoritative isolated default Verify. T007 remains technically blocked;
 none of this grants T012/T008 dispatch or real VNC acceptance.
+
+## Continuation — 2026-11-18, 15:05–15:07 +01:00
+
+- User requested continuation. MCP calls were no longer rejected with the daily-limit message; cause of changed availability is unknown.
+- Padded PID 19944 remained running, but refs-only snapshots, including noninteractive/menu-bar variants, returned zero elements. Activating that already-running process did not change the result. Window-focus tool reported no windows after asking the app to reopen. This is not enough to diagnose a product defect because subsequent Finder inspection also returned no UI elements.
+- Actual application-menu operation `["Padded", "Quit Padded"]` succeeded at `2026-11-18T15:06:23.756899+01:00`. Local process check then independently verified Padded absent. This closes the menu-quit event only, not Finder relaunch or full walkthrough.
+- Finder snapshots returned zero elements before/after its Go to Folder shortcut; explicit search for sheet text fields found none.
+- A narrowly role-guarded input attempt refused BEFORE writing: expected `AXTextField`, actual `AXApplication`. No path was typed, no unknown field overwritten and no successful navigation/relaunch was inferred from the dispatched shortcut.
+- New blocker is missing inspectable UI through MCP across both applications. No blind typing/clicking, screenshot fallback, OS permission/trust change, forced quit, Terminal-launch substitute or live observation/pin/default Verify was used.
+- Next: restore working Macuse UI inspection/Accessibility access, then inspect first and perform the remaining canonical Finder relaunch and uncovered observations. Existing product evidence/source freeze is preserved; no old event timestamp is fabricated or user report promoted.
