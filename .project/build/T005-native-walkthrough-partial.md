@@ -86,3 +86,36 @@ none of this grants T012/T008 dispatch or real VNC acceptance.
 - At `2026-11-18T17:31:02.711957+01:00`, the fresh ordinary Padded PID 7691 displayed a Connections window with an empty table, `No connections yet`, Add connection and Try offline demo. No session or automatic connection appeared. This independently closes the canonical Finder relaunch/empty-overview observation after the earlier verified menu Quit.
 - `ps -p 7691 -o uid=,comm=` independently confirmed UID 505 and exact `/Users/padded/padded-app/build/Product/Padded.app/Contents/MacOS/Padded`.
 - Earlier missing-relaunch statements above are historical and superseded only for this observed event. The independent pattern inspection, precise pending-state cancel observation, unavailable-existing-server check and final current inventories still require completion. No blanket parent walkthrough approval, live finder-launch-v1 record/pin, default Verify, SC5 acceptance or VNC graduation is claimed.
+
+## Continued ordinary controls — 2026-11-18, 22:29–22:31 +01:00
+
+- Parent used inspected explicit Try offline demo control. At `22:29:46.079292+01:00`, a fresh ordinary snapshot independently showed Opening offline demo, its opening placeholder and disengaged input. The short pending phase is now directly observed, rather than inferred from a later connected session.
+- A bounded immediate action/inspect sequence at `22:30:00.639182+01:00` double-clicked Reconnect, then independently captured Opening offline demo at `22:30:00.750994+01:00`. Parent then invoked the inspected Disconnect control and observed closed-session/no-input state at `22:30:01.279651+01:00`. This is observed pending→cancel action→closed behavior, not a claim of submillisecond event ordering or remote delivery.
+- Parent returned to overview, inspected the connection-type menu and selected Existing VNC server — unavailable. After confirming the menu selection, the editor at `22:30:37.165066+01:00` explicitly said unavailable in this build/no server contacted/references confer no trust or surface authority. Host was cleared; no target or secret was supplied and no real connection was attempted. Parent cancelled that edit, retaining the offline fixture.
+- A later double Open demo at `22:31:24.599874+01:00` returned one session window with synthetic-open status. Its follow-up was already connected, so the script correctly declined to claim another pending cancellation; that attempted observation adds no passing race evidence.
+- No image was captured, no source changed, no live finder-launch-v1 record/pin/default Verify or acceptance was claimed.
+
+## Proposed narrowly scoped parent visual evidence ruling
+
+Review target: only the current canonical ordinary Padded **offline synthetic
+demo Session window**, positively identified by process/path and current demo
+state. ExistingServer remains refusing and must not be selected for capture.
+
+The task currently permits image capture only through a composition-specific
+test capability. Parent therefore requests an explicit exception solely for
+independent ordinary-launch visual observation, not a product capture feature,
+normal-app bypass, source change, success-criterion waiver or live VNC approval.
+
+Proposed effect: one window-only synthetic-demo screenshot in approved parent
+temporary evidence storage, never a whole-display screenshot. Verify the target
+window/process immediately before capture; no other app, desktop/sidebar,
+personal target label, real remote content or secure-entry descendant may be
+included. If the available capture path cannot constrain the capture to that
+exact window, stop before capture. No credential, screen-lock bypass, install,
+permission reset or signing/trust change. Image inspection is evidence, not an
+automatic pass; genuine observation and exact final inventories must still
+precede any trusted record/default Verify.
+
+Alternatives: retain current partial parent evidence without accepting SC5, or
+request another legal observation method. No screenshot exception has yet been
+granted or used.

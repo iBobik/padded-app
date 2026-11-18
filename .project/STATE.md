@@ -5,7 +5,7 @@ milestone: deferred-safe-laboratory
 phase: build
                     # inspect only for brownfield; greenfield starts at define
                     # roadmap only in program flow (CHARTER.md exists)
-status: active
+status: blocked
 branch: gsd-path/M002
                     # the router rebinds before any next-milestone file change
                     # the bound branch is never main; ship integrates it there
@@ -156,3 +156,4 @@ it on completion. If this file and the artifacts disagree, the artifacts win
 - 2026-11-18 — build — Parent actual native walkthrough partial recorded build/T005-native-walkthrough-partial.md: editor/cancel/identity/validation/demo labels/focus/disengage/fullscreen/reconnect/error/back observed. Macuse100of100daily limit stopped next click; reset2026-11-19T00:00:00Z. No screenshot, license activation/bypass, missing pending-state/pattern/Quit/Finder-relaunch observations fabricated, live record/pin/default Verify or acceptance. Selected recover verdict ok with five proven landings and retained T005/T007 resumes; T007 technical block and T012/T008 STOP unchanged. Retain source/deployed candidate, resume native observations when tool available.
 - 2026-11-18 — build — User continuation: MCP no longer returns daily-limit refusal, but native refs now empty for Padded and Finder. Actual Padded menu Quit succeeded15:06:23+01:00 and process absence checked. Finder navigation/relaunch not verified; role-guarded type refused expectedAXTextField gotAXApplication before writing. Receipt build/T005-native-walkthrough-partial.md. Blocked on inspectable native UI capability, no blind actions/permission changes/live record/pin/default Verify/acceptance; T007 gaps unchanged.
 - 2026-11-18 — build — User retry restored inspectable Finder controls without agent permission changes. Actual canonical Finder Open17:30:57+01:00 followed by fresh Padded PID7691 empty overview17:31:02+01:00; UID505 exact deployed executable verified. Earlier menu Quit plus this relaunch/empty observation now independently evidenced in build/T005-native-walkthrough-partial.md. Resume remaining native walkthrough; no complete record/pin/default Verify/SC5 acceptance. T007 technical gaps and T012/T008 STOP unchanged.
+- 2026-11-18 — build — Parent directly observed pending demo and pending-to-cancel-to-closed sequence plus explicit unavailable existing-server editor without contact; report build/T005-native-walkthrough-partial.md. Remaining independent visual evidence conflicts with task test-composition-only image capture rule. Proposed one exact window-only synthetic-demo parent capture exception on disk for user ruling, no capture performed/permission bypass/SC waiver/live record/default Verify. Keep T007 blocked and T012/T008 stopped.
