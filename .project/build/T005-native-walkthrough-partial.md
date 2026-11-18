@@ -1,0 +1,70 @@
+# T005 parent native walkthrough — partial
+
+Status: incomplete; NOT finder-launch-v1 approval, AC1/SC5 pass or task acceptance.
+
+Canonical app: `/Users/padded/padded-app/build/Product/Padded.app`.
+Source base: `41cb504e86dafe1b12940c6e169da10623ffb4c5`.
+Observed process: `io.padded.product`, PID 19944.
+Prior launch/build/source binding: [canonical check](T005-canonical-launch-check.md).
+
+## Actual independently observed actions
+
+All times below are returned MCP timestamps on 2026-11-18, offset +01:00.
+Only app-scoped text refs/state were inspected; no screenshots were requested.
+All entered target values were deliberately nonpersonal offline fixture values.
+No credentials, target discovery, network, real surface proof or physical remote
+input delivery were attempted.
+
+| Time | Action and checked result |
+|---|---|
+| 12:48:13 | Existing ordinary process shows Add editor with Save/Cancel. |
+| 12:48:26–12:48:30 | Saved demo target; overview shows it and explicitly says not connected, selection/editing never autoconnect. |
+| 12:48:37–12:48:53 | Reopened Edit, changed fixture label, cancelled. Original saved label remains. |
+| 12:48:59–12:49:17 | Added second identically labelled demo; overview shows two rows with distinct short IDs. |
+| 12:49:34–12:49:56 | Expanded advanced details, cleared host, pressed Save; specific nonempty-host validation appears and editor remains. |
+| 12:50:06–12:50:12 | Restored fixture host, set port zero, pressed Save; explicit integer 1…65535 error appears. |
+| 12:50:30–12:50:35 | Restored port, cleared profile, pressed Save; explicit profile/digest validation appears. |
+| 12:50:44–12:51:02 | Cancelled invalid edits and double-clicked Open demo. One ordinary session window is returned with explicit offline/synthetic labels and local controls. This does NOT prove a pending-state cancellation race was independently caught. |
+| 12:51:35–12:51:56 | Inspected session bounds, checked viewport layout against reviewed source, focused session and clicked its viewport. Actual status changes to engaged. |
+| 12:52:05–12:52:10 | Sent nontext basic input and clicked Disengage. Status becomes disengaged with adapter acknowledgement explicitly labelled not physical proof. |
+| 12:52:17–12:52:22 | Fullscreen control changes actual window bounds to 1470×956 at origin. |
+| 12:52:36–12:52:42 | Exit fullscreen returns ordinary local window controls. |
+| 12:52:48–12:52:53 | Reconnect returns same ordinary session title and synthetic-open status. |
+| 12:53:05–12:53:22 | Disconnect and Connections return to overview without hanging. |
+| 12:53:29–12:54:11 | Selected intentional error fixture through actual popup, saved and opened. Session displays explicit intentional connection failure and local controls. |
+| 12:54:33–12:54:39 | Connections returns from error to overview. |
+| 12:54:46–12:54:51 | Reopened editor and located connection-type popup for next unavailable-existing-server check. |
+
+## Tool boundary
+
+Next popup click did not execute. Macuse returned:
+
+```text
+Daily usage limit reached (100/100). Resets at 2026-11-19T00:00:00+00:00.
+```
+
+No license activation/purchase, limit bypass or alternative automation was used.
+No default Verify ran and no live observation record/pin was authored.
+
+## Uncovered parent observations
+
+- Initial empty state is supported by earlier sparse ordinary refs/user report;
+  complete independent empty-overview observation still needs renewed checking.
+- Actual demo pixels were not visually inspected in this MCP walkthrough.
+  App text indicating demo is not evidence of rendered pattern. Coder's separate
+  real shared-view raster tests and user report remain separate evidence.
+- Pending double-connect/cancel race was not independently caught before the
+  short demo handshake completed. Double-open/single window and later ordinary
+  disconnect were observed, not that exact transient state.
+- Explicit existing-server selection/unavailable state inspection remains
+  unfinished. Overview system-action limitations were independently visible.
+- Application-menu Quit and subsequent canonical Finder relaunch/empty state
+  remain unperformed by parent in this walkthrough.
+- Exact full current inventories and nonadministrator process identity must be
+  rechecked before any final trusted record, not inferred forever from old checks.
+
+Next: after native control is available, finish these actual observations in
+canonical ordinary composition, without new test hooks or launch workarounds.
+Only complete genuine evidence may produce a finder-launch-v1 record/pin and
+unlock authoritative isolated default Verify. T007 remains technically blocked;
+none of this grants T012/T008 dispatch or real VNC acceptance.
