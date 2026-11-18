@@ -1,0 +1,50 @@
+# T005 canonical build — awaiting genuine observation
+
+Status: built, source/artifact binding checked; NOT accepted.
+
+## Parent evidence
+
+- Task base: `41cb504e86dafe1b12940c6e169da10623ffb4c5`.
+- Assigned source: `/Users/padded/.gsd-path/projects/524389d5962fb1bb24f9803bfb06dd6c8a15019b6a8caa8e0bd712e393eef24d/23973938a37de3ffcb9ed594011016bea4d14c663e2f0a6c1c36e0f19926b87b/task/T005`.
+- Parent matched all 27 source-freeze inventory members, checked all 28 changed paths are task-owned and ran `git diff --check` successfully.
+- Source-freeze inventory: `/private/var/folders/44/hzrd8v4j0dz9p1f0s728tf0r0000gs/T/opencode/padded-t005-allocation-pom1o7zu/source-freeze-candidate.json`.
+- Parent command: `python3 -B Product/Scripts/build.py`, from assigned source root. Completed successfully.
+- Exact build evidence: `/private/var/folders/44/hzrd8v4j0dz9p1f0s728tf0r0000gs/T/opencode/padded-product-build-wv1nm9tx`.
+- Canonical app: `/Users/padded/padded-app/build/Product/Padded.app`.
+- Prior bundle preserved: `/Users/padded/padded-app/build/Product/Padded.previous-1794977650403499000.app`.
+- That generated backup name was not ignored by Git, so the bookkeeping checkpoint correctly refused its four untracked files. `pipeline_diagnose.py diagnose` returned status ok with expected dirty-worktree/retained-worktree information; no source or task recovery failure was reported. Parent then moved this exact backup, without deletion, to `/private/var/folders/44/hzrd8v4j0dz9p1f0s728tf0r0000gs/T/opencode/padded-product-build-wv1nm9tx/Padded.previous-1794977650403499000.app` and verified all four file hashes/lengths unchanged. `prior-bundle-preservation.json` beside it records the relocation. The deployed marker is unchanged and retains the historical original backup path.
+- Parent checked all 16 compile inputs against deployed marker and all three deployed artifact entries against actual bytes. This proves build binding, not launch or acceptance.
+- No launch workaround, signing/trust/consent change or live VNC occurred. No live Finder observation record/pin exists; default Verify has not run.
+
+## Observation boundary
+
+Available browser tools cannot inspect or operate a native macOS application.
+Do not replace genuine standard-user Finder events with browser automation,
+Terminal executable launch, synthetic own-view tests, screenshots of personal
+desktop content, fabricated timestamps or a self-authored pass.
+
+The standard user must open this exact canonical app through Finder. Guided
+observations must retain actual facts and event times, without account secrets
+or personal content. A user report is not silently promoted to independent
+parent observation; evidence sufficiency must be checked against the existing
+finder-launch-v1 contract before publishing/pinning any live record.
+
+Required ordered walkthrough:
+
+1. Empty overview.
+2. Create, edit and select a nonsecret target.
+3. Invalid host, port and profile produce visible validation errors.
+4. Equal labels retain distinct target identities.
+5. Pending setup, repeated Connect and Cancel behave correctly.
+6. Deliberate offline demo shows its synthetic pattern.
+7. Intentional demo error and Back work.
+8. Focused input and local disengagement work.
+9. Local fullscreen, exit and reconnect work.
+10. System actions and existing-server mode are explicitly unavailable.
+11. After application-menu Quit and Finder relaunch, overview is empty.
+
+Do not enter real account credentials. Built-in demo is synthetic; existing-server
+transport still refuses. T007 remains blocked and T012/T008 must not dispatch.
+
+Next: obtain genuine observation through a supported evidence channel; preserve
+missing observation as nonzero. No approval or acceptance waiver requested.
