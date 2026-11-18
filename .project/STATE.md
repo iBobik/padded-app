@@ -5,7 +5,7 @@ milestone: deferred-safe-laboratory
 phase: build
                     # inspect only for brownfield; greenfield starts at define
                     # roadmap only in program flow (CHARTER.md exists)
-status: blocked
+status: active
 branch: gsd-path/M002
                     # the router rebinds before any next-milestone file change
                     # the bound branch is never main; ship integrates it there
@@ -152,3 +152,4 @@ it on completion. If this file and the artifacts disagree, the artifacts win
 - 2026-11-18 — build — User reports canonical UI opened via guided Finder question; exact response retained build/T005-canonical-launch-check.md. This is user report only, not independent parent GUI observation/identity/event-time proof. No live record/pin/default Verify or acceptance. Continue guided nonsecret overview/editor checks; T007 technical block unchanged.
 - 2026-11-18 — build — Guided user reports all walkthrough groups succeeded, retained without promotion to timed parent evidence. New explicit desktop MCP authority allowed actual parent canonical Finder opening; PID15325 UID505 exact deployed path verified. First Add click held by unanswered Macuse per-app consent; no click/denial/OS permission change. Receipt build/T005-canonical-launch-check.md; request panel approval before retry, no live finder record/pin/default Verify or acceptance; T007 blocked unchanged.
 - 2026-11-18 — build — Native observation blocked at MCP action-consent boundary. User reports enabling Screen Recording; fresh refs independently show running Padded PID15325, but Add click again times out on Macuse per-app consent. No action, bypass, fabricated Finder record/pin/default Verify or acceptance. Exact evidence/user clarification in build/T005-canonical-launch-check.md. Retain source-freeze isolate and canonical app; resume only after actual Macuse control consent/integration issue resolves. T007 technical gaps unchanged.
+- 2026-11-18 — build — User requested renewed desktop control. Actual canonical Finder reopening produced Padded PID19944; Add connection click dispatched and fresh refs independently confirm editor at12:17:50+01:00. MCP consent blocker resolved without bypass or agent permission changes; exact receipt build/T005-canonical-launch-check.md. Resume parent native walkthrough. No complete observation/pin/default Verify/SC5 acceptance; T007 technical block remains and T012/T008 STOP.
