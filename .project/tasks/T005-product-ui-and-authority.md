@@ -3,11 +3,11 @@ id: T005
 title: Deliver the ordinary product app and generation-owned shared frontend
 wave: 3
 deps: []
-status: pending
-agent: null
-base: null
-worktree: null
-task_branch: null
+status: blocked
+agent: build_t005
+base: 70d74505770d97b12662551fc2f9a946f0467fe6
+worktree: /Users/padded/.gsd-path/projects/524389d5962fb1bb24f9803bfb06dd6c8a15019b6a8caa8e0bd712e393eef24d/23973938a37de3ffcb9ed594011016bea4d14c663e2f0a6c1c36e0f19926b87b/task/T005
+task_branch: gsd-path-task/T005
 files:
   - Product/Package.swift
   - Product/Sources/ProductCore
@@ -152,3 +152,10 @@ Heavy: yes
 - 2026-11-19 — build_t005 ready-for-parent, NOT acceptance/default Verify/landing. retry-result.json SHA256260703a471610e183f8cb82ce417578e8a89f2e741588a2398e358db27cc6029; source-inventory.json ffee33edef95d60541095beed100e72018bbe7ab9be8a45a9ea89da5bc43022a; compile-inputs.json 7c97d5d5a80c80f89883087498264e597c0e93db46ccb8fac4a30203baf6bb52; candidate-vs-rejection.patch 2afc8ad84a245daa148312d134c8cc47a46c94a5d8dc08953767f2bf483a216e. recovered-member-comparison.json lists every recovered path with receipt/current hashes:26/27 unchanged, sole test edit above; all16 normal compile inputs identical to rejection. Exact37 Core/24 Core controls/11 views/6 view controls remain, all mutation anchors unique; ui.py/readiness/scope/build/shared-view/OwnView bytes unchanged, preserving privacy/capture/source/link and strict parent observation gates. Source scope and git diff --check pass. Scratch inventory snapshot866055974 bytes <2000000000; no generated screenshot or controlled input, no new app build or unchanged view/build replay. Canonical artifacts were neither read nor changed; no new artifact-identity claim substitutes for parent recheck. Parent must independently confirm unchanged deployed artifacts/normal compile marker, renew exact reviewed source inventory/provenance and parent-only live record SHA/main-task Log pin under unchanged finder-launch-v1, then own authoritative default Verify/landing. Historical2f23ece47cf6c523a4946a175ff82b86bf8e2259326de754522eaeb4cdcb4a2f was not reused/refreshed. No additional screenshot, canonical launch/deployment, primary/preserved/sibling/state/frontmatter/Git/ref/worktree mutation, delegation or prohibited external effect occurred.
 - 2026-11-19 — Orchestrator retry review: only ResourceTests.swift differs from the rejected Product; all original race assertions remain, no product implementation/timeout/capture/provenance gate changed. Parent independently rechecked all 27 current reviewed sources, all 16 unchanged normal compile inputs and all four unchanged deployed artifacts/marker. Updated only current test-source inventory and actual parent revalidation provenance in the trusted record; preserved original genuine event/case timestamps and prior record bytes, with no fabricated GUI replay or extra screenshot. Receipt .project/build/T005-retry-observation-binding.json. Exact 5392-byte retry coder Log delta collected, SHA256 876f29086fe20dad98184a1f2bbf0f169879a5149695c1999ac9420aee1cc387. Attribution correction: the line149 “user correction” is the orchestrator's retry brief, not a new user ruling. Historical failure scheduling remains unknown; controlled delayed decode supports the bounded readiness fix, not retroactive certainty. Next authoritative finish is the single allowed repair attempt, not a claimed pass.
 - 2026-11-18 — Orchestrator Finder observation SHA256: 1563ad3c80f0a220b81c06acd284a5fc7f1f2ccc927cd6f503d8791b3729833a — observationID: 03b3ffa9-f6ff-4061-8332-a6133959b70c — parentSessionID: ses_e23c55930ffekwTyov0aF703WL
+- 2026-11-18 — orchestrator Verify (isolate gsd-path-task/T005): fail, exit 1; output tail:
+  ```
+  Evidence: /private/var/folders/44/hzrd8v4j0dz9p1f0s728tf0r0000gs/T/opencode/padded-product-ui-rk4li_al
+  Focused observation tests: /private/var/folders/44/hzrd8v4j0dz9p1f0s728tf0r0000gs/T/opencode/padded-finder-observation-tests-dnb26796
+  mutation not rejected at intended runtime assertion: input-queue-bound
+  ```
+- 2026-11-19 — Orchestrator retry cap reached: authoritative Core37/37 pass, but command-026.log's input-queue-bound mutant emits intended65-vs64 assertion then traps at SurfaceResources.swift19 with signal5; verifier correctly refuses a crash as a clean negative control. No task acceptance/landing. Forensics ok; parallel dispatch deactivated, current source/evidence retained in place, no additional coder or blind rerun. Primary receipt/proposed exact one-extra bounded mutation-control repair is .project/build/T005-retry-cap.md; owner ruling required before any further implementation. All production limits/privacy/observation/real-VNC gates remain.
