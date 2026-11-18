@@ -48,3 +48,9 @@ transport still refuses. T007 remains blocked and T012/T008 must not dispatch.
 
 Next: obtain genuine observation through a supported evidence channel; preserve
 missing observation as nonzero. No approval or acceptance waiver requested.
+
+## Guided user reports
+
+- User answered the explicit canonical Finder-launch question: `UI se otevřelo (Recommended)`.
+- This records the user's reported successful opening, not independent parent GUI observation, actual event timestamps, verified standard-user identity, complete walkthrough, Quit/relaunch or SC5 acceptance. No live finder-launch-v1 record/pin was created.
+- Next guided group: initial empty overview/no automatic connection; deliberate Add/Save/Edit/Cancel; invalid host/port/profile validation. Do not request or retain personal target values or credentials.
