@@ -3,11 +3,11 @@ id: T005
 title: Deliver the ordinary product app and generation-owned shared frontend
 wave: 3
 deps: []
-status: blocked
-agent: build_t005
-base: 41cb504e86dafe1b12940c6e169da10623ffb4c5
-worktree: /Users/padded/.gsd-path/projects/524389d5962fb1bb24f9803bfb06dd6c8a15019b6a8caa8e0bd712e393eef24d/23973938a37de3ffcb9ed594011016bea4d14c663e2f0a6c1c36e0f19926b87b/task/T005
-task_branch: gsd-path-task/T005
+status: pending
+agent: null
+base: null
+worktree: null
+task_branch: null
 files:
   - Product/Package.swift
   - Product/Sources/ProductCore
@@ -145,3 +145,4 @@ Heavy: yes
   command failed (1); retained /private/var/folders/44/hzrd8v4j0dz9p1f0s728tf0r0000gs/T/opencode/padded-product-ui-5z76fps5/command-007.log
   ```
 - 2026-11-19 — Orchestrator rejected authoritative Verify, not native observation: actual 37-case Core run has 36 passes and testSurfaceRevocationDuringFrameAndInputSuspension failing ResourceTests.swift:270 at initial SurfaceFrame unwrap after fixed 650-ms fixture sleep. Root cause is not yet decided; do not weaken revocation assertions, rerun blindly or claim a fixture-only defect without evidence. No product landing. Selected forensics diagnose returned ok with retained task worktrees only. Parallel dispatch deactivated before blocked bookkeeping; original base/source retained. Exact rejected 28-path inventory, patch hash and verified tar/source snapshot are .project/build/T005-authoritative-rejection.json, archive c0d38198ba489ee3b06230c91fb00ef9a3b086d4082df1c70939e826027dcfce at /private/var/folders/44/hzrd8v4j0dz9p1f0s728tf0r0000gs/T/opencode/padded-t005-rejected-1o4lk0gn/rejected-task.tar, read-only source alongside in rejected-source. Normal workflow owns one logged clean-isolate retry from the next bookkeeping base; reuse only task-owned snapshot source, never old metadata/pass claims. New source changes must preserve the strict observation channel and require renewed exact binding before final Verify. Original pre-C7 preserved root and current canonical bundle remain untouched.
+- 2026-11-19 — Orchestrator one failed-implementation retry authorized by the existing build contract, not a new scope approval: build_state reconcile returned reconcile/no landing, exact deactivated rejected isolate was retired through isolation.py with its validated owned-path task contract after source preservation. Fresh pending/null metadata now prepares a new clean base; original dispatch base is retained in rejection evidence, not rebased. Retry coder must recover the 27 exact Product files from read-only rejected-source, diagnose the actual failure, make minimal supported fixes and focused deterministic regression/control evidence, then return for renewed relevant observation binding and authoritative default Verify. Do not copy the rejected task/runtime/metadata, drop tests, reset counters, widen production timeouts or reuse old pass claims. A second failed implementation stops at the documented cap.
