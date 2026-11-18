@@ -5,7 +5,7 @@ milestone: deferred-safe-laboratory
 phase: build
                     # inspect only for brownfield; greenfield starts at define
                     # roadmap only in program flow (CHARTER.md exists)
-status: blocked
+status: active
 branch: gsd-path/M002
                     # the router rebinds before any next-milestone file change
                     # the bound branch is never main; ship integrates it there
@@ -157,3 +157,4 @@ it on completion. If this file and the artifacts disagree, the artifacts win
 - 2026-11-18 — build — User continuation: MCP no longer returns daily-limit refusal, but native refs now empty for Padded and Finder. Actual Padded menu Quit succeeded15:06:23+01:00 and process absence checked. Finder navigation/relaunch not verified; role-guarded type refused expectedAXTextField gotAXApplication before writing. Receipt build/T005-native-walkthrough-partial.md. Blocked on inspectable native UI capability, no blind actions/permission changes/live record/pin/default Verify/acceptance; T007 gaps unchanged.
 - 2026-11-18 — build — User retry restored inspectable Finder controls without agent permission changes. Actual canonical Finder Open17:30:57+01:00 followed by fresh Padded PID7691 empty overview17:31:02+01:00; UID505 exact deployed executable verified. Earlier menu Quit plus this relaunch/empty observation now independently evidenced in build/T005-native-walkthrough-partial.md. Resume remaining native walkthrough; no complete record/pin/default Verify/SC5 acceptance. T007 technical gaps and T012/T008 STOP unchanged.
 - 2026-11-18 — build — Parent directly observed pending demo and pending-to-cancel-to-closed sequence plus explicit unavailable existing-server editor without contact; report build/T005-native-walkthrough-partial.md. Remaining independent visual evidence conflicts with task test-composition-only image capture rule. Proposed one exact window-only synthetic-demo parent capture exception on disk for user ruling, no capture performed/permission bypass/SC waiver/live record/default Verify. Keep T007 blocked and T012/T008 stopped.
+- 2026-11-19 — build — Owner ruling verbatim: Povolit přesné okno (Recommended), against exact one-window synthetic-demo parent capture proposal in build/T005-native-walkthrough-partial.md. Authorizes only positively identified ordinary demo Session window evidence, not product capture bypass/full display/other apps/real VNC/credentials/acceptance. Parent must stop if exact window scoping unavailable; no image yet. Continue actual visual observation with other gates unchanged.

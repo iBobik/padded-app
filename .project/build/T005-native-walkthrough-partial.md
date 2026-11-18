@@ -117,5 +117,11 @@ automatic pass; genuine observation and exact final inventories must still
 precede any trusted record/default Verify.
 
 Alternatives: retain current partial parent evidence without accepting SC5, or
-request another legal observation method. No screenshot exception has yet been
-granted or used.
+request another legal observation method.
+
+Owner ruling: `Povolit přesné okno (Recommended)`, in response to the exact
+one-window synthetic-demo capture proposal above. This authorizes only that
+parent evidence operation, not a product capture bypass, full-display capture,
+another app, real VNC, credentials or acceptance. Parent will use a positively
+identified window-only capture; unavailable exact scoping stops the operation.
+No screenshot has been taken at the time this ruling is recorded.
