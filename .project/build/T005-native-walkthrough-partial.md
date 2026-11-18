@@ -78,3 +78,11 @@ none of this grants T012/T008 dispatch or real VNC acceptance.
 - A narrowly role-guarded input attempt refused BEFORE writing: expected `AXTextField`, actual `AXApplication`. No path was typed, no unknown field overwritten and no successful navigation/relaunch was inferred from the dispatched shortcut.
 - New blocker is missing inspectable UI through MCP across both applications. No blind typing/clicking, screenshot fallback, OS permission/trust change, forced quit, Terminal-launch substitute or live observation/pin/default Verify was used.
 - Next: restore working Macuse UI inspection/Accessibility access, then inspect first and perform the remaining canonical Finder relaunch and uncovered observations. Existing product evidence/source freeze is preserved; no old event timestamp is fabricated or user report promoted.
+
+## Inspection restored and canonical Finder relaunch observed
+
+- On the user's next retry, Finder refs returned real controls at `2026-11-18T17:30:31.126042+01:00`, including its Go to Folder text field. This is consistent with the user's locked-session explanation; no independent lock-state probe established causality and no permissions were changed by the agent.
+- Parent entered the exact canonical containing folder into that inspected text field with an `AXTextField` role precondition. Fresh refs then showed its sole Padded app. Finder selection/Open completed at `2026-11-18T17:30:57.827984+01:00`.
+- At `2026-11-18T17:31:02.711957+01:00`, the fresh ordinary Padded PID 7691 displayed a Connections window with an empty table, `No connections yet`, Add connection and Try offline demo. No session or automatic connection appeared. This independently closes the canonical Finder relaunch/empty-overview observation after the earlier verified menu Quit.
+- `ps -p 7691 -o uid=,comm=` independently confirmed UID 505 and exact `/Users/padded/padded-app/build/Product/Padded.app/Contents/MacOS/Padded`.
+- Earlier missing-relaunch statements above are historical and superseded only for this observed event. The independent pattern inspection, precise pending-state cancel observation, unavailable-existing-server check and final current inventories still require completion. No blanket parent walkthrough approval, live finder-launch-v1 record/pin, default Verify, SC5 acceptance or VNC graduation is claimed.
