@@ -125,3 +125,15 @@ parent evidence operation, not a product capture bypass, full-display capture,
 another app, real VNC, credentials or acceptance. Parent will use a positively
 identified window-only capture; unavailable exact scoping stops the operation.
 No screenshot has been taken at the time this ruling is recorded.
+
+## Completed visual observation and trusted record
+
+- Parent helper diagnostics: `/private/var/folders/44/hzrd8v4j0dz9p1f0s728tf0r0000gs/T/opencode/padded-parent-demo-window-tmd8xchp`. Exact-title enumeration was unavailable to that process; target PID window bounds were checked but `CGPreflightScreenCaptureAccess()` ultimately refused capture. No helper screenshot or permission request occurred.
+- Parent instead used the already authorized Macuse app-scoped window capture after independently listing windows and confirming index0 `Padded — Session`, PID7691, bounds `[160,64,1000,732]`. One visual snapshot targeted `/AXApplication/AXWindow[1]`, no menu bar, at `2026-11-19T00:10:07.953248+01:00`.
+- Returned screenshot metadata confirms captured frame `[160,64,1000,732]`, image1568×1148. Parent inspected the actual returned window-only image: readable Offline demo/synthetic disclaimer, generated colour pattern with black letterboxing, six local buttons and readable limitations. No desktop, other application, personal target, account secret or real remote content is present. The one-image authorization is consumed. The image is the tool's attached evidence; no unreturned local screenshot path or hash is invented.
+- Tooling reference checked for capture behavior: https://macuse.app/docs/toolboxes/ui-automation . No protocol/backend research or dependency adoption occurred.
+- Parent rechecked all27 owned UI source members against freeze candidate, all4 canonical application members and deployed marker/source binding, current UID505 and absence of administrator group80.
+- Published exact finder-launch-v1 record at `/Users/padded/padded-app/.git/gsd-path/observations/T005/finder-launch.json`, observationID `734058ba-d772-4931-94b2-d220ce93c91e`, SHA256 `2f23ece47cf6c523a4946a175ff82b86bf8e2259326de754522eaeb4cdcb4a2f`, observedAt `2026-11-18T23:11:50Z`, actual parent session `ses_e23c55930ffekwTyov0aF703WL`.
+- Record uses actual collected event/case timestamps normalized to UTC seconds; stable case-ID order does not invent chronological actions. Cases observed after relaunch fall in the second permitted observation interval. All prior limitations above are historical where expressly superseded by later actual evidence.
+- Parent collected the exact 55089-byte append-only coder Log delta (SHA256 `a34fd92d3151f8a54dffb319ce6a57093541f6f72322d7c030aaf05f785bfb70`) without changing primary task metadata, then added the genuine parent observation/pin to primary and isolate. No coder authored the pin.
+- Next: authoritative isolated default Verify and normal landing workflow. Observation alone is not a passing Verify, wave review, SC5 acceptance or VNC graduation.
