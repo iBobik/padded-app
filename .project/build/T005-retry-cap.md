@@ -37,3 +37,12 @@ chooses it.
 Alternatives: retain the blocked candidate without further work, or request an
 independent static diagnostic review before deciding. No third attempt or new
 coder has been launched.
+
+## Owner decision
+
+User selected `Nejprve nezávislá diagnóza`.
+Authorize only a fresh independent **static** diagnostic assessment of the
+retained failure/source. No implementation, mutation execution, test/Verify
+rerun, retry-cap increase, acceptance or effect is authorized by this decision.
+The build remains blocked until the diagnostic is reviewed and the owner rules
+on any proposed next action.
