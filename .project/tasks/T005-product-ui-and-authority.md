@@ -3,11 +3,11 @@ id: T005
 title: Deliver the ordinary product app and generation-owned shared frontend
 wave: 3
 deps: []
-status: pending
-agent: null
-base: null
-worktree: null
-task_branch: null
+status: blocked
+agent: build_t005
+base: eb17057178c2b9119c14d707b97473ad085bc28a
+worktree: /Users/padded/.gsd-path/projects/524389d5962fb1bb24f9803bfb06dd6c8a15019b6a8caa8e0bd712e393eef24d/23973938a37de3ffcb9ed594011016bea4d14c663e2f0a6c1c36e0f19926b87b/task/T005
+task_branch: gsd-path-task/T005
 files:
   - Product/Package.swift
   - Product/Sources/ProductCore
@@ -167,3 +167,9 @@ Heavy: yes
 - 2026-11-20 — build_t005 ready-for-parent, NOT acceptance/default Verify/landing. repair-result.json SHA25632060f54ea0bd9919db9d1107f724e5000ca60a0d7ab5d9f4d7b167b4d7e6175; source-inventory.json cf90160c19c9a0933bb893cc8f816e7e9e42c2ca92c0c892dd1cd15ec5d818a1; normal-compile-inputs.json7c97d5d5a80c80f89883087498264e597c0e93db46ccb8fac4a30203baf6bb52; candidate-vs-rejection.patch aa92befc4eb6b21800f53c7b2597cbc15b11fbca2e129cad6d24f8dbe8b77fc5. recovered-member-comparison.json records every recovered path/hash:26/27 unchanged, sole test edit above. All16 normal compile inputs, every production/verifier/privacy/source/link/capture gate, and exact37Core/24Core-controls/11views/6view-controls inventories remain identical. Source-scope/whitespace/git diff --check pass. Scratch snapshot334388522bytes <2000000000; no generated image/controlled-input, no cleanup of retained artifacts. Did not rerun full37, old controls, UI, normal build or default Verify. No canonical artifact or live record/pin read/write/launch/capture; historical1563ad3c80f0a220b81c06acd284a5fc7f1f2ccc927cd6f503d8791b3729833a is not current-source authorization. Parent independently rechecks unchanged normal compile/deployed-artifact marker, renews exact reviewed source inventory/provenance and parent-only record/main-task Log pin, then owns full authoritative ui.py and landing; another actual failed repair/Verify returns to owner. No primary/preserved/sibling/frontmatter/state/Git/ref/worktree/delegation or prohibited external effect occurred.
 - 2026-11-20 — Orchestrator owner-extra1 review: independently confirmed only LifetimeTests.swift differs from preserved second candidate, original healthy assertions remain, no production/verifier change. Focused logs show healthy normal pass and original single-site mutant normal failed-test completion on intended65-vs64 assertion, zero actual remaining work/stale writes, no signal/timeout. Exact4755-byte coder Log delta collected, SHA25653757a46b6014bb38980c9ed69eefc9a274fdfce10364b23fb7f8729b15267d5; child terminal/released. Parent independently rechecked all27 current review sources plus identical16normal compile inputs and4deployed artifacts/marker. Renewed only test-source inventory and actual parent revalidation provenance; all genuine original events retained, no new GUI replay/image or approval claim. Receipt .project/build/T005-extra-observation-binding.json. Next normal authoritative finish consumes the one explicitly owner-authorized extra attempt; another failure stops for the owner.
 - 2026-11-19 — Orchestrator Finder observation SHA256: 30e039e20f56872589daa5014357c2bfa8d6938c902e0de4f53d60a92747accb — observationID: bbed0db6-58e7-4fe8-9371-c1163edb19f1 — parentSessionID: ses_e23c55930ffekwTyov0aF703WL
+- 2026-11-19 — orchestrator Verify (isolate gsd-path-task/T005): fail, exit 2; output tail:
+  ```
+  Evidence: /private/var/folders/44/hzrd8v4j0dz9p1f0s728tf0r0000gs/T/opencode/padded-product-ui-185z7iqk
+  Focused observation tests: /private/var/folders/44/hzrd8v4j0dz9p1f0s728tf0r0000gs/T/opencode/padded-finder-observation-tests-egh0z0a9
+  ```
+- 2026-11-20 — Orchestrator owner-extra1 authoritative result blocked/exit2: all37Core/24Core-controls/11own-views/6view-controls/9scope-controls completed, observation parser12pass and genuine record pre/post validates, sentinel zero. Final diagnostic inventory3555315591bytes exceeds2000000000; ui.py finally block correctly overrides success with scratch inventory exceeds budget. Distinct from production96MiB payload cap. No task landing/acceptance or retrospective pass; owner-extra1 consumed. Forensics ok, parallel dispatch deactivated, candidate/current evidence retained without cleanup. Review/proposed one narrow evidence-preserving verifier-retention repair is .project/build/T005-diagnostic-budget-block.md; new owner ruling required before any deletion, code change or rerun. No live VNC or other safety gate relaxed.
