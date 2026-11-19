@@ -46,3 +46,24 @@ retained failure/source. No implementation, mutation execution, test/Verify
 rerun, retry-cap increase, acceptance or effect is authorized by this decision.
 The build remains blocked until the diagnostic is reviewed and the owner rules
 on any proposed next action.
+
+## Ruling after independent diagnosis
+
+After the interrupted question was explicitly presented again, user selected
+`Bezpečně ukončit test (Recommended)`.
+
+This authorizes exactly one additional bounded clean repair attempt beyond the
+default retry cap, limited to option1 of
+[the independent diagnosis](T005-input-queue-diagnosis.md): test failure/unwind
+design and cleanup. Preserve healthy cross-controller64-input behavior, refusal
+after cancellation, origin-only/undelivered releases, zero final actual work and
+stale-write refusal. Any intended mutation failure remains an actual failed
+test with safe fixture unwinding, not a skip, success, suppressed crash or
+production-counter reset.
+
+No coupled-mutant redesign, production64-limit/secondary-safeguard change,
+verifier acceptance of signals, unrelated implementation, extra capture,
+credential/live/server/VM effect or acceptance waiver is authorized. Require
+focused executed positive/negative evidence and normal authoritative default
+Verify with current binding. Another failure stops for the owner; this is not
+an unlimited retry grant.
