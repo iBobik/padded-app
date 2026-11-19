@@ -1,0 +1,21 @@
+{
+  "basis": "Only negative-test cleanup changed; all normal compile inputs and exact previously observed deployed artifacts remain identical. Preserve genuine observations, update current reviewed-source inventory and actual parent revalidation provenance.",
+  "changedReviewSource": [
+    "Tests/ProductCoreTests/LifetimeTests.swift"
+  ],
+  "deployedArtifactsIdentical": 4,
+  "eventsAndWalkthroughTimestampsUnchanged": true,
+  "newGUIEventsClaimed": false,
+  "newObservationID": "bbed0db6-58e7-4fe8-9371-c1163edb19f1",
+  "newRecordSHA256": "30e039e20f56872589daa5014357c2bfa8d6938c902e0de4f53d60a92747accb",
+  "newScreenshotTaken": false,
+  "normalCompileInputsIdentical": 16,
+  "ownerRuling": "Bezpe\u010dn\u011b ukon\u010dit test (Recommended)",
+  "pin": "- 2026-11-19 \u2014 Orchestrator Finder observation SHA256: 30e039e20f56872589daa5014357c2bfa8d6938c902e0de4f53d60a92747accb \u2014 observationID: bbed0db6-58e7-4fe8-9371-c1163edb19f1 \u2014 parentSessionID: ses_e23c55930ffekwTyov0aF703WL",
+  "previousRecordRetainedAt": "/private/var/folders/44/hzrd8v4j0dz9p1f0s728tf0r0000gs/T/opencode/padded-t005-extra-parent-binding-659cd2l_/previous-finder-launch.json",
+  "priorRecordSHA256": "1563ad3c80f0a220b81c06acd284a5fc7f1f2ccc927cd6f503d8791b3729833a",
+  "recordPath": "/Users/padded/padded-app/.git/gsd-path/observations/T005/finder-launch.json",
+  "revalidatedAt": "2026-11-19T23:05:57Z",
+  "schemaVersion": 1,
+  "task": "T005"
+}
