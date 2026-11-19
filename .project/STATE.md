@@ -5,7 +5,7 @@ milestone: deferred-safe-laboratory
 phase: build
                     # inspect only for brownfield; greenfield starts at define
                     # roadmap only in program flow (CHARTER.md exists)
-status: blocked
+status: active
 branch: gsd-path/M002
                     # the router rebinds before any next-milestone file change
                     # the bound branch is never main; ship integrates it there
@@ -166,3 +166,4 @@ it on completion. If this file and the artifacts disagree, the artifacts win
 - 2026-11-19 — build — Owner decision verbatim: Nejprve nezávislá diagnóza. Authorizes only fresh independent static assessment of T005 input-queue-bound assertion followed by signal5, no repair/test/Verify rerun/retry-cap increase/acceptance/effect. Review build/T005-retry-cap.md. Retained candidate stays deactivated/blocked and unchanged; next static diagnostic artifact for owner review.
 - 2026-11-19 — build — Independent static T005 diagnosis complete, no execution/repair. Fresh reviewer ses_e0bcf9cfcffeOD7mq7EWxTUiPF terminal/released; report collected build/T005-input-queue-diagnosis.md SHA256cbaf361741e7ca60413494458cc07266368dbba6a21f0ee1960202bf13815357; exact sidecar retired. Report supports harness/mutant incompatibility, not demonstrated production overflow; verifier rejection remains correct. Owner review/ruling required before any implementation or cap increase; current retained candidate unchanged.
 - 2026-11-19 — build — Owner ruling verbatim: Bezpečně ukončit test (Recommended). Grants exactly one extra clean safe-failure/unwind repair after independent diagnosis, no coupled mutant/production limit or safety change/crash acceptance/new capture/live effect. Scope build/T005-retry-cap.md. Preserved second rejected28path candidate verified archive22d4439a9960dbc94fb257e309c3f871929026fc939b4ca3f043d2f72c2256b8 and exactpatch05db6a974a7c75d25ada34ea262cc3c989424451b212c9b822b6aa7a6db993d3 via build/T005-extra-repair-preservation.json. No test repeated; proceed supported clean retry, stop for owner on another failure.
+- 2026-11-19 — build — Owner-authorized exactly-one extra safe test-unwind repair prepared: reconcile no landing/reconcile, exact deactivated rejected T005 isolate helper-retired after verified preservation; pending/null metadata ready for fresh helper base. No code or tests changed/repeated. Independent diagnosis and bounded ruling on disk; recover only27 Product members from approved read-only snapshot, preserve all production/verification/privacy gates and stop for owner if another failure.

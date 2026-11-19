@@ -3,11 +3,11 @@ id: T005
 title: Deliver the ordinary product app and generation-owned shared frontend
 wave: 3
 deps: []
-status: blocked
-agent: build_t005
-base: 70d74505770d97b12662551fc2f9a946f0467fe6
-worktree: /Users/padded/.gsd-path/projects/524389d5962fb1bb24f9803bfb06dd6c8a15019b6a8caa8e0bd712e393eef24d/23973938a37de3ffcb9ed594011016bea4d14c663e2f0a6c1c36e0f19926b87b/task/T005
-task_branch: gsd-path-task/T005
+status: pending
+agent: null
+base: null
+worktree: null
+task_branch: null
 files:
   - Product/Package.swift
   - Product/Sources/ProductCore
@@ -160,3 +160,4 @@ Heavy: yes
   ```
 - 2026-11-19 — Orchestrator retry cap reached: authoritative Core37/37 pass, but command-026.log's input-queue-bound mutant emits intended65-vs64 assertion then traps at SurfaceResources.swift19 with signal5; verifier correctly refuses a crash as a clean negative control. No task acceptance/landing. Forensics ok; parallel dispatch deactivated, current source/evidence retained in place, no additional coder or blind rerun. Primary receipt/proposed exact one-extra bounded mutation-control repair is .project/build/T005-retry-cap.md; owner ruling required before any further implementation. All production limits/privacy/observation/real-VNC gates remain.
 - 2026-11-19 — Owner ruling verbatim after independent static diagnosis: “Bezpečně ukončit test (Recommended)”. Authorizes exactly one additional clean repair limited to the negative test's failure/unwind/cleanup path; preserve single-site mutant, healthy cross-controller64-input/refusal/undelivered/final-zero/stale-write assertions and all production limits/safeguards. No coupled-mutant redesign or accepting crashes/skips/timeouts, new capture or live effects. Independent diagnosis is .project/build/T005-input-queue-diagnosis.md; full scope ruling is .project/build/T005-retry-cap.md. Before clean retry, exact second rejected28-file candidate is retained read-only via .project/build/T005-extra-repair-preservation.json, archive SHA25622d4439a9960dbc94fb257e309c3f871929026fc939b4ca3f043d2f72c2256b8 at /private/var/folders/44/hzrd8v4j0dz9p1f0s728tf0r0000gs/T/opencode/padded-t005-pre-extra-repair-jg2kudtm/rejected-task.tar. No implementation/test/Verify repeated by recording this decision; another failure returns to the owner.
+- 2026-11-19 — Orchestrator extra-repair preparation: selected reconcile returned no landing/reconcile; helper retired only the exact already-deactivated rejected T005 isolate after hash-verified preservation. Pending/null dispatch metadata prepares the new clean base. Recover only27 task-owned Product files from /private/var/folders/44/hzrd8v4j0dz9p1f0s728tf0r0000gs/T/opencode/padded-t005-pre-extra-repair-jg2kudtm/rejected-source; do not copy old task/runtime/metadata or pass claims. Parent observation remains historical until unchanged compiled artifact and current reviewed inventory are independently revalidated. T007 source/technical gaps, original preC7 preservation and canonical deployed bundle remain untouched.
