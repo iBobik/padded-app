@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "task": "T005",
+  "changedReviewSource": [
+    "Verification/ui.py"
+  ],
+  "normalCompileInputsIdentical": 16,
+  "deployedArtifactsIdentical": 4,
+  "priorRecordSHA256": "30e039e20f56872589daa5014357c2bfa8d6938c902e0de4f53d60a92747accb",
+  "newRecordSHA256": "749fa6fc7be4cb9691325e2ece5faed142d41d0e3518b7f74c8a1289cb227437",
+  "newObservationID": "86151f65-d182-4c45-8f74-7e1dd5791bb3",
+  "revalidatedAt": "2026-11-20T15:56:45Z",
+  "recordPath": "/Users/padded/padded-app/.git/gsd-path/observations/T005/finder-launch.json",
+  "previousRecordRetainedAt": "/private/var/folders/44/hzrd8v4j0dz9p1f0s728tf0r0000gs/T/opencode/padded-t005-cache-parent-binding-tte7tyvx/previous-finder-launch.json",
+  "eventsAndWalkthroughTimestampsUnchanged": true,
+  "newGUIEventsClaimed": false,
+  "newScreenshotTaken": false,
+  "collectedLogSHA256": "b2772e02c43b21337dc60043bdf1bd25524756e0a42300de98123bd2a8314fb9",
+  "pin": "- 2026-11-20 \u2014 Orchestrator Finder observation SHA256: 749fa6fc7be4cb9691325e2ece5faed142d41d0e3518b7f74c8a1289cb227437 \u2014 observationID: 86151f65-d182-4c45-8f74-7e1dd5791bb3 \u2014 parentSessionID: ses_e23c55930ffekwTyov0aF703WL"
+}
