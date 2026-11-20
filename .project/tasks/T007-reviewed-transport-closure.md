@@ -3,11 +3,11 @@ id: T007
 title: Prove the owned Apple crypto record session and current-surface path offline
 wave: 3
 deps: []
-status: blocked
-agent: build_t007
-base: 41cb504e86dafe1b12940c6e169da10623ffb4c5
-worktree: /Users/padded/.gsd-path/projects/524389d5962fb1bb24f9803bfb06dd6c8a15019b6a8caa8e0bd712e393eef24d/23973938a37de3ffcb9ed594011016bea4d14c663e2f0a6c1c36e0f19926b87b/task/T007
-task_branch: gsd-path-task/T007
+status: pending
+agent: null
+base: null
+worktree: null
+task_branch: null
 files:
   - Product/AppleProtocol/Package.swift
   - Product/AppleProtocol/Package.resolved
