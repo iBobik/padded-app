@@ -60,3 +60,13 @@ and the unchanged Product. Do not reclassify any prior run.
 
 Only retained code and artifacts were read for this assessment. No process
 probe, test, build, Verify, implementation, cleanup, or GUI action ran.
+
+## Owner ruling for one bounded follow-up
+
+> Povoluji další omezený pokus o opravu diagnostického úklidu T005 podle statického rozboru, se zachováním limitu 2 GB, všech kontrol a historických důkazů.
+
+This authorizes one clean repair and its focused checks and authoritative
+Verify, only within the handoff above. No historical deletion, Product change,
+test removal or weaker idle/ownership proof. Another failure stops this grant.
+The rejected draft and exact path inventory are preserved in
+[T005-retention-retry-preservation.json](T005-retention-retry-preservation.json).
