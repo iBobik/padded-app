@@ -93,3 +93,17 @@ separately scoped design to avoid generating redundant caches in the first
 place could remove the deletion prerequisite, but must still demonstrate
 independent mutant builds, full evidence retention, and the unchanged 2 GB
 limit. Neither design has been proven or executed here.
+
+## Owner ruling: prevent redundant cache generation
+
+> Povoluji jeden omezený pokus zabránit vzniku nadbytečných cache v T005, bez mazání, se zachováním limitu 2 GB, samostatného sestavení každé mutace, všech kontrol a historických důkazů.
+
+One bounded clean verifier-only attempt. Start from the preserved candidate
+before the rejected deletion draft; no cache deletion, hidden accounting,
+or cross-mutant reuse of Product/test outputs. Focused evidence must show
+independent actual mutant compilation and intended normal test failure,
+preserved proof, and reduced creation of cache bytes; only then run full
+authoritative Verify. The rejected checkout's exact changes were preserved
+in [the retry inventory and archive](T005-cache-prevention-preservation.json)
+before ordinary task-isolate retirement; historical build/diagnostic artifacts
+are not cleanup targets.
