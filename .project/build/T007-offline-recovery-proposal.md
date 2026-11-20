@@ -62,3 +62,9 @@ Sources: [approved plan](../plan/PLAN.md) wave 3 and early T007/graduate gates;
 [milestone synthesis](../research/SYNTHESIS.md) M2-D07/D08/D11/D12;
 [program synthesis](../SYNTHESIS.md) D02; [T007 task](../tasks/T007-reviewed-transport-closure.md)
 AC1–AC5; [domain evidence](../research/evidence-domain.md) D31.
+
+## Owner ruling
+
+`Rozšířit rešerši (Recommended)`. Admits the bounded source/documentation
+tranche above only. No transport selection, implementation, target access,
+new system effects, or acceptance waiver.
