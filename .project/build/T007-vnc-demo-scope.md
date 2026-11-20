@@ -1,6 +1,6 @@
 # Návrh korekce — jednorázové živé VNC demo bez ověření plochy
 
-**Stav: návrh k rozhodnutí.** Podnět uživatele doslova:
+**Stav: uživatel schválil rozsah výjimky pro navazující korekci.** Podnět uživatele doslova:
 
 > Chci demo bez tohoto ověření že jde o správný desktop. Pak to uvidím experimentálně. Apple nám neodpoví. Neboj se experimentovat.
 
@@ -57,3 +57,9 @@ Ani přijetí korekce není souhlasem s připojením. Před prvním pokusem mus�
 samostatně schváleny přesný existující testovací účet a cíl, ověřovací a
 přihlašovací postup, obsah všech možných ploch, maximální doba pokusu a
 ukončení. Heslo zadává uživatel přímo v aplikaci, nikdy v chatu.
+
+## Rozhodnutí uživatele
+
+`Schválit výjimku (Recommended)`. Schválený rozsah je popsán výše.
+Není to přijetí implementace, oslabení produkčního SC6 ani povolení
+živého kontaktu, přístupu k účtu nebo jiných účinků.
