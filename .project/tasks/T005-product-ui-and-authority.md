@@ -3,9 +3,9 @@ id: T005
 title: Deliver the ordinary product app and generation-owned shared frontend
 wave: 3
 deps: []
-status: pending
-agent: null
-base: null
+status: done
+agent: build_t005
+base: bab62bc4b80830d16d13c5547da21778c5802088
 worktree: null
 task_branch: null
 files:
