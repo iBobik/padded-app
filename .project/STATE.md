@@ -5,7 +5,7 @@ milestone: deferred-safe-laboratory
 phase: build
                     # inspect only for brownfield; greenfield starts at define
                     # roadmap only in program flow (CHARTER.md exists)
-status: blocked
+status: active
 branch: gsd-path/M002
                     # the router rebinds before any next-milestone file change
                     # the bound branch is never main; ship integrates it there
@@ -178,3 +178,4 @@ it on completion. If this file and the artifacts disagree, the artifacts win
 - 2026-11-20 — build — Prepared the one owner-authorized follow-up under build/T005-retention-static-review.md. Prior deactivated T005 isolate retired via helper after hash-verified preservation; task pending for a fresh base. No historical artifact cleanup or verification rerun.
 - 2026-11-20 — build — T005 owner-authorized bounded follow-up blocked before implementation or fixture: installed SDK documents automatic descendant tracking unsupported; no equivalent supported compiler lifecycle proof established. Recovered27 Product paths identical, exact append-only task Log collected, isolate deactivated and retained. No tests, new runtime failure, cleanup, Verify or acceptance. See build/T005-retention-static-review.md; supported design required before implementation.
 - 2026-11-20 — build — Owner ruling verbatim: Povoluji jeden omezený pokus zabránit vzniku nadbytečných cache v T005, bez mazání, se zachováním limitu 2 GB, samostatného sestavení každé mutace, všech kontrol a historických důkazů. Prior draft and exact patch preserved via build/T005-cache-prevention-preservation.json. Fresh verifier-only approach; no diagnostic/cache deletion or history changes.
+- 2026-11-20 — build — Prepared a clean scoped T005 cache-prevention attempt; archived and retired only the old deactivated task checkout. No historical diagnostics or caches removed. Restore pre-deletion baseline and preserve all checks, independent builds and the unchanged 2 GB gate.

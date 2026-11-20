@@ -3,11 +3,11 @@ id: T005
 title: Deliver the ordinary product app and generation-owned shared frontend
 wave: 3
 deps: []
-status: blocked
-agent: build_t005
-base: 9fbcba47b9673af1df855956c269b949e9db880e
-worktree: /Users/padded/.gsd-path/projects/524389d5962fb1bb24f9803bfb06dd6c8a15019b6a8caa8e0bd712e393eef24d/23973938a37de3ffcb9ed594011016bea4d14c663e2f0a6c1c36e0f19926b87b/task/T005
-task_branch: gsd-path-task/T005
+status: pending
+agent: null
+base: null
+worktree: null
+task_branch: null
 files:
   - Product/Package.swift
   - Product/Sources/ProductCore
