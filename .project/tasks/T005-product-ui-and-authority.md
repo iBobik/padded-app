@@ -3,11 +3,11 @@ id: T005
 title: Deliver the ordinary product app and generation-owned shared frontend
 wave: 3
 deps: []
-status: blocked
-agent: build_t005
-base: eb17057178c2b9119c14d707b97473ad085bc28a
-worktree: /Users/padded/.gsd-path/projects/524389d5962fb1bb24f9803bfb06dd6c8a15019b6a8caa8e0bd712e393eef24d/23973938a37de3ffcb9ed594011016bea4d14c663e2f0a6c1c36e0f19926b87b/task/T005
-task_branch: gsd-path-task/T005
+status: pending
+agent: null
+base: null
+worktree: null
+task_branch: null
 files:
   - Product/Package.swift
   - Product/Sources/ProductCore
@@ -174,3 +174,4 @@ Heavy: yes
   ```
 - 2026-11-20 — Orchestrator owner-extra1 authoritative result blocked/exit2: all37Core/24Core-controls/11own-views/6view-controls/9scope-controls completed, observation parser12pass and genuine record pre/post validates, sentinel zero. Final diagnostic inventory3555315591bytes exceeds2000000000; ui.py finally block correctly overrides success with scratch inventory exceeds budget. Distinct from production96MiB payload cap. No task landing/acceptance or retrospective pass; owner-extra1 consumed. Forensics ok, parallel dispatch deactivated, candidate/current evidence retained without cleanup. Review/proposed one narrow evidence-preserving verifier-retention repair is .project/build/T005-diagnostic-budget-block.md; new owner ruling required before any deletion, code change or rerun. No live VNC or other safety gate relaxed.
 - 2026-11-20 — Owner ruling verbatim: “Opravit průběžný úklid (Recommended)”. Exactly one extra clean verifier-retention repair under .project/build/T005-diagnostic-budget-block.md, preserving all evidence/checks and2GB bound; no product change, historical deletion, retrospective pass or further implicit retry. Before retirement, preserved all28 rejected members read-only, archive3d45221384b2c95d482e984c58358cd4dac9f42515379f66804f6648e08a28cc and tracked patchc123fb63ea57419eaf9c186524ba5709048ab73a8a045cbe6b31ba8cc738664e via .project/build/T005-retention-repair-preservation.json. Primary/child Logs exactly agree. Recover only27 Product members into a fresh helper-owned base; no stale metadata or pass claims. All historical artifacts remain untouched. Another failure requires owner.
+- 2026-11-20 — Orchestrator retention-repair preparation: reconcile reports no landing/reconcile. Helper retired only the exact deactivated old task isolate after verified preservation. Reset dispatch fields pending/null for fresh helper base. Recover only27 declared Product members from /private/var/folders/44/hzrd8v4j0dz9p1f0s728tf0r0000gs/T/opencode/padded-t005-pre-retention-repair-h5lv9rrq/rejected-source with manifest validation. Historical canonical observation remains valid only as history until changed verifier inventory/provenance and unchanged16normal sources/4deployed artifacts are independently checked by parent; no new GUI/capture approved.
