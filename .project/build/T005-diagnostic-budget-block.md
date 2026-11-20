@@ -59,4 +59,13 @@ live/server/account/service/VM effect or acceptance waiver. Another failure
 stops for the owner.
 
 Alternative: retain the blocked state without changes, or request a further
-read-only assessment. No cleanup or new repair has been authorized or started.
+read-only assessment.
+
+## Owner ruling
+
+User selected `Opravit průběžný úklid (Recommended)` against the exact proposal
+above. Authorizes exactly one additional bounded clean verifier-retention repair
+and its required authoritative Verify. Preserve the2GB bound, every functional/
+mutation/privacy/provenance check, and historical artifacts; no retrospective
+pass, product change, quota increase or unbounded retries. Another failure
+returns to the owner. No cleanup or implementation occurred before this ruling.
