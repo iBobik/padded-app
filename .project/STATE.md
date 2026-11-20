@@ -5,7 +5,7 @@ milestone: deferred-safe-laboratory
 phase: build
                     # inspect only for brownfield; greenfield starts at define
                     # roadmap only in program flow (CHARTER.md exists)
-status: active
+status: blocked
 branch: gsd-path/M002
                     # the router rebinds before any next-milestone file change
                     # the bound branch is never main; ship integrates it there
@@ -176,3 +176,4 @@ it on completion. If this file and the artifacts disagree, the artifacts win
 - 2026-11-20 — build — Independent static retention assessment collected in build/T005-retention-static-review.md. Exact first probe/condition remains unknown; recorded refusal and both undeleted cache roots confirmed. Historical inventory projects1583569039 retained bytes before new receipts, not runtime proof. Lifecycle, bounded private diagnostics and partial cleanup proof remain gaps. No process probe/test/build/Verify/implementation/cleanup; owner static-only scope preserved, no more questions on this turn.
 - 2026-11-20 — build — Owner ruling verbatim: Povoluji další omezený pokus o opravu diagnostického úklidu T005 podle statického rozboru, se zachováním limitu 2 GB, všech kontrol a historických důkazů. One clean repair plus focused and authoritative verification only; preserved exact rejected candidate in build/T005-retention-retry-preservation.json before supported retirement.
 - 2026-11-20 — build — Prepared the one owner-authorized follow-up under build/T005-retention-static-review.md. Prior deactivated T005 isolate retired via helper after hash-verified preservation; task pending for a fresh base. No historical artifact cleanup or verification rerun.
+- 2026-11-20 — build — T005 owner-authorized bounded follow-up blocked before implementation or fixture: installed SDK documents automatic descendant tracking unsupported; no equivalent supported compiler lifecycle proof established. Recovered27 Product paths identical, exact append-only task Log collected, isolate deactivated and retained. No tests, new runtime failure, cleanup, Verify or acceptance. See build/T005-retention-static-review.md; supported design required before implementation.

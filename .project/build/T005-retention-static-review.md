@@ -70,3 +70,26 @@ Verify, only within the handoff above. No historical deletion, Product change,
 test removal or weaker idle/ownership proof. Another failure stops this grant.
 The rejected draft and exact path inventory are preserved in
 [T005-retention-retry-preservation.json](T005-retention-retry-preservation.json).
+
+## Bounded follow-up outcome
+
+Blocked before implementation: the installed Xcode SDK `sys/event.h`,
+lines 253–255 and 356–357, documents that `NOTE_FORK` does not deliver the
+child PID in the event and that the automatic tracking flags are unsupported.
+The parent corroborated both statements directly in the installed header.
+Constant definitions alone are not a supported lifecycle guarantee.
+No equivalent scoped mechanism was established. This rules out that API as
+the evidence basis, not every possible macOS approach.
+
+The parent matched all 27 recovered Product files against the preservation
+manifest and collected the exact 3,672-byte append-only task Log
+(`d36d1777df1e64f48ed781778c3cbcf1684489c22e211a73e0470b488963bc7d`).
+The draft remains unchanged and unaccepted. No new test, Verify, deletion,
+or runtime failure occurred. The isolate was deactivated and retained.
+
+[Follow-up evidence](/private/var/folders/44/hzrd8v4j0dz9p1f0s728tf0r0000gs/T/opencode/padded-t005-lifecycle-gap-qeuxj0n2/blocked-result.json).
+Resume implementation only with a supported, scoped lifecycle design. A
+separately scoped design to avoid generating redundant caches in the first
+place could remove the deletion prerequisite, but must still demonstrate
+independent mutant builds, full evidence retention, and the unchanged 2 GB
+limit. Neither design has been proven or executed here.
