@@ -103,3 +103,10 @@ Recommended next ruling: independent **static-only** assessment of the process
 inspection design and existing evidence. No process probe, test, code repair,
 cleanup or Verify is included. Alternatives are retaining the blocked state or
 explicitly authorizing a new bounded diagnostic/repair scope after review.
+
+## Owner ruling after retention refusal
+
+User selected `Statický rozbor (Recommended)`. Authorizes an independent
+static-only assessment of current retained code and existing evidence, with
+no repair, process probes, test/build/Verify execution or cleanup. Build remains
+blocked; any later implementation or retry needs a separate ruling.
