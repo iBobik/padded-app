@@ -5,7 +5,7 @@ milestone: deferred-safe-laboratory
 phase: build
                     # inspect only for brownfield; greenfield starts at define
                     # roadmap only in program flow (CHARTER.md exists)
-status: active
+status: blocked
 branch: gsd-path/M002
                     # the router rebinds before any next-milestone file change
                     # the bound branch is never main; ship integrates it there
@@ -181,3 +181,4 @@ it on completion. If this file and the artifacts disagree, the artifacts win
 - 2026-11-20 — build — Prepared a clean scoped T005 cache-prevention attempt; archived and retired only the old deactivated task checkout. No historical diagnostics or caches removed. Restore pre-deletion baseline and preserve all checks, independent builds and the unchanged 2 GB gate.
 - 2026-11-20 — build — T005 cache prevention focused: one healthy pass and two separately compiled normal expected mutant failures, no deletion or duplicate explicit SDK buckets. Parent checked sole ui.py change, exact inventories,16 unchanged compile inputs/4 deployed files and retained original events; binding build/T005-cache-observation-binding.json. Begin the one authorized authoritative Verify, not acceptance yet.
 - 2026-11-20 — build — T005 authoritative Verify passed, exit0, retained scratch1188810862 of2000000000 bytes, all required inventories. Landing helper aborted on task-file-only cherry-pick conflict: primary held the shared Log prefix, verified source included its final pass entry. Collected exact existing Verify Log tail to align append-only records before landing retry only, no Verify replay. Original source commit and execution receipt retained.
+- 2026-11-20 — build — T005 landed cb2d665; wave3 T007 retained static-only/unaccepted. Current T007 contract and retained evidence reviewed: no reviewed actual backend/server-proof/record/selection path or trustworthy current account/GUI/display/stream producer. Missing evidence gates T012/T008; no new dispatch, Verify, live or native witness effect. See build/T007-profile-gate.md current resume gate; new authorized evidence or scoped contract recovery required.

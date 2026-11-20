@@ -1,6 +1,6 @@
 # T007 — G1 supplied existing-server profile
 
-Status: incomplete; no route selected, isolation/dispatch forbidden.
+Status: historical profile intake; see the current T007 resume gate below.
 
 ## Owner-supplied facts
 
@@ -27,3 +27,10 @@ If these facts do not fit an approved route, return the dependent branch for bou
 ## Subsequent supplied reference
 
 Owner: "Viz @padded.sh a jeho volba connect". [Static comparison](T007-same-host-reference.md) identifies its local alternate-account SSH/Apple-client workflow and the current scope/order mismatch. It supplies no installed-version/live profile proof or engine acceptance. Resolve that bounded ruling instead of asking the owner to choose a generic server family again.
+
+## Current T007 resume gate
+
+- The approved [T007 task](../tasks/T007-reviewed-transport-closure.md) supersedes the generic A/B/C route and the old T005 sequencing above. T005 is landed (`cb2d665`); no T005 retest is needed here. An unknown live profile does not itself prohibit independent offline work.
+- The [retained T007 review](/Users/padded/.gsd-path/projects/524389d5962fb1bb24f9803bfb06dd6c8a15019b6a8caa8e0bd712e393eef24d/23973938a37de3ffcb9ed594011016bea4d14c663e2f0a6c1c36e0f19926b87b/task/T007/Product/AppleProtocol/Provenance/checked-evidence.md) is static and unaccepted. It establishes neither a reviewed native backend and exact server-proof/record/selection path nor a trustworthy producer binding the approved account, current GUI session and display to the actual authenticated stream. The gap is not a claim of impossibility.
+- PLAN wave 3 and the T007 acceptance criteria require actual evidence for both. Do not redispatch the same static work as implementation, rerun its refusal-only audit as acceptance, or advance T012/T008. The retained checkout remains untouched.
+- Resume only on new, already-authorized evidence covering those mechanisms, or through evidence-backed contract recovery before selecting any new mechanism or effect. Exact live profile/build/geometry remain separate graduation inputs. No secret request, target contact, native witness, listener, account or configuration change is authorized by this review.
