@@ -415,3 +415,88 @@ Evidence requirements for the legal owners, **none executed here**:
 - Royal's Swift/MIT/ARD labels did not close safety: opened source revealed clear TCP, None-first auth, broad decoders and unsafe credential byte packing. Its source-native character does not clear foreign dependencies or eliminate unsafe pointers.
 - iShareScreen's existing alternate-session code is not permission to run/translate it unchanged. Missing M2 verification, auth retry, console fallback and key-export paths remain blockers despite protocol-knowledge value. No public proof API or correct replacement cryptography was invented.
 - Actual Apple version/profile, standard-account permission, same-host interoperability, independent endpoint/surface trust, compiled native bridge, backend/license closure, decoder/credential/stream negative receipts and performance remain unknown/unexercised. No approved target/effect, native test pass, T005 acceptance, engine selection or program reconciliation follows from this report.
+
+## C9 Apple same-host view-only supplement — 2026-11-21
+
+Scope: `M002/active/recovery-e7972e55/research-c9`. Only the existing Apple
+account-auth assignment reopens, and only for the C9 preview delta. Two
+routes checked: OS-provided identity for the actual loopback connection,
+and Apple's documented managed Screen Sharing interface. Sources were read
+only; no live service/contact, accounts or credentials, capture, builds or
+tests, third-party execution, listener/tunnel, or permission/configuration
+changes. The installed headers cited below are relative to
+`/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk`
+(`SDKSettings.json`: `macosx27.2`); the pinned public XNU source is not
+asserted to be the kernel source of the installed 26B131 build.
+
+## Finding: S39 — UNIX-domain peer options do not attest the TCP loopback peer
+
+- **Claim**: In the checked public XNU source, `LOCAL_PEERTOKEN` is handled against a connected UNIX-domain peer by `uipc_ctloutput`; IPv4 and IPv6 TCP install `tcp_ctloutput` instead. The installed SDK describes `SOL_LOCAL` as local-domain and its public `tcp_connection_info` exposes TCP state/statistics, not a peer audit token.
+- **Source**: Installed `usr/include/sys/un.h:73–93` and `usr/include/netinet/tcp.h:242–295`; Apple XNU `f6217f891ac0bb64f3d375211650a4c1ff8ca1ea` ([UNIX dispatch](https://github.com/apple-oss-distributions/xnu/blob/f6217f891ac0bb64f3d375211650a4c1ff8ca1ea/bsd/kern/uipc_proto.c#L75-L101), [peer token](https://github.com/apple-oss-distributions/xnu/blob/f6217f891ac0bb64f3d375211650a4c1ff8ca1ea/bsd/kern/uipc_usrreq.c#L900-L920), [IPv4 TCP](https://github.com/apple-oss-distributions/xnu/blob/f6217f891ac0bb64f3d375211650a4c1ff8ca1ea/bsd/netinet/in_proto.c#L142-L152), [IPv6 TCP](https://github.com/apple-oss-distributions/xnu/blob/f6217f891ac0bb64f3d375211650a4c1ff8ca1ea/bsd/netinet6/in6_proto.c#L189-L204)); [Apple `getpeereid(3)`](https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man3/getpeereid.3.html).
+- **Confidence**: high
+- **Why it matters here**: `localhost` does not make a TCP connection UNIX-domain IPC. These declarations do not supply pre-response identity on the existing TCP Screen Sharing stream. That is narrower than claiming macOS has no way to identify a TCP peer.
+
+## Finding: S40 — Process/socket inspection is not an unprivileged cross-user peer proof
+
+- **Claim**: The checked XNU `PROC_PIDFDSOCKETINFO` path invokes `proc_security_policy` with `CHECK_SAME_USER` before returning socket information; that policy denies differing UIDs absent `PRIV_GLOBAL_PROC_INFO`. The checked FD-list route is also subject to the same-user policy.
+- **Source**: Apple XNU `f6217f891ac0bb64f3d375211650a4c1ff8ca1ea` [`proc_info.c` FD list](https://github.com/apple-oss-distributions/xnu/blob/f6217f891ac0bb64f3d375211650a4c1ff8ca1ea/bsd/kern/proc_info.c#L2196-L2221), [socket information](https://github.com/apple-oss-distributions/xnu/blob/f6217f891ac0bb64f3d375211650a4c1ff8ca1ea/bsd/kern/proc_info.c#L2858-L2894), [policy](https://github.com/apple-oss-distributions/xnu/blob/f6217f891ac0bb64f3d375211650a4c1ff8ca1ea/bsd/kern/proc_info.c#L3161-L3202).
+- **Confidence**: high
+- **Why it matters here**: Matching a process/socket snapshot is not a supported substitute for binding the actual connection before a sensitive response. The checked alternative cannot assume cross-user access for a standard Padded process, and neither a snapshot nor an on-disk signature proves who handles that stream throughout its lifetime. This is a source observation, not inspection of the live daemon's effective identity or access policy.
+
+## Finding: S41 — Apple's audited XPC sender identity applies to the XPC message
+
+- **Claim**: The macOS 27.2 SDK's `SecCodeCreateWithXPCMessage` uses the audit token associated with a received XPC message, and declares an error for a message without an associated XPC connection.
+- **Source**: Installed `System/Library/Frameworks/Security.framework/Headers/SecCode.h:192–211`; SHA-256 `293ccef2de6c872a4f5a4862a74bf96a9ade0f897f898813cd33e8e1d00459c4`.
+- **Confidence**: high
+- **Why it matters here**: This is a concrete app-facing identity API, but no checked Apple interface supplies an XPC assertion joining that identity to Padded's already connected TCP stream. It cannot be used as evidence of the TCP peer or of authenticated Apple records.
+
+## Finding: S42 — Apple's public managed Screen Sharing schema configures connections, not an embedded trust-and-frame interface
+
+- **Claim**: Apple's `Release-v27.2` Screen Sharing connection declaration exposes a group-scoped connection UUID, display name, host, optional TCP port, virtual display configuration and optional username/password asset reference. The companion group and host schemas expose membership, display/UDP settings and file transfer/high-performance policy, not a peer pin, per-connection alternate-session acceptance, record-authentication receipt or decoder callback.
+- **Source**: Apple `device-management` `9e7fdbe23990b2551c4b29b39bc8b0de956805eb` ([connection](https://github.com/apple/device-management/blob/9e7fdbe23990b2551c4b29b39bc8b0de956805eb/declarative/declarations/configurations/screensharing.connection.yaml#L25-L70), [group](https://github.com/apple/device-management/blob/9e7fdbe23990b2551c4b29b39bc8b0de956805eb/declarative/declarations/configurations/screensharing.connection.group.yaml#L25-L47), [host settings](https://github.com/apple/device-management/blob/9e7fdbe23990b2551c4b29b39bc8b0de956805eb/declarative/declarations/configurations/screensharing.host.settings.yaml#L23-L63)); [Apple Developer declaration](https://developer.apple.com/tutorials/data/documentation/devicemanagement/screensharingconnection.json); [Apple Platform Deployment overview](https://support.apple.com/en-us/guide/deployment/dep26ac077b3/web).
+- **Confidence**: high
+- **Why it matters here**: `ConnectionUUID` is a configuration identifier, not a server identity, and choosing one or two virtual displays is not an observed response accepting an alternate account session. The checked management surface does not give an in-app client the trust, verified records, selection result or bounded receive path required by C9. This does not describe the first-party client's internal security and does not propose applying a declaration.
+
+## Finding: S43 — A Network.framework read cap bounds a callback, not an Apple receiver
+
+- **Claim**: The SDK declares a `maximum_length` for each `nw_connection_receive` call, specifies that TCP has a stream-wide context, and documents that data can accompany errors. The API does not declare Apple record or framebuffer boundaries.
+- **Source**: Installed `System/Library/Frameworks/Network.framework/Headers/connection.h:328–410`; SHA-256 `133b5ab70b01c760bd83063e81a0293eecc23b6b8728512c8a4aa54e76b9a328`.
+- **Confidence**: high
+- **Why it matters here**: This is a local I/O size cap, not proof of authenticated record framing, authenticated acceptance, or bounded accumulation, decode and allocation. Neither checked route supplies a receiver closure for the selected 26B131 stream. The settled synthetic model is not a substitute.
+
+### Qualification of the existing Apple answer
+
+The older “actual target version/profile remains unknown” now splits:
+[retained static inventory](../build/T007-macos-26B131-offline-check.md)
+identifies macOS **27.2.1 (26B131)** and on-disk Apple components, but the
+actual negotiated/configured profile and service availability are not
+established. Existing crypto imports are not proof of the server's
+authenticated transcript, integrity coverage, or client verification;
+[retained selection comparisons](../build/T007-session-result-crosscheck.md)
+give structural leads, not a trusted result for that build. C9 removes only
+automatic desktop-identity proof **before display in the isolated preview**.
+It does not remove the requirement to receive explicit alternate-session
+acceptance on that same authenticated connection, or to ensure every
+potentially returned desktop is approved and non-sensitive. Production
+SC6 and later acceptance remain unchanged.
+
+**C9 delta result: no reliable source found for a qualifying route in the
+sources checked; not an impossibility claim.** The missing evidence is a
+version-matched, independently grounded non-account-secret reference and
+reviewable client closure for one exact 26B131 profile joining (1)
+independently anchored identity of the actual peer before any sensitive
+response; (2) verified server proof and authenticated coverage of accepted
+records; (3) an explicit alternate-session grant on that same authenticated
+connection, with ambiguity, denial and loss failing closed; and (4) a
+receiver bounded through record accumulation and frame decoding, with no
+secondary channels and with actual noncredential positive/negative
+evidence. No credential/effect checkpoint, dependency selection or
+implementation follows from this supplement. If a profile is later
+substantiated, [the approved demo scope](../build/T007-vnc-demo-scope.md)
+still requires a separately approved, time-bounded, view-only experiment
+with no fallback, automatic reconnect, input or capture.
+
+### Dead ends (C9 supplement)
+
+- UNIX peer credentials, process FD inspection, and XPC sender checks did not establish a supported binding to the existing TCP peer (S39–S41); no extra topology or privileges are proposed.
+- The managed `ScreenSharingConnection` name suggested a possible client interface; the pinned declarations are configuration objects, not a transport/receive API (S42). No conclusion about unexamined interfaces follows.

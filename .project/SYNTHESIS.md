@@ -175,3 +175,20 @@ Finding references in this table resolve to the exact P01–P11/S01–S21 headin
 | Separately approved templates and any future catalog | **Future user approval — only at entry to later template stage** — derive its own intent and source-consistency/export/secret/new-identity acceptance before work. Public catalog/purge remains out; no implicit approval by reserving the boundary. (CHARTER § Full scope: in/out, § Program success criteria 10; INIT_PLAN § Šablony a sdílení v další etapě.) |
 
 Current actionable `NEEDS-USER` count: **0**. Deferred user gates remain required and must be copied into the owning roadmap milestone's open questions before its planning/acceptance. No unknown above is accepted risk or a claim of successful native testing. The phase owner retains deterministic discussion/gate/state handling; this child wrote only the program synthesis and executed no scripts, builds, tests, help commands or host operations.
+
+### C9 clarification of D02 — isolated view-only preview
+
+The D02 exit gate, M002 Apple exception, walking skeleton, and program
+coverage/dependency rules retain current-surface proof for C7/SC6 and
+production display/input. CHARTER and INTENT C9 admit one distinct,
+bounded, visibly labelled, in-memory view-only preview without automatic
+desktop proof. It uses the approved existing built-in same-Mac Screen
+Sharing service and a second standard account. Independent peer trust
+precedes sensitive responses; a reviewed safe account-login and record
+path is required, and an explicit alternate-session grant on the
+authenticated connection must precede preview pixels.
+All possible returned desktops must be approved and nonsensitive. No
+input, ancillary channels, console fallback or control request, capture,
+retention, or automatic reconnect. Hide/discard on mismatch, loss/change,
+or expiry. No SC6 credit or change to later acceptance or VM deferral.
+Separate plan approval and exact U5 effect approval remain mandatory.

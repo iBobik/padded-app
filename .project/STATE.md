@@ -2,7 +2,7 @@
 pipeline: gsd-path/v2
 project: padded-app
 milestone: deferred-safe-laboratory
-phase: build
+phase: plan
                     # inspect only for brownfield; greenfield starts at define
                     # roadmap only in program flow (CHARTER.md exists)
 status: blocked
@@ -192,3 +192,13 @@ it on completion. If this file and the artifacts disagree, the artifacts win
 - 2026-11-21 — build — Owner ruling verbatim: Schválit výjimku (Recommended). Bound demo-only correction as in build/T007-vnc-demo-scope.md; no changes to production SC6, independent peer/credential/record protections, or live permission.
 - 2026-11-21 — build — Preserved exact rejected static T007 sidecar changes and collected append-only task Log before retirement for demo correction; no native Verify or success. Inventory and archive in build/T007-demo-recovery-preservation.json.
 - 2026-11-21 — build — Retired deactivated T007 isolate only after verified preservation and Log collection; restored pending/null dispatch metadata. Build recovery preflight can proceed without reusing stale static checkout; demo correction only.
+- 2026-11-21 — define — build intent corrections requested
+- 2026-11-21 — define — build recovery: {"base": "e7972e55b5f5d0f4f35f492a5d3e5a99a9b7dd31", "branch": "gsd-path/M002", "kind": "define", "source": "build"}
+- 2026-11-21 — define — milestone intent approved
+- 2026-11-21 — research — research started
+- 2026-11-21 — research — Validated .project/research/RESEARCH.md: six assigned questions, domain and pitfalls evidence retained, stack C9-only supplement S39–S43 collected and released, similar skipped. No qualifying authenticated 26B131 demo route established; no live contact.
+- 2026-11-21 — decide — decision synthesis started
+- 2026-11-21 — decide — Validated .project/research/SYNTHESIS.md and M2-D13. Owner ruling verbatim: Schválit dodatky (Recommended), confirmed ano. Applied only both reviewed C9 program addenda, no production SC6 or effect gate changes; no current NEEDS-USER in synthesis. Exact safe 26B131 profile remains unestablished.
+- 2026-11-21 — plan — planning started
+- 2026-11-21 — plan — C9 build-repair plan preflight blocked per M2-D13: missing independently grounded 26B131 profile and reviewable peer/auth/record/alternate-session/receiver path. Owner-approved program addenda applied; exact resume conditions in build/T007-c9-plan-readiness.md. No runnable replacement PLAN invented, no source or live effects, preserve T005/T006 and hold T012/T008.
+- 2026-11-21 — plan — Owner clarification recorded verbatim in build/T007-c9-plan-readiness.md. Transport choice may be flexible, but a manually opened/capture-approved second GUI does not meet the intended workflow. Existing S19 is a public API and feasibility limit, not proof all inactive GUI sessions stop. No alternate selection, plan or SC6 edit, or live effect.

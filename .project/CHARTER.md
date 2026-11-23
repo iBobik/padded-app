@@ -123,3 +123,19 @@ Status: approved — 2026-11-16. Po review INTENT C7/SC6/E17–E18/N7 a této pr
 - Tím by se výslovně změnil dosavadní odklad veškerého Apple alternate-account klientského experimentu do M003 po nativním M002. Úplná laboratorní GUID/GUI/display/stream akceptace M003 a fyzické M004, M002 laboratorní SC1–SC4 a VM odklad zůstávají povinné. Časný experiment je nenahrazuje a nepovoluje plošný lifecycle vývoj.
 - Žádné shellové `accept-new`, osobní Keychain/agent vstupy, clipboard heslo, console/anonymous fallback, neověřená kryptografie, host sudo, účtové/ACL/service změny ani souhlasové workaroundy. Potřebný nový tunel/listener/proces vyžaduje vlastní předem schválenou topologii, rozsah, životnost a cleanup. Odkaz na původní skript není jeho spuštění ani schválení jeho security modelu.
 - Po případném schválení této vyšší user/charter korekce musejí navazující vlastníci legálně sladit program SYNTHESIS D02, milníkové Apple transportní rozhodnutí a ROADMAP M002/M003 před náhradním plánem. Define nyní nemění staré gated decisions ani roadmapu; dřívější C01 výjimka na devět konkrétních replacements se nepřenáší. Dokud nebude rozpor legálně vyřešen, nevznikne souhlas s buildem.
+
+### Korekce C9 — jednorázový experimentální VNC náhled
+
+2026-11-21 — „Schválit výjimku (Recommended)“ k [rozsahu dema](build/T007-vnc-demo-scope.md).
+Výjimka z požadavku C7 na ověření plochy před zobrazením platí výhradně pro
+samostatný, viditelně označený experimentální náhled v paměti. Podmínkami
+jsou bezpečně ověřený vestavěný server na stejném Macu, bezpečné přihlášení
+schváleného druhého standardního účtu a výslovné přijetí požadavku na
+oddělenou relaci. Obsah všech potenciálně vrácených ploch musí být předem
+schválený a necitlivý. Není povolen vstup, automatické nové připojení,
+fallback na konzoli, žádost o její ovládání, záznam ani vedlejší datové kanály.
+Plán, přesný časově omezený pokus a jeho účinky se schvalují samostatně.
+
+C9 nemění požadavky na produkční SC6, ověření protistrany, ochranu hesla,
+integritu záznamů přenosu ani pozdější akceptace. Ruční pozorování je
+důkaz jediného experimentu, ne průkaz totožnosti plochy pro produkci.

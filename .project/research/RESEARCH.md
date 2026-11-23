@@ -22,6 +22,25 @@ Intent: `.project/intent/INTENT.md`
 
 ## Execution boundary
 
+C9 supplement — 2026-11-21: preserve prior assignments and findings; only
+the `stack` dimension's existing exact Apple account-auth question reopens
+for the 26B131 **view-only demo** delta. The approved demo exception removes
+the automatic desktop-proof prerequisite only for the isolated preview;
+independent peer trust before sensitive responses, record integrity, exact
+alternate-session selection, and bounded receiver remain required. Scope
+is static reading of public sources, installed SDK declarations and retained
+evidence only. No build, credentials, target contact, authorization changes,
+live inspection, third-party execution, or VM preparation. `domain`,
+`pitfalls`, and `similar` have no new dispatch; existing assigned answers
+remain. The historical completion below applies to C7, not this in-flight
+supplement.
+
+C9 collection — `research_stack` completed and was released. The supplement
+adds S39–S43 without replacing earlier answers. The research handoff validator
+passed all six assigned questions. No compatible authenticated 26B131 path
+was established; this is an evidence result, not authorization to implement
+or contact the local service.
+
 C7 supplement — 2026-11-16: owner approved INTENT C7/C8, SC6 clarification, E17–E18/N7 and CHARTER C7 with "Schválit korekci (recommended)". Existing five question rows and their sourced reports remain settled inputs, not redispatched experiments. Each dispatched dimension preserves its full prior report and appends only the new exact-question answer, findings and qualified implications for its older client answers. Domain covers Apple protocol/account-session versus endpoint trust and documented support; stack compares two or three concrete native integrations for the supplied Apple family and real Product seam; pitfalls checks already observed unsafe candidates, current source gaps and the required nonsecret negative/stream-binding proof. Similar remains skipped. Public live web-reading was reconfirmed by parent opening RFC6143 in this round; every researcher must actually open cited sources. Unknown actual target OS/profile/permissions remain unknown. No local script execution, test/Verify/build, host account/service/Keychain/SSH agent access, target probing/contact, listeners/tunnels, secrets, permission/signing/VM effects or candidate acceptance. Dormant T005 is preservation evidence only, not a child working root. Old D02/ROADMAP sequencing versus approved higher C7 is a conflict to cite for legal owners, not researcher authority to edit or decide.
 
 C7 active native child assignments (not completion receipts):

@@ -323,3 +323,17 @@ Risks
 Open questions
 - [Future user approval — only at entry to later template stage] Derive its own intent and source-consistency/export/secret/new-identity acceptance before work. Public catalog/purge remains out; no implicit approval by reserving the boundary. (SYNTHESIS Still unknown: Separately approved templates and any future catalog; charter conditional SC10.)
 - [RESEARCH — after stage entry approval] Establish exact consistent-source/draft mechanics, manifest compatibility, allowlist review and pinned-create evidence under that approved intent, preserving D09. No public publication or licensing change is authorized; a future public proposal must obtain the separate M006-carried license/source/distribution ruling before conveying/publishing.
+
+### Active M002 clarification — C9 preview eligibility, not acceptance
+
+The introduction, D02/D03 coverage, M002 Goal/Scope/Open questions and U5,
+and the M003 reference to the early C7 gate are otherwise unchanged. Their
+pre-display current-surface requirement still applies to C7/SC6 and the
+production and later milestone acceptance paths. The separate C9 preview
+may omit only automatic desktop proof under the C9 D02 clarification and
+approved [demo scope](build/T007-vnc-demo-scope.md).
+It adds no milestone completion credit, does not advance VM or later
+milestones, and requires its own plan and exact view-only U5 approval.
+The technical profile and safe login/record path are still unestablished;
+the roadmap does not authorize implementation of a guessed profile or
+live contact.
