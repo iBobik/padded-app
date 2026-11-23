@@ -2,10 +2,10 @@
 pipeline: gsd-path/v2
 project: padded-app
 milestone: deferred-safe-laboratory
-phase: plan
+phase: build
                     # inspect only for brownfield; greenfield starts at define
                     # roadmap only in program flow (CHARTER.md exists)
-status: done
+status: active
 branch: gsd-path/M002
                     # the router rebinds before any next-milestone file change
                     # the bound branch is never main; ship integrates it there
@@ -213,3 +213,4 @@ it on completion. If this file and the artifacts disagree, the artifacts win
 - 2026-11-23 — plan — planning started
 - 2026-11-23 — plan — Dispatched C10 replacement plan child ses_df5f20f1dffe53CPW0pXJiWQwL under M002/active/recovery-fecb8429/plan-c10; scope is offline first wave and held dependent effects.
 - 2026-11-23 — plan — plan approved
+- 2026-11-23 — build — build started
