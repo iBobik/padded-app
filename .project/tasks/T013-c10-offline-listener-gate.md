@@ -3,9 +3,9 @@ id: T013
 title: Implement the C10 listener preflight and fail-closed Product attempt ordering offline
 wave: 3
 deps: [T005]
-status: pending
-agent: null
-base: null
+status: done
+agent: build_t013
+base: d697a380586d56552043bc260bde99ea1923e2ca
 worktree: null
 task_branch: null
 files:
@@ -58,3 +58,10 @@ Heavy: no
 ## Log
 
 - 2026-11-23 — Created in C10 replacement plan for the independently dispatchable offline slice. T007 retains its historic blocked proof role. No product code, fixtures, build, tests, format acceptance or effects performed by planning.
+- 2026-11-23 — Implemented the C10 one-shot evaluator and refusing shared Product path. Exact-build evidence is unavailable in the ordinary composition; the S44–S45 synthetic policy and injected transport hooks exist only in the offline-check build. Listener results never become wire codes or peer/session/surface authority. Controller retirement latches C10 invalidation before async cancel, including abandonment.
+- 2026-11-23 — Coder local `python3 -B Product/Verification/c10_preflight.py` passed: normal composition compiled without fixtures; 29 diagnostic and 19 pre-observation refusal cases plus independently pinned first/reconnect, retirement/race/expiry, bounded stalled runners, redaction and storage release, unchanged wire refusal grammar, and separate demo controls. No real diagnostic, socket, live launch, credentials, or historical/project Verify; authoritative isolated Verify remains parent-owned.
+- 2026-11-23 — orchestrator Verify (sidecar gsd-path-verify/task-t013-verify): pass, exit 0; output tail:
+  ```
+  C10 refusals: 29 diagnostic + 19 pre-observation cases
+  C10 PASS: shared Product composition and refusal presentation; pinned per-attempt order and retirement; synthetic only
+  ```

@@ -8,6 +8,9 @@ public protocol ProductSessionTransport: AnyObject, Sendable {
 public protocol ProductInputAuthorityTransport: ProductSessionTransport {
     func setInputAuthority(binding: Data, epoch: UInt64, enabled: Bool)
 }
+public protocol ProductC10AttemptTransport: ProductInputAuthorityTransport {
+    func invalidateAttempt(binding: Binding)
+}
 public protocol ProductSurfaceVerifier: Sendable {
     func verify(event: Data, request: Data) throws
 }
@@ -23,6 +26,24 @@ public enum ProductError: String, Error, Sendable {
     case invalidFrame, staleAuthority, unsupportedInput, credentialUnavailable
     case cancelled, timeout, peerRejected, authenticationRejected, transportFailed, unsupportedProfile
     case surfaceRejected, surfaceInvalidated, budgetExceeded
+    case listenerTargetRejected, listenerProfileUnverified, listenerBuildUnsupported, listenerEvidenceUnavailable
+    case listenerDiagnosticUnavailable, listenerDiagnosticDenied, listenerDiagnosticTimedOut
+    case listenerDiagnosticFailed, listenerOutputTruncated, listenerOutputTooLarge, listenerFormatUnsupported
+    case listenerWrongJob, listenerMissing, listenerInactive, listenerNotPassive, listenerAmbiguous
+    case listenerMappingUnsupported, listenerWrongPort, listenerExpired, listenerContradiction
+    case listenerLoginUnavailable
+
+    fileprivate var isWireCode: Bool {
+        switch self {
+        case .listenerTargetRejected, .listenerProfileUnverified, .listenerBuildUnsupported, .listenerEvidenceUnavailable,
+             .listenerDiagnosticUnavailable, .listenerDiagnosticDenied, .listenerDiagnosticTimedOut, .listenerDiagnosticFailed,
+             .listenerOutputTruncated, .listenerOutputTooLarge, .listenerFormatUnsupported,
+             .listenerWrongJob, .listenerMissing, .listenerInactive, .listenerNotPassive, .listenerAmbiguous,
+             .listenerMappingUnsupported, .listenerWrongPort, .listenerExpired, .listenerContradiction, .listenerLoginUnavailable:
+            return false // Local refusal only, not a product-wire-v2 error code.
+        default: return true
+        }
+    }
 }
 
 // Derived from the preserved T005 parser; duplicate decoded keys, unsigned
@@ -383,7 +404,7 @@ public struct SessionEvent: Sendable {
             // no second base64 copy. Pixels still wait for the surface gate.
         case "inputResult": _ = try fields["sequence"]!.uint(); _ = try fields["delivered"]!.bool()
         case "surfaceInvalidated", "failed", "disconnected":
-            guard ProductError(rawValue: try fields["code"]!.string()) != nil else { throw ProductError.invalidWire }
+            guard ProductError(rawValue: try fields["code"]!.string())?.isWireCode == true else { throw ProductError.invalidWire }
         default: break
         }
         payload = fields

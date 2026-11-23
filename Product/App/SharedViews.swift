@@ -6,18 +6,22 @@ import ProductDemo
 
 // T012 alone may replace the refusing existingServer composition after review.
 // Demo proof and its producer are paired; no real composition receives it.
+@MainActor func standardProductController() -> ProductController {
+    let demo = DemoTransport()
+    return ProductController(surfaceVerifier: { mode in
+        if mode == .demo { return demo.surfaceVerifier }; return RefusingSurfaceVerifier()
+    }) { mode in
+        if mode == .demo { return demo }; return AppleListenerAttemptTransport()
+    }
+}
+
 @MainActor final class ProductUI: NSObject, NSWindowDelegate {
     let controller: ProductController
     let window: NSWindow
     let overview: OverviewView
     private(set) var session: SessionWindow?
     init(controller: ProductController? = nil) {
-        let demo = DemoTransport()
-        let c = controller ?? ProductController(surfaceVerifier: { mode in
-            if mode == .demo { return demo.surfaceVerifier }; return RefusingSurfaceVerifier()
-        }) { mode in
-            if mode == .demo { return demo }; return UnavailableTransport()
-        }
+        let c = controller ?? standardProductController()
         self.controller = c; overview = OverviewView(controller: c)
         window = NSWindow(contentRect: NSRect(x: 100, y: 120, width: 1080, height: 760), styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
         super.init()
@@ -236,6 +240,27 @@ struct OverviewHost: NSViewRepresentable {
 func errorMessage(_ e: ProductError) -> String {
     switch e {
     case .unavailableTransport: return "Existing-server transport is unavailable until exact closure review and target approval. No contact was made."
+    case .listenerTargetRejected: return "Use the individually approved numeric loopback address and TCP port 5900. No contact was made."
+    case .listenerProfileUnverified: return "The saved profile does not match the reviewed listener-check profile. Select the reviewed connection details."
+    case .listenerBuildUnsupported: return "This macOS build has no supported listener-check format. Use a reviewed build."
+    case .listenerEvidenceUnavailable: return "The listener check is unavailable until its format is verified for this macOS build and standard-user context. No contact was made."
+    case .listenerDiagnosticUnavailable: return "The system listener diagnostic is unavailable. Use a reviewed configuration."
+    case .listenerDiagnosticDenied: return "The standard-user listener check was denied. Existing-server connection is unavailable in this context."
+    case .listenerDiagnosticTimedOut: return "The system listener check exceeded its time limit. Reconnect to run a fresh check."
+    case .listenerDiagnosticFailed: return "The system listener check failed. Confirm that the saved target is the approved Screen Sharing service."
+    case .listenerOutputTruncated: return "The system listener report was incomplete. A complete reviewed report is required."
+    case .listenerOutputTooLarge: return "The system listener report exceeded its size limit. Review diagnostic compatibility before retrying."
+    case .listenerFormatUnsupported: return "The system listener report did not match the reviewed format. Check build compatibility."
+    case .listenerWrongJob: return "The system report identified a different service. The approved Screen Sharing job is required."
+    case .listenerMissing: return "The system did not report the required Screen Sharing listener. Confirm the approved service is available."
+    case .listenerInactive: return "The system reported an inactive Screen Sharing listener. Confirm that the approved service is available."
+    case .listenerNotPassive: return "The reported Screen Sharing socket was not in listener mode. Review the saved configuration."
+    case .listenerAmbiguous: return "The system listener report or mapping was ambiguous. Review the configuration before retrying."
+    case .listenerMappingUnsupported: return "The report could not establish the reviewed TCP service mapping. Check configuration compatibility."
+    case .listenerWrongPort: return "The reported TCP service did not map to port 5900. No contact was made."
+    case .listenerExpired: return "The listener observation expired. Reconnect to run a fresh check."
+    case .listenerContradiction: return "The listener check was contradicted before login. The attempt stopped without sending credentials."
+    case .listenerLoginUnavailable: return "Existing-server login is unavailable until the transport and target are reviewed and approved. No credentials were sent."
     case .unsupportedProfile: return "This connection profile is unsupported. Create a new Demo connection to restore its built-in profile."
     case .unsupportedInput: return "Input unavailable: basic ASCII, arrows and own-window modifiers only; no IME/dead keys/system chords."
     case .timeout: return "Connection stopped: the destination did not respond. Reconnect when ready."

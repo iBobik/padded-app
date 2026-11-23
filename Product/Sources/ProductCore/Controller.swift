@@ -199,7 +199,10 @@ private final class EventMailbox: @unchecked Sendable {
         self.factory = factory; self.surfaceVerifier = surfaceVerifier; self.handshakeNanoseconds = handshakeNanoseconds
     }
     deinit {
-        if let b = lifetimeBinding, let t = transport { authorityEpoch.revoke(b, transport: t) }
+        if let b = lifetimeBinding, let t = transport {
+            (t as? any ProductC10AttemptTransport)?.invalidateAttempt(binding: b)
+            authorityEpoch.revoke(b, transport: t)
+        }
         startTask?.cancel(); inputTasks.values.forEach { $0.cancel() }; mailbox?.stop()
         if let b = lifetimeBinding, let t = transport {
             _ = authorityEpoch.update(b, transport: t, enabled: false)
@@ -345,11 +348,12 @@ private final class EventMailbox: @unchecked Sendable {
         } else { releaseStatus = "undelivered" }
     }
     private func retire() {
+        let b = binding, t = transport, retirement = retirementPermit, bindingData = lifetimeBindingData
+        if let b { (t as? any ProductC10AttemptTransport)?.invalidateAttempt(binding: b) }
         // A synchronous worker lease revoke precedes any await or UI clearing.
         surface = false
         updateLease()
         if !pressed.isEmpty || buttons != 0 { pressed.removeAll(); buttons = 0; releaseStatus = "undelivered — origin retired" }
-        let b = binding, t = transport, retirement = retirementPermit, bindingData = lifetimeBindingData
         retirementPermit = nil
         if let b { authorityEpoch.retire(b) }
         binding = nil; peer = false; authenticated = false; geometry = nil; frame = nil; state = "disconnected"; operation = "idle"
