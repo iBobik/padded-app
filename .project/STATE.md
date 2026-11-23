@@ -214,3 +214,4 @@ it on completion. If this file and the artifacts disagree, the artifacts win
 - 2026-11-23 — plan — Dispatched C10 replacement plan child ses_df5f20f1dffe53CPW0pXJiWQwL under M002/active/recovery-fecb8429/plan-c10; scope is offline first wave and held dependent effects.
 - 2026-11-23 — plan — plan approved
 - 2026-11-23 — build — build started
+- 2026-11-23 — build — Recovery re-review: waves 1 and 2 passed cycle 1 using recorded isolated Verify evidence; no replay. T013 proceeds offline only.
