@@ -337,3 +337,18 @@ milestones, and requires its own plan and exact view-only U5 approval.
 The technical profile and safe login/record path are still unestablished;
 the roadmap does not authorize implementation of a guessed profile or
 live contact.
+
+### Active M002 clarification — C10 loopback listener preflight
+
+In M002's D02 coverage, scope and U5 prerequisites, approved C10
+replaces only per-connection receiving-process identity proof for
+the built-in Apple same-Mac SC6 route. The client must obtain the
+fresh positive `launchd` listener report before each attempt on
+numeric loopback TCP 5900 as in INTENT C10. The result neither
+authenticates a specific TCP connection nor identifies its display.
+The precise already-existing target/profile, effect approval, safe
+login/record path, explicit alternate-session grant and current-surface
+binding before display/input remain mandatory. C9's independent
+peer gate, all milestone boundaries, VM deferral and later acceptance
+are unchanged. No transport implementation or contact is approved
+by this clarification.

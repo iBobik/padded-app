@@ -5,7 +5,7 @@ milestone: deferred-safe-laboratory
 phase: plan
                     # inspect only for brownfield; greenfield starts at define
                     # roadmap only in program flow (CHARTER.md exists)
-status: blocked
+status: done
 branch: gsd-path/M002
                     # the router rebinds before any next-milestone file change
                     # the bound branch is never main; ship integrates it there
@@ -202,3 +202,14 @@ it on completion. If this file and the artifacts disagree, the artifacts win
 - 2026-11-21 — plan — planning started
 - 2026-11-21 — plan — C9 build-repair plan preflight blocked per M2-D13: missing independently grounded 26B131 profile and reviewable peer/auth/record/alternate-session/receiver path. Owner-approved program addenda applied; exact resume conditions in build/T007-c9-plan-readiness.md. No runnable replacement PLAN invented, no source or live effects, preserve T005/T006 and hold T012/T008.
 - 2026-11-21 — plan — Owner clarification recorded verbatim in build/T007-c9-plan-readiness.md. Transport choice may be flexible, but a manually opened/capture-approved second GUI does not meet the intended workflow. Existing S19 is a public API and feasibility limit, not proof all inactive GUI sessions stop. No alternate selection, plan or SC6 edit, or live effect.
+- 2026-11-23 — define — plan intent corrections requested
+- 2026-11-23 — define — build recovery: {"base": "fecb8429e2b343363c0ebee5eb8399b4eb5d3f2d", "branch": "gsd-path/M002", "kind": "define", "source": "plan"}
+- 2026-11-23 — define — milestone intent approved
+- 2026-11-23 — research — research started
+- 2026-11-23 — research — Validated .project/research/RESEARCH.md: C10 stack supplement S44–S49 collected and released, other dimensions carried/skipped, six assigned questions. No target contact.
+- 2026-11-23 — decide — decision synthesis started
+- 2026-11-23 — decide — Dispatched C10 decide child ses_df7d87e5dffeF0eHbgMBdE2jSK under M002/active/recovery-fecb8429/decide-c10. Exact unapplied program-alignment draft: .project/build/T007-c10-program-alignment.md.
+- 2026-11-23 — decide — Validated .project/research/SYNTHESIS.md and M2-D14. Owner ruling verbatim: Schválit dodatky (recommended). Applied exact C10 program addenda; no current NEEDS-USER. Offline preflight eligible for planning only; live branch stays gated.
+- 2026-11-23 — plan — planning started
+- 2026-11-23 — plan — Dispatched C10 replacement plan child ses_df5f20f1dffe53CPW0pXJiWQwL under M002/active/recovery-fecb8429/plan-c10; scope is offline first wave and held dependent effects.
+- 2026-11-23 — plan — plan approved

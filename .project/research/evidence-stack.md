@@ -500,3 +500,149 @@ with no fallback, automatic reconnect, input or capture.
 
 - UNIX peer credentials, process FD inspection, and XPC sender checks did not establish a supported binding to the existing TCP peer (S39–S41); no extra topology or privileges are proposed.
 - The managed `ScreenSharingConnection` name suggested a possible client interface; the pinned declarations are configuration objects, not a transport/receive API (S42). No conclusion about unexamined interfaces follows.
+
+## C10 production SC6 listener-preflight supplement — 2026-11-23
+
+Scope: `M002/active/recovery-fecb8429/research-c10`. Only the sixth canonical
+answer (Apple account-auth) is supplemented. [Approved INTENT C10](../intent/INTENT.md#corrections)
+and [CHARTER C10](../CHARTER.md#korekce-c10--kontrola-místního-vnc-listeneru-pro-sc6)
+replace only the production same-host proof of the receiving process on each TCP
+connection. C9 keeps its independent peer gate and isolated view-only exception.
+Program D02 and ROADMAP M002 § Scope/U5 and the milestone M2-D08 still describe
+the old production peer requirement; their owners must reconcile that narrow
+conflict before replacement planning. No change to later milestones.
+Source checks were public documentation and offline OS metadata, installed
+manpages/plist/SDK and static cache reads only. `sw_vers` independently
+reported 27.2.1 (26B131). No fresh launchd or socket-state query, Screen
+Sharing process invocation/contact, credentials, capture, configuration change,
+build/test, tunnel, listener, Apple outreach or VM.
+
+## Finding: S44 — The installed Apple job declares a passive stream service by alias, not a live bound address
+
+- **Claim**: The installed Apple `com.apple.screensharing` job plist names `screensharingd` and a `Sockets.Listener` with `SockServiceName=vnc-server`, omitting socket type, passive flag, protocol, node and family. The installed manual specifies defaults of stream and passive/listen and describes these keys as address-resolution inputs. The local service table lists that alias for both TCP and UDP 5900; the stream socket context matters.
+- **Source**: Installed `/System/Library/LaunchDaemons/com.apple.screensharing.plist:5–36`, `/usr/share/man/man5/launchd.plist.5:684–732`, `/etc/services:11527–11528`; [Apple's port reference](https://support.apple.com/guide/remote-desktop/tcp-and-udp-port-reference-apd0c903fec/mac) also lists TCP 5900 for control/observe (not an exact-build binding receipt).
+- **Confidence**: high
+- **Why it matters here**: A parser cannot infer a live socket, configured account access, protocol from the alias alone, or address-family/loopback reachability from this plist, its `Disabled` default, PID or Bonjour name. Use the installed declaration and local TCP mapping only to corroborate the exact job's active listener report; never as alternate positives.
+
+## Finding: S45 — The 26B131 launchd diagnostic is a build-specific preflight candidate, not an API or socket-peer receipt
+
+- **Claim**: Installed `launchctl(1)` explicitly says `print` output is not an API and can change without warning. The checked SDK `launch_activate_socket` returns descriptors for the caller's own job only, not an observer API for Apple Screen Sharing.
+- **Source**: Installed `/usr/share/man/man1/launchctl.1:261–284,676–684`; macOS 27.2 SDK `usr/include/launch.h:164–197`; `/usr/share/man/man1/dscacheutil.1:32–39,60–74`; `/usr/share/man/man8/lsof.8` SECURITY; S40 for the checked XNU cross-user policy.
+- **Confidence**: high
+- **Why it matters here**: The parent previously observed `/bin/launchctl print system/com.apple.screensharing` without elevation returning a `Listener` with `active=1`, `passive=1`, `service name=vnc-server` and separately `state=running`, `screensharingd` PID 5247 (root); a local services lookup mapped the alias to TCP 5900 and unprivileged `lsof` returned no socket. Those are supplied historical observations, not re-run here, not an independently checked raw fixture and not a guarantee for every standard app context. `lsof` absence does not contradict the launchd report and cannot be used as proof of absence; `print-disabled`, job state and checking a plist or alias alone cannot be used as positives.
+
+**Bounded 26B131 preflight to validate offline.** The candidate standard-user
+observation is `/bin/launchctl print system/com.apple.screensharing`, with
+literal arguments, no shell or escalation in the product. Parse a single
+unambiguous positive report for that exact system job and its named
+`Listener`; require active/passive evidence and corroborate TCP/5900 using
+the version-matched stream-listener definition and exact local TCP service
+mapping, not a bare `5900`, `vnc-server`, process name or job-running
+substring. A services query, if used, is for a local service alias and
+protocol, never hostname resolution or an endpoint probe. The sample
+diagnostic reports an alias, not a numeric address, port enumeration or a
+socket descriptor. Validate that the exact-build output and mapping support
+the interpretation from the intended ordinary-user invocation context; if
+TCP/5900 cannot be unambiguously established, the check stays blocked. No
+stable cross-job listener API was established by the sources checked.
+
+Bound child lifetime and output, require success and recognized shape, and
+return specific refusal reasons on denied/missing job, inactive/nonpassive
+or duplicate/conflicting listener data, wrong protocol/port, unexpected
+format/build, timeout, truncation or failed exit. Scope to a numeric loopback
+literal and TCP 5900 only, with no DNS, proxy, redirection, address-family
+retry or alternate target. The report does not establish which family
+accepts; refused connections stay refused. Run immediately before the first
+socket open of **each** attempt, reconnect included; invalidate on expiry,
+cancel, generation change or a detected change before login. Recheck attempt
+ownership after any async credential entry and before serialization; a
+detected contradictory report before login aborts, never blesses an already
+open socket. Use typed reasons rather than logging raw diagnostics. This
+snapshot has a time-of-check/time-of-use gap and can miss a change between
+observation and accept; C10 accepts that residual risk only for the stated
+scope. It is neither a cryptographic guarantee nor proof of who accepted
+the TCP stream. No restarts, enablement or permission changes follow.
+
+## Finding: S46 — The installed private client has multiple auth-related paths, not evidence of one configured profile
+
+- **Claim**: Static inspection of the exact-build ScreenSharing cache image finds both Kerberos GSS/SRP client imports and a concrete call to `AuthKeyVerificationServerCheckResponse`; it does not establish that this branch or any specific auth mode governs the existing target.
+- **Source**: Installed Xcode `dyld_info -uuid -imports` and `-disassemble` on `/System/Library/PrivateFrameworks/ScreenSharing.framework/Versions/A/ScreenSharing` in the local arm64e shared cache, image UUID `DEB32EAA-96FA-3E60-A23A-472E70F41A99`: `gss_init_sec_context`, `gss_wrap`/`gss_unwrap`, `ccsrp_client_start_authentication`, `ccsrp_client_process_challenge`, `ccsrp_client_verify_session`, `chacha20_poly1305_init_64x64`, and the call to `AuthKeyVerificationServerCheckResponse`. The [retained exact-build daemon inventory](../build/T007-macos-26B131-offline-check.md) separately records server SRP/ChaCha20-Poly1305 imports. [Apple's Remote Desktop encryption guide](https://support.apple.com/guide/remote-desktop/encrypt-network-data-apdfe8e386b/mac) distinguishes authentication and control/observe protection and says encryption varies by version.
+- **Confidence**: high
+- **Why it matters here**: The cache reads corroborate the parent's static observation without running or embedding the framework. Imports/call sites are not the selected transcript, credential-exposure order, accepted proof, record coverage, or a supported public embedding surface. No approved, configured 26B131 login/record path follows.
+
+## Finding: S47 — Alternate-session selection exchanges data with the server; its existence does not bind the surface
+
+- **Claim**: The same cache image's `RFBSelectSession` makes `WriteSocketData` and `ReadSocketData` calls and processes a returned status field. Apple Remote Desktop documentation separately distinguishes sharing the logged-in user's display from viewing the authenticated user's virtual display. Neither establishes that a specific accepted reply proves where subsequent Apple RFB frames and input are routed.
+- **Source**: Same UUID's `dyld_info -disassemble` on `RFBSelectSession`; [Apple's control/observe guide](https://support.apple.com/guide/remote-desktop/choose-how-to-control-and-observe-apd4f46319e/mac); [retained SessionSelect cross-check](../build/T007-session-result-crosscheck.md), which found differing public layouts/acceptance rules and no same-stream proof. The guide describes Remote Desktop user-visible behavior, not a 26B131 same-host wire contract.
+- **Confidence**: high
+- **Why it matters here**: An explicit positive alternate-session grant verified on the same protected connection is its own gate. Neither account-auth success, a generic RFB `SecurityResult`, the shared-client flag, a status-looking value, nor a desktop name is a grant or a surface witness. No inferred status layout, accepted client or console fallback.
+
+## Finding: S48 — The checked public session and capture APIs do not supply the missing stream/input witness
+
+- **Claim**: The checked Core Graphics API exposes a Quartz GUI session dictionary; Security's `SessionGetInfo` returns session identity/attributes given a known ID; ScreenCaptureKit documents a separate filtered capture stream. None of those contracts attaches the selected account and GUI/display identity to Padded's existing Apple RFB frame stream and its input destination.
+- **Source**: macOS 27.2 SDK `CoreGraphics.framework/Headers/CGSession.h:19–63`, `Security.framework/Headers/AuthSession.h:127–148`; [Apple Supporting Fast User Switching](https://developer.apple.com/library/archive/documentation/MacOSX/Conceptual/BPMultipleUsers/Concepts/FastUserSwitching.html) (archived); Apple [SCShareableContent](https://developer.apple.com/tutorials/data/documentation/screencapturekit/scshareablecontent.json) and [SCStream](https://developer.apple.com/tutorials/data/documentation/screencapturekit/scstream.json); [RFC 6143](https://www.rfc-editor.org/rfc/rfc6143.txt) §§7.3–7.7 (base RFB, not Apple extensions).
+- **Confidence**: high
+- **Why it matters here**: Local session metadata, even when correct, does not attribute remote pixels or input. No reliable source was found for the required standard-user 26B131 witness, or for invalidation when account, GUI session, display, stream or generation changes. This is a bounded search result, not an impossibility claim or a proposal to start a witness/capture process.
+
+## Finding: S49 — A preflight and Product refusal can be verified independently of the missing Apple interoperability evidence
+
+- **Claim**: Current Product sources already separate a demo transport with its own verifier from a refusing existing-server transport and real-surface verifier. The controller checks separate peer/connection/surface evidence before frames and rejects credential requests at this boundary.
+- **Source**: `Product/App/SharedViews.swift:7–20`, `Product/Sources/ProductCore/Controller.swift:70–115`, `Product/Sources/ProductCore/Wire.swift:3–19`, `Product/README.md:36–81`; read-only Git inventory of `fecb8429` includes T005 (`cb2d665`) and T006 (`d2e8926`) files. Older `.project/plan/PLAN.md:30–42,57–67` usefully separates proof layers but its dormant-only T005/primary-tree description is historical. [T007 exact-build check](../build/T007-macos-26B131-offline-check.md) and approved INTENT SC5–SC6/E17–E18 still delimit actual interoperability evidence.
+- **Confidence**: high
+- **Why it matters here**: In a lawfully approved replacement plan, separate versioned pure parsing/policy with frozen sanitized diagnostics and a stubbed command/connector from live transport. Model the launchd result as distinct preflight authority, not the existing synthetic `peerVerified` event, a fabricated peer digest or a `surfaceVerified` event. Test refusal/ordering in-process: wrong service, protocol or port; absent/inactive/ambiguous report; build drift, command failure, stale result, first connect vs. reconnect, change before serialization, cancellation and late callbacks. Preflight failure emits no socket-open or credential effect; change detected after open stops credential release and retires that attempt. Keep UI error/blocked state, generation/focus and synthetic frame controls separate from a real adapter. No need to reopen T006, require VM or use the retained T005 draft as an active root. Fixture success proves local gate behavior, not a live listener, Apple interoperability, transport security or SC6 acceptance.
+
+### C10 qualification of the sixth assigned answer
+
+For production SC6, the fresh exact-build launchd preflight is now a
+separable candidate gate; automatic proof of the specific receiving TCP
+process is no longer required there. **The exact permitted Apple profile
+and current display/input witness remain unestablished.** The remaining
+offline evidence inputs, distinct from the preflight and from later U5
+approval, are:
+
+1. **Safe account login:** an independently grounded, non-account-secret
+   reference for one exact supported 26B131 profile. Show bounded negotiation,
+   proof validation and transcript ordering for that profile, including when
+   any sensitive/password-derived response can be exposed, with rejection
+   of failed/missing proof, downgrade, fallback and stale attempt. Retain
+   the exact reviewed source/backend/bridge/codec/artifact/link/transitive
+   and license closure, and sentinel evidence of no credentials in argv,
+   environment, clipboard, logs, diagnostics or artifacts; no personal
+   Keychain/agent or saved password. C10 does not waive any of these checks.
+2. **Authenticated records and bounded receiver:** independently grounded
+   actual-code positive controls and negatives showing integrity, not just
+   encryption or one proof branch. Cover consumed control/selection and
+   framebuffer records and sent input, with failure before dispatch for
+   invalid, replayed, truncated or unauthenticated data as applicable.
+   Bound accumulation, allocation, dimensions, rectangle count, codec/work
+   and queues before decode; reject unsupported paths and ancillary
+   channels. Standard RFB framing or callback byte caps alone cannot prove
+   this for Apple's profile.
+3. **Explicit alternate-session grant:** don't conflate local user intent,
+   wire acceptance and display identity. Require an unambiguous grant for
+   the requested separate session on the same verified record path and
+   generation; denial, pending without grant, ambiguity or loss fails
+   closed. No automatic console, other account or other server.
+4. **Current display and input:** before first presentation or ordinary
+   focused-window input, independently establish the approved account,
+   GUI session and display as the actual frame source and input
+   destination for this connection. Hide/discard and disarm on ambiguity,
+   switch, loss or generation change; never carry old authority to a
+   reconnect. No reliable exact-build mechanism/reference found. Injected
+   witnesses can test only refusal plumbing, not this missing relation.
+
+Profile/record/selection/receiver fixtures need independent attribution to
+the exact profile; invented passing transcripts or a refusal-only audit
+cannot qualify it. Separately scoped actual-code, non-secret checks can be
+planned without a socket, live effects, installation or VM, but no existing
+source here supplies all reference inputs. No credential-bearing adapter
+graduation or live contact follows. C9 still requires independent peer
+authentication, protected login/records, explicit alternate-session grant
+and its separate, time-bounded approval and all-potential-surfaces privacy
+conditions; C10's production preflight does not unblock or change it.
+
+### Dead ends (C10 supplement)
+
+- Apple port docs, the installed plist, alias lookup and running PID describe different aspects of the service; none substitutes for a fresh active-listener report or proves the TCP acceptor. `launch_activate_socket` is caller-owned socket check-in, not the needed observer API.
+- Cache imports, named verification branches and selection status narrow what exists in the binaries but do not prove a safe configured profile, record coverage or actual routing. Public RFB and Apple first-party UI behavior cannot fill those exact-build gaps.
+- Session dictionaries, ScreenCaptureKit and the historical selection comparisons do not join frames and input to the approved current surface on the existing Apple connection. No external witness, capture or new topology was investigated by execution.

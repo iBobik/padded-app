@@ -139,3 +139,24 @@ Plán, přesný časově omezený pokus a jeho účinky se schvalují samostatn�
 C9 nemění požadavky na produkční SC6, ověření protistrany, ochranu hesla,
 integritu záznamů přenosu ani pozdější akceptace. Ruční pozorování je
 důkaz jediného experimentu, ne průkaz totožnosti plochy pro produkci.
+
+### Korekce C10 — kontrola místního VNC listeneru pro SC6
+
+Rozhodnutí vlastníka: „Myslím že tato ochrana stačí i pro produkci. Sniž
+tu pojistku a implementuj to takto.“ Potvrzeno: „Schvaluji změnu“.
+Přesné znění korekce schváleno v Define 2026-11-23 volbou
+„Potvrdit znění (recommended)“.
+
+Pouze pro klientský průchod M002/SC6 k existujícímu vestavěnému Sdílení
+obrazovky na stejném Macu nahrazuje předchozí požadavek na ověření
+protistrany konkrétního TCP spojení kladná kontrola, že `launchd`
+bezprostředně před každým připojením eviduje aktivní listener TCP 5900
+pro systémovou službu `com.apple.screensharing`. Je to přijetí zbytkového
+rizika změny mezi kontrolou a připojením, nikoli důkaz identity protistrany.
+Při chybě nebo nejednoznačném výsledku klient nepokračuje.
+
+Ostatní požadavky na prověřený profil, bezpečné přihlášení, integritu
+přenosu, výslovný výběr oddělené relace a ověření správné plochy před
+zobrazením či vstupem zůstávají. C10 nepovoluje živý pokus, nemění C9,
+vzdálené cíle, SC1–SC5 ani pozdější akceptaci. Starší rozhodnutí a roadmapu
+musí před náhradním plánem sladit jejich vlastníci.

@@ -22,6 +22,27 @@ Intent: `.project/intent/INTENT.md`
 
 ## Execution boundary
 
+C10 supplement — 2026-11-23, recovery base `fecb8429e2b343363c0ebee5eb8399b4eb5d3f2d`.
+Only `research_stack` reopens the sixth assigned Apple account-auth
+question, for the production SC6 delta in approved INTENT C10. Carry the
+six exact existing question assignments and all prior answers; no new
+domain/pitfalls/similar dispatch. Distinguish the observed `launchd`
+listener from proof of a specific TCP peer. Assess use as the newly
+accepted per-attempt preflight, and identify separately the remaining
+account login, authenticated records, explicit alternate-session grant,
+bounded decoding and account/display/stream proof obligations. Public
+documentation reading was reconfirmed with RFC 6143. Read-only public
+sources and offline static inspection only; no VNC contact, Apple
+outreach, credentials, accounts, permissions, capture, config changes,
+builds, listeners, tunnels or VM effects. C9's distinct gates stand.
+
+C10 collection: `research_stack` — `ses_df7de293affevzLyFjA4xBfWIK`,
+model-policy scope `M002/active/recovery-fecb8429/research-c10`, returned
+terminal completion with S44–S49 (49 stack findings total). Prior evidence
+and the six assigned answers carry forward. C10's build-specific preflight
+can be assessed offline; the exact supported Apple live profile and the
+required current-surface witness are unestablished. No target contact.
+
 C9 supplement — 2026-11-21: preserve prior assignments and findings; only
 the `stack` dimension's existing exact Apple account-auth question reopens
 for the 26B131 **view-only demo** delta. The approved demo exception removes

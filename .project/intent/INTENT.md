@@ -1,6 +1,6 @@
 # Intent — Padded M002: odložená bezpečná laboratoř
 
-Status: approved correction C7 — 2026-11-16; SC1–SC5 and prior safety gates retained; C7 scope/order, SC6 clarification and E17–E18/N7 approved
+Status: approved correction C10 — 2026-11-23; C7–C9 retained except as explicitly qualified for SC6
 Lane: milestone
 Review panel: off
 Finding skeptics: off
@@ -38,6 +38,26 @@ Pro SC5–SC6 také běžný neadministrátorský uživatel, který posoudí pro
 
 Upřesnění navržené C5: věta SC4 o všech nativních výsledcích čekajících na VM se vztahuje na laboratorní SC1–SC4, nikoli na nově přidaný neprivilegovaný klientský průchod SC5–SC6. Jejich zdrojové/transportní a konkrétní cílové brány jsou samostatné. Žádné splnění SC5–SC6 nenahradí laboratorní kritéria a samo neumožní odeslat M002 jako hotový.
 
+**Schválené upřesnění C10 k SC6:** Pro již schválený typ
+cíle (vestavěné macOS Sdílení obrazovky na stejném Macu) Padded jako
+standardní uživatel bezprostředně před každým prvním připojením i
+reconnectem vyžaduje kladný údaj od systémového `launchd` o aktivním
+listeneru služby `system/com.apple.screensharing` na TCP 5900. Následný
+cíl je omezen na číselnou adresu loopbacku a port 5900, bez DNS,
+přesměrování nebo volby jiného cíle. Chybějící, nejednoznačný,
+nepodporovaný nebo chybný výsledek kontroly zobrazí konkrétní důvod a
+neotevře spojení ani neuvolní credentials; zjištěná změna před
+přihlášením pokus zastaví. Kladný výsledek se nepřenáší na další pokus.
+Kontrola nahrazuje pouze důkaz identity přijímajícího procesu na daném
+TCP spojení pro tento rozsah. Nelze ji vydávat za takový důkaz: mezi
+kontrolou a připojením může nastat nezjištěná změna. `launchctl print`
+není stabilní API; případný parser je ověřen pro deklarovaný OS/build a
+neznámý formát odmítne. Neznamená to přijetí libovolného
+autentizačního profilu nebo povolení změny serveru. SC6 nadále vyžaduje
+samostatně schválený přesný cíl a účinky, prověřenou cestu pro credentials
+a integritu záznamů, výslovné přijetí oddělené relace a důkaz vazby
+schválené plochy na aktuální spojení před zobrazením a vstupem.
+
 **Navržené upřesnění C7 k SC6 — předmětem nového schválení:** Konkrétní klientský cíl je již existující vestavěné macOS Sdílení obrazovky na témže Macu s přihlášením k výslovně schválenému již existujícímu standardnímu účtu, zatímco řídicí účet zůstává přihlášený. Uživatel vybere explicitní neosobní testovací cíl v přehledu a po schválené autentizaci uvidí jeho skutečný necitlivý obraz ve stejném okně Padded; povolený běžný vstup, fullscreen, odpojení a nové připojení zachovají práci bez automatického odhlášení/restartu. Nejde o spuštění `padded.sh` ani Apple Screen Sharing. Před jakýmkoli zobrazením či vstupem musí skutečná ověřená cesta pro tento konkrétní experiment prokazatelně svázat schválenou plochu s aktuálním spojením; uživatelské jméno, název plochy, localhost, UID vlastníka listeneru ani úspěšný SSH tunel samy nestačí. Neznámá nebo nesprávná zvolená relace zůstává blocked bez cizího obrazu/vstupu, nikoli „doověří se v M003“. Tento omezený důkaz nepředstírá úplnou M003 GUID/GUI/display/stream akceptaci v laboratoři s její širší adversariální maticí a neumožní přeskočit M004. V deklarovaném klientském zdrojovém/build/link grafu, přesné transportní konfiguraci a kontrolovaných negativních průchodech musí kontrola vykázat nula neautorizovaných změn účtů/služeb/ACL, osobních Keychain/agent vstupů, clipboard hesel, TOFU/console fallback cest a citlivých automatických záznamů. Chybějící bezpečná Apple kompatibilita, důkaz relace, konkrétní effect approval nebo instalované již povolené služby znamenají viditelnou blokaci, nikoli změnu serveru či degradaci zabezpečení.
 
 ## Edge coverage
@@ -64,8 +84,8 @@ E11–E16 schválené spolu s korekcí C5/C6 dne 2026-11-12; E1–E10 zůstávaj
 | E14 | SC6 | ordering | criterion SC6 | Kontrola přesné transportní closure a schválení/ověření cíle před credentials a živými účinky. |
 | E15 | SC6 | concurrency | criterion SC6 | Zrušení, výpadek a reconnect nepředají starý vstup jiné generaci a neodhlásí cíl. |
 | E16 | SC6 | boundary | criterion SC6 | Nepodporované či neplatné zprávy/profily mají konkrétní odmítnutí nebo viditelné omezení, ne falešný úspěch. |
-| E17 | SC6 | ordering | criterion SC6 | Návrh C7: chybějící Apple profil, ověření endpointu/plochy nebo konkrétní souhlas odmítne před kontaktem/credentials/zobrazením/vstupem podle příslušné brány; SSH a jméno účtu nejsou důkaz relace. |
-| E18 | SC6 | concurrency | criterion SC6 | Návrh C7: záměna místní konzole/účtu, obsazení lokálního portu a reconnect nesmějí přesměrovat obraz, credentials nebo starý vstup; nejistota viditelně blokuje, nevolí jinou relaci. |
+| E17 | SC6 | ordering | criterion SC6 | Chybějící profil, kontrola cíle podle C10, ověření plochy nebo konkrétní souhlas odmítne před kontaktem/credentials/zobrazením/vstupem podle příslušné brány. Kladná kontrola listeneru není důkaz správné relace. |
+| E18 | SC6 | concurrency | criterion SC6 | Reconnect opakuje kontrolu listeneru. Zjištěná záměna portu blokuje přihlášení; C10 připouští pouze zbytkové riziko nezjištěné změny mezi kontrolou a připojením. Záměna plochy/účtu a starý vstup zůstávají zakázané. |
 
 ## Prohibitions
 
@@ -80,7 +100,7 @@ N5–N6 schválené spolu s korekcí C5/C6 dne 2026-11-12; N1–N4 zůstávají 
 | N3 | SC3 | Potichu zničit výsledky při obnově či zaměnit klony | criterion SC3 | Úplný základ, nezávislé identity, zachované důkazy a viditelné chyby. |
 | N4 | SC4 | Obejít souhlasy nebo vydávat podpis/registraci za blanket oprávnění | criterion SC4 | Podmínky a konkrétní kontinuita před nativními kroky; VM příprava zůstává odložená. |
 | N5 | SC5 | Nahradit produktové UI laboratorní konzolí či externím launcherem nebo předstírat funkční systémový backend | criterion SC5 | Stejné produktové obrazovky mají pravdivě oddělené demo/reálný adaptér a nedostupné systémové funkce. |
-| N6 | SC6 | Uvolnit credentials neověřenému cíli, oslabit transport, potichu změnit relaci nebo vydávat VNC za důkaz správné domény | criterion SC6 | Zachovat credential zákazy a nezávislost M003/M004; automatické důkazy bez osobního obsahu. |
+| N6 | SC6 | Uvolnit credentials po neúspěšné kontrole cíle, jinak oslabit transport nad rámec C10, potichu změnit relaci nebo vydávat VNC za důkaz správné domény | criterion SC6 | Zachovat ostatní credential zákazy a nezávislost M003/M004; automatické důkazy bez osobního obsahu. |
 | N7 | SC6 | Nahradit vlastní same-host klient externím launcherem nebo shellovým Keychain/clipboard/accept-new postupem, či odložit bezpečné svázání aktuální plochy až do M003 | criterion SC6 | Návrh C7: kontrolovat deklarovaný klientský source/build/link/config graf a negativní UI/transport průchody; nulové zakázané cesty, chybějící důkaz znamená blocked. |
 
 ## Scope: in
@@ -146,3 +166,4 @@ N5–N6 schválené spolu s korekcí C5/C6 dne 2026-11-12; N1–N4 zůstávají 
 - C7 2026-11-16: NÁVRH, zatím neschválený: uživatel odkazuje „Viz @padded.sh a jeho volba connect“, předtím zvolil „macOS Sdílení obrazovky“, „Verzi zatím nevím“ a „Uživatelský účet macOS“. Po porovnání s plánem zvolil „Připravit změnu (recommended)“; po review podmínek uchování rozpracované práce „Uchovat a pokračovat (recommended)“. Tyto dvě volby schválily přípravu korekce a úzkou výjimku pro zachování dormantního T005 při recovery, nikoli nové SC6/E17–E18/N7, programové změny, implementaci, účtové credentials, živé/system/VM účinky nebo akceptaci T005. Návrh je výslovná změna pořadí Apple klientského experimentu před VM za zachování bezpečnostních bran a úplných laboratorních/pozdějších akceptací. Skutečné schválení této korekce se zaznamená samostatně po review.
 - C8 2026-11-16: „Schválit korekci (recommended)“ — uživatel po review schválil výše navrženou C7 v INTENT i CHARTER, upřesněné SC6, E17–E18/N7 a programové pořadí pro ohraničený Apple same-host klientský experiment před VM. Historická označení „návrh C7“, „navržené“ a předchozí status neschválení v textu nyní odkazují na schválené znění, nikoli další otevřenou volbu. SC1–SC5, plná laboratorní/M003/M004 akceptace a přesné credential/identity/effect gates zůstávají povinné. Schválení není live/server/account/Keychain/tunnel/VM povolení, přijetí engine či T005 ani souhlas s nezměněným starým plánem; navazující legální sladění programu a samostatné schválení náhradního plánu jsou stále nutné.
 - C9 2026-11-21: „Chci demo bez tohoto ověření že jde o správný desktop. Pak to uvidím experimentálně. Apple nám neodpoví. Neboj se experimentovat.“ Po review uživatel zvolil „Schválit výjimku (Recommended)“. Jediná odchylka od C7/C8 a E17/N7 pro demo je možnost zobrazit obraz bez automatického důkazu identity plochy, pouze v odděleném experimentálním sestavení podle `.project/build/T007-vnc-demo-scope.md`. Produkční SC6 i dřívější akceptační a zákazové podmínky zůstávají beze změny. Demo zobrazí označení „Experiment — plocha neověřena“ a pouze v paměti ukáže obraz k ručnímu porovnání s necitlivým vzorem; předchozí ověření serveru, bezpečné přihlášení, integrita přenosu a výslovné přijetí oddělené relace jsou povinné. Při nesouladu, změně/ztrátě spojení nebo uplynutí limitu obraz skryje. Vstup, záznam, vedlejší datové kanály a automatický reconnect zůstávají vypnuté. Nepovolit pokus, pokud by mohl zobrazit citlivý obsah z jiné plochy. Nepočítá se jako splnění SC6 a nepovoluje živé účinky. RESEARCH: není doložen bezpečný klientský profil pro 26B131, ani po této omezené výjimce.
+- C10 2026-11-23: „Myslím že tato ochrana stačí i pro produkci. Sniž tu pojistku a implementuj to takto.“ Potvrzeno: „Schvaluji změnu“. Přesné znění změny SC6/E17–E18/N6 schváleno v Define volbou „Potvrdit znění (recommended)“. `RESEARCH`: jak spolehlivě vyhodnotit aktivní listener jako běžný uživatel pro deklarovaný build a jak doložit bezpečné přihlášení, integritu, výslovný výběr a vazbu skutečné plochy bez rizikového živého pokusu. Samotná diagnostika `launchctl` tyto zbývající vlastnosti neprokazuje. C9 a pozdější milníky se nemění.

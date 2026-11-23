@@ -192,3 +192,20 @@ input, ancillary channels, console fallback or control request, capture,
 retention, or automatic reconnect. Hide/discard on mismatch, loss/change,
 or expiry. No SC6 credit or change to later acceptance or VM deferral.
 Separate plan approval and exact U5 effect approval remain mandatory.
+
+### C10 clarification of D02 — production same-host listener preflight
+
+For the M002/SC6 built-in same-Mac Apple route only, approved C10
+replaces independent identity verification of the receiving process
+on each TCP connection with an unambiguous, fresh system `launchd`
+report of an active `system/com.apple.screensharing` TCP 5900 listener.
+Restrict the destination to numeric loopback TCP 5900; repeat on
+reconnect and stop on absent, ambiguous or changed evidence as
+specified in INTENT. This is a listener snapshot with accepted
+residual timing risk, not proof of who accepted a TCP stream.
+D02 and its C7 exception, walking skeleton, and U5 criteria are read
+with this qualification for that route only. Exact reviewed closure,
+safe account login, authenticated records, explicit alternate-session
+grant, bounded decoding, pre-display/input current-surface proof,
+and separate concrete effect approval remain. C9, other targets,
+native lab and later milestone acceptance are unchanged.

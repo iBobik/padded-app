@@ -1,7 +1,7 @@
 ---
 id: T010
 title: Prove complete per-clone native restoration and persistent evidence recovery
-wave: 7
+wave: 8
 deps: [T001, T002, T009]
 status: pending
 agent: null

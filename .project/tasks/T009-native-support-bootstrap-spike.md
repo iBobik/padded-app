@@ -1,7 +1,7 @@
 ---
 id: T009
 title: Prove approved signed boot and independent non-IP enrollment feasibility
-wave: 6
+wave: 7
 deps: [T001, T002]
 status: pending
 agent: null
