@@ -5,7 +5,7 @@ milestone: deferred-safe-laboratory
 phase: build
                     # inspect only for brownfield; greenfield starts at define
                     # roadmap only in program flow (CHARTER.md exists)
-status: active
+status: blocked
 branch: gsd-path/M002
                     # the router rebinds before any next-milestone file change
                     # the bound branch is never main; ship integrates it there
@@ -215,3 +215,4 @@ it on completion. If this file and the artifacts disagree, the artifacts win
 - 2026-11-23 — plan — plan approved
 - 2026-11-23 — build — build started
 - 2026-11-23 — build — Recovery re-review: waves 1 and 2 passed cycle 1 using recorded isolated Verify evidence; no replay. T013 proceeds offline only.
+- 2026-11-23 — build — Wave 3 cycle 1 passed with isolated offline T013 evidence. Stop before wave 4 per approved PLAN manual hold: T007 lacks independent exact-build safe Apple login and authenticated records, explicit protected alternate-session grant, bounded compatible receiver and current-surface/input evidence. No T007 preparation, dispatch, Verify or live contact.
