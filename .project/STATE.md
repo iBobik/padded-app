@@ -2,7 +2,7 @@
 pipeline: gsd-path/v2
 project: padded-app
 milestone: deferred-safe-laboratory
-phase: build
+phase: plan
                     # inspect only for brownfield; greenfield starts at define
                     # roadmap only in program flow (CHARTER.md exists)
 status: blocked
@@ -227,3 +227,12 @@ it on completion. If this file and the artifacts disagree, the artifacts win
 - 2026-11-24 — build — build started
 - 2026-11-24 — build — Wave 4 STOP: approved finite 26B131 intake exhausted; reviews 1–3 restored. New qualifying local nonsecret evidence required before T007; no dispatch, Verify or live contact.
 - 2026-11-24 — build — Owner ruling verbatim: @gsd-path Vrať T007 do Define/Plan a připrav omezený živý experiment s vestavěným VNC serverem a testovacím účtem na stejném Macu. Zachovej produkční SC6. Před prvním připojením mi předlož přesný rozsah a bod zastavení.
+- 2026-11-24 — define — build intent corrections requested
+- 2026-11-24 — define — build recovery: {"base": "d325ae55791ba3d4b9c567f49428ee8dbf272c5b", "branch": "gsd-path/M002", "kind": "define", "source": "build"}
+- 2026-11-24 — define — milestone intent approved
+- 2026-11-24 — research — research started
+- 2026-11-24 — research — Validated research/RESEARCH.md; six questions, C11 stack supplement S50–S52 collected, domain and pitfalls carried, similar skipped. No reviewed metadata-only adapter; no contact.
+- 2026-11-24 — decide — decision synthesis started
+- 2026-11-24 — decide — Validated research/SYNTHESIS.md M2-D15 after confidence format correction; C11 stops before first contact and U5 is deferred.
+- 2026-11-24 — plan — planning started
+- 2026-11-24 — plan — C11 planning preflight stopped per M2-D15: no reviewed 26B131 metadata-only client or independent recipient verification. Exact attempt bounds and reopening conditions in research/SYNTHESIS.md. No executable task, U5 or live contact.

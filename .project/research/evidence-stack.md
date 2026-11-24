@@ -646,3 +646,30 @@ conditions; C10's production preflight does not unblock or change it.
 - Apple port docs, the installed plist, alias lookup and running PID describe different aspects of the service; none substitutes for a fresh active-listener report or proves the TCP acceptor. `launch_activate_socket` is caller-owned socket check-in, not the needed observer API.
 - Cache imports, named verification branches and selection status narrow what exists in the binaries but do not prove a safe configured profile, record coverage or actual routing. Public RFB and Apple first-party UI behavior cannot fill those exact-build gaps.
 - Session dictionaries, ScreenCaptureKit and the historical selection comparisons do not join frames and input to the approved current surface on the existing Apple connection. No external witness, capture or new topology was investigated by execution.
+
+## C11 planning supplement — 2026-11-24
+
+**Answer to the sixth assigned question (Apple transport): STOP before contact.** No reviewed client meeting C11 is evidenced in the recorded sources or current Product composition. This is a finding about the available evidence, not a claim that the service cannot return a distinguishable result. The service’s answer remains unknown.
+
+## Finding: S50 — The composed Product transport stops before login
+
+- **Claim**: `standardProductController()` selects a demo transport for demo mode and `AppleListenerAttemptTransport` with a refusing surface verifier for existing-server mode. The default attempt transport has no usable opener; its start path ends in refusal. A borrowed-credential interface exists, but the controller rejects a credential request. None is a client that can report an authenticated separate-session selection result.
+- **Source**: `Product/App/SharedViews.swift:7–16`; `Product/Sources/ProductCore/AppleListenerPreflight.swift:290–336,349`; `Product/Sources/ProductCore/Wire.swift:3–23`; `Product/Sources/ProductCore/Controller.swift:98–114`. Compare the earlier synthetic baseline in `evidence-codebase.md`, “Session authority and effects are intentionally synthetic and in memory.”
+- **Confidence**: high
+- **Why it matters here**: Disabling presentation in the UI would neither authenticate the recipient before a sensitive response nor ensure unsolicited image data stops the transport before decoding. C10’s listener check cannot substitute for either property.
+
+## Finding: S51 — Omitting the viewport reduces scope, not the authentication work
+
+- **Claim**: None of the alternatives compared in S30–S35 has a recorded review covering independent peer verification, protected login and message integrity, and a terminal, unambiguous selection result on the sole connection for build 26B131. RoyalVNCKit avoids a C bridge but lacks the required trust and selection path; LibVNCClient adds a C ownership, dependency and license review without closing that gap. The owned native proof direction avoids importing a full viewer, but still needs exact-profile evidence and independent review; its recorded selection reference permits fallback or another connection. An external viewer supplies no reviewed Padded-only credential or pre-display stop boundary.
+- **Source**: This report, S29–S35, S42 and “C10 qualification of the sixth assigned answer”; `.project/research/SYNTHESIS.md`, M2-D07, M2-D08 and M2-D14; `.project/intent/INTENT.md`, Corrections → C11.
+- **Confidence**: high
+- **Why it matters here**: The lower-cost planning outcome is a documented pre-contact stop. A future metadata-only client could reuse Product’s attempt lifetime and cancellation concepts, but would need evidence of a transport-level stop before image processing, with no image request, input, clipboard, retry or second connection. A decoder, renderer or production surface witness is not needed to record the selection category and cannot establish its authenticity.
+
+## Finding: S52 — The existing program exceptions do not cover the C11 experiment
+
+- **Claim**: D02 and ROADMAP distinguish production SC6 (C10 listener preflight) from the C9 view-only preview; neither records a C11 metadata-only lane. INTENT C11 approves preparation only. The program owner must reconcile any proposed change of program scope or order at the charter, D02 and M002/M003 roadmap gates before an executable plan; the milestone owner must align the transport decision and task dependencies. Research cannot change those gates.
+- **Source**: `.project/CHARTER.md`, Corrections → C7, C9 and C10; `.project/SYNTHESIS.md`, “C9 clarification of D02” and “C10 clarification of D02”; `.project/ROADMAP.md`, “Active M002 clarification” (C9 and C10); `.project/research/SYNTHESIS.md`, M2-D13–D14; `.project/intent/INTENT.md`, Corrections → C11.
+- **Confidence**: high
+- **Why it matters here**: Preserve the T007/T012/T008 production blocks, SC6, C9 and later acceptance. A selection result, even “allowed,” proves neither pixel origin nor input destination.
+
+**Decision boundary for the parent.** Missing a named machine/account (no password in planning), owner authority, independent recipient verification, reviewed credential/integrity and media-refusal path, or separate single-use U5 means STOP before contact. C11’s ceiling is one connection and one login. Selection may create or reattach a GUI session that outlives disconnection; logout is not cleanup. Close at the first selection result (including success), error, unsolicited image data, request for console/additional connection/permission, or 30 seconds from opening, whichever comes first. Retain only build, result category and stop reason. No live effect is approved.
