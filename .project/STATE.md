@@ -226,3 +226,4 @@ it on completion. If this file and the artifacts disagree, the artifacts win
 - 2026-11-24 — plan — plan approved
 - 2026-11-24 — build — build started
 - 2026-11-24 — build — Wave 4 STOP: approved finite 26B131 intake exhausted; reviews 1–3 restored. New qualifying local nonsecret evidence required before T007; no dispatch, Verify or live contact.
+- 2026-11-24 — build — Owner ruling verbatim: @gsd-path Vrať T007 do Define/Plan a připrav omezený živý experiment s vestavěným VNC serverem a testovacím účtem na stejném Macu. Zachovej produkční SC6. Před prvním připojením mi předlož přesný rozsah a bod zastavení.
