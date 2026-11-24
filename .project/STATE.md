@@ -2,10 +2,10 @@
 pipeline: gsd-path/v2
 project: padded-app
 milestone: deferred-safe-laboratory
-phase: build
+phase: plan
                     # inspect only for brownfield; greenfield starts at define
                     # roadmap only in program flow (CHARTER.md exists)
-status: blocked
+status: done
 branch: gsd-path/M002
                     # the router rebinds before any next-milestone file change
                     # the bound branch is never main; ship integrates it there
@@ -221,3 +221,6 @@ it on completion. If this file and the artifacts disagree, the artifacts win
 - 2026-11-23 — build — T007 post-selection trace resolves display initialization via a connection-local Mach port and distinguishes the separate audit notification. Standard TCP same-session frame/input and revocation remain unproved; no dispatch, Verify or contact.
 - 2026-11-24 — build — T007 static trace: same UID-derived non-console agent port feeds display init, shared-memory frame reads, key and pointer RPCs; no protected login/record/grant/current-surface/TCP-frame or invalidation proof, hold remains without dispatch, Verify or contact
 - 2026-11-24 — build — Owner ruling verbatim: /gsd-path Vrať T007 do Define/Plan. Připrav návrh offline ověření pro 26B131 s jasným bodem zastavení. Zachovej SC6 a zákaz živého kontaktu. Plan defect: no bounded disposition for the exhausted offline evidence intake before held wave 4.
+- 2026-11-24 — plan — build plan repair requested
+- 2026-11-24 — plan — build recovery: {"base": "84b1bf033c98ec887f6c823e83aea6ecbbc70434", "branch": "gsd-path/M002", "kind": "plan", "source": "build"}
+- 2026-11-24 — plan — plan approved
