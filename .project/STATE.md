@@ -2,10 +2,10 @@
 pipeline: gsd-path/v2
 project: padded-app
 milestone: deferred-safe-laboratory
-phase: plan
+phase: build
                     # inspect only for brownfield; greenfield starts at define
                     # roadmap only in program flow (CHARTER.md exists)
-status: done
+status: blocked
 branch: gsd-path/M002
                     # the router rebinds before any next-milestone file change
                     # the bound branch is never main; ship integrates it there
@@ -224,3 +224,5 @@ it on completion. If this file and the artifacts disagree, the artifacts win
 - 2026-11-24 — plan — build plan repair requested
 - 2026-11-24 — plan — build recovery: {"base": "84b1bf033c98ec887f6c823e83aea6ecbbc70434", "branch": "gsd-path/M002", "kind": "plan", "source": "build"}
 - 2026-11-24 — plan — plan approved
+- 2026-11-24 — build — build started
+- 2026-11-24 — build — Wave 4 STOP: approved finite 26B131 intake exhausted; reviews 1–3 restored. New qualifying local nonsecret evidence required before T007; no dispatch, Verify or live contact.
