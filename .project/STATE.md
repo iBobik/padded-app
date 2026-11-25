@@ -2,10 +2,10 @@
 pipeline: gsd-path/v2
 project: padded-app
 milestone: deferred-safe-laboratory
-phase: plan
+phase: build
                     # inspect only for brownfield; greenfield starts at define
                     # roadmap only in program flow (CHARTER.md exists)
-status: done
+status: active
 branch: gsd-path/M002
                     # the router rebinds before any next-milestone file change
                     # the bound branch is never main; ship integrates it there
@@ -245,3 +245,5 @@ it on completion. If this file and the artifacts disagree, the artifacts win
 - 2026-11-25 — decide — Validated research/SYNTHESIS.md M2-D16. Owner ruling: Schválit dodatky (Recommended). Applied C12 charter, D02 and M002 wording; no contact.
 - 2026-11-25 — plan — planning started
 - 2026-11-25 — plan — plan approved
+- 2026-11-25 — build — build started
+- 2026-11-25 — build — Owner ruling verbatim: Schvaluji, ale neptej se mě pak na souhlas pro druhý krok. Souhlasím už teď. Distinct prospective consent for exactly one unchanged C12 attempt conditional on successful offline verification and full parent review; never for task Verify, retry or broader effects.
