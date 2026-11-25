@@ -160,3 +160,7 @@ přenosu, výslovný výběr oddělené relace a ověření správné plochy př
 zobrazením či vstupem zůstávají. C10 nepovoluje živý pokus, nemění C9,
 vzdálené cíle, SC1–SC5 ani pozdější akceptaci. Starší rozhodnutí a roadmapu
 musí před náhradním plánem sladit jejich vlastníci.
+
+### C12 — CHARTER correction (2026-11-25)
+
+M002 may prepare a separate, one-attempt, pre-authentication observation of the server-declared RFB version on this Mac, solely within INTENT C12. Contact requires prior scope review and separate single-use consent.

@@ -673,3 +673,24 @@ conditions; C10's production preflight does not unblock or change it.
 - **Why it matters here**: Preserve the T007/T012/T008 production blocks, SC6, C9 and later acceptance. A selection result, even “allowed,” proves neither pixel origin nor input destination.
 
 **Decision boundary for the parent.** Missing a named machine/account (no password in planning), owner authority, independent recipient verification, reviewed credential/integrity and media-refusal path, or separate single-use U5 means STOP before contact. C11’s ceiling is one connection and one login. Selection may create or reattach a GUI session that outlives disconnection; logout is not cleanup. Close at the first selection result (including success), error, unsolicited image data, request for console/additional connection/permission, or 30 seconds from opening, whichever comes first. Retain only build, result category and stop reason. No live effect is approved.
+
+## Finding: S53 — The server declares its RFB version before any client reply
+
+- **Claim**: The server's first `ProtocolVersion` message is exactly 12 ASCII bytes: `RFB xxx.yyy\n`, with three decimal digits per field and one terminal LF. A complete syntactic match permits reporting the declared major and minor version without sending application data. It does not establish a negotiated version, implementation identity or protocol compatibility.
+- **Source**: [RFC 6143 §7.1.1, ProtocolVersion Handshake](https://www.rfc-editor.org/rfc/rfc6143#section-7.1.1).
+- **Confidence**: high
+- **Why it matters here**: C12 can stop before the client version reply. An unfamiliar but syntactically valid version is still just a declaration; a partial greeting yields no version and does not prove RFB is absent.
+
+## Finding: S54 — C12 defines one bounded observation with two kinds of retained result
+
+- **Claim**: C12 specifies one IPv4 TCP connection attempt to numeric `127.0.0.1:5900` on this Mac. A single monotonic five-second deadline starts before connect and includes every partial read; the cumulative application read limit is 12 bytes. Close immediately on a complete greeting, first detectable mismatch, EOF, error or deadline. Retain only the declared version on a match, otherwise only the stop category.
+- **Source**: `.project/intent/INTENT.md`, Corrections → C12; [RFC 6143 §7.1.1](https://www.rfc-editor.org/rfc/rfc6143#section-7.1.1).
+- **Confidence**: high
+- **Why it matters here**: These are actionable plan limits, not evidence of a responding listener. They require no application writes, raw logs, DNS, redirect, fallback, retry, account or credential access, desktop access, input or service changes.
+
+## Finding: S55 — C12 planning approval does not authorize the connection
+
+- **Claim**: INTENT C12 approves preparation and requires scope review and separate single-use consent before contact. The charter, D02 and roadmap C10 clarifications address production SC6 listener preflight; they do not grant C12 execution approval.
+- **Source**: `.project/intent/INTENT.md`, Corrections → C12; `.project/CHARTER.md`, correction C10; `.project/SYNTHESIS.md`, “C10 clarification of D02”; `.project/ROADMAP.md`, “Active M002 clarification — C10 loopback listener preflight.”
+- **Confidence**: high
+- **Why it matters here**: The parent gate can review program alignment independently of RFC feasibility. A greeting cannot identify the peer, establish login or prove a separate session or desktop. No result earns SC6 credit or authorizes continuation into C11.

@@ -209,3 +209,7 @@ safe account login, authenticated records, explicit alternate-session
 grant, bounded decoding, pre-display/input current-surface proof,
 and separate concrete effect approval remain. C9, other targets,
 native lab and later milestone acceptance are unchanged.
+
+### C12 — Program D02 clarification (2026-11-25)
+
+C12 ends before the client version reply. Its result identifies neither peer nor session, satisfies no production gate, and authorizes no continuation into C9, C11 or SC6.

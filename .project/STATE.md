@@ -5,7 +5,7 @@ milestone: deferred-safe-laboratory
 phase: plan
                     # inspect only for brownfield; greenfield starts at define
                     # roadmap only in program flow (CHARTER.md exists)
-status: blocked
+status: done
 branch: gsd-path/M002
                     # the router rebinds before any next-milestone file change
                     # the bound branch is never main; ship integrates it there
@@ -236,3 +236,12 @@ it on completion. If this file and the artifacts disagree, the artifacts win
 - 2026-11-24 — decide — Validated research/SYNTHESIS.md M2-D15 after confidence format correction; C11 stops before first contact and U5 is deferred.
 - 2026-11-24 — plan — planning started
 - 2026-11-24 — plan — C11 planning preflight stopped per M2-D15: no reviewed 26B131 metadata-only client or independent recipient verification. Exact attempt bounds and reopening conditions in research/SYNTHESIS.md. No executable task, U5 or live contact.
+- 2026-11-24 — define — plan intent corrections requested
+- 2026-11-24 — define — build recovery: {"base": "34ed86c1748f56319200abc1b03bbf7b15c9fab9", "branch": "gsd-path/M002", "kind": "define", "source": "plan"}
+- 2026-11-24 — define — milestone intent approved
+- 2026-11-24 — research — research started
+- 2026-11-24 — research — Validated research/RESEARCH.md; six questions, C12 stack S53–S55, domain and pitfalls carried, similar skipped; no contact.
+- 2026-11-24 — decide — decision synthesis started
+- 2026-11-25 — decide — Validated research/SYNTHESIS.md M2-D16. Owner ruling: Schválit dodatky (Recommended). Applied C12 charter, D02 and M002 wording; no contact.
+- 2026-11-25 — plan — planning started
+- 2026-11-25 — plan — plan approved

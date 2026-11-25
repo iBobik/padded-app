@@ -1,5 +1,7 @@
 # Synthesis
 
+M002 C12 Decide supplement — 2026-11-24. **Prepare the greeting-only scope; stop before contact.** M2-D16 is independent of the C11 hold below. Program alignment is for owner review; neither alignment nor plan approval spends or grants contact consent.
+
 M002 C11 Decide supplement — 2026-11-24. **STOP before contact.** [Approved INTENT C11](../intent/INTENT.md#corrections) authorizes preparation only (“Potvrdit zadání (Recommended)”). M2-D15 below governs this question; prior decisions retain their scopes.
 
 M002 C10 Decide supplement — 2026-11-23, recovery base `fecb8429e2b343363c0ebee5eb8399b4eb5d3f2d`. [CHARTER C10](../CHARTER.md#korekce-c10--kontrola-místního-vnc-listeneru-pro-sc6) and [approved INTENT SC6/C10](../intent/INTENT.md#success-criteria) change only the production same-Mac listener gate. [RESEARCH § Execution boundary](RESEARCH.md#execution-boundary) supplies stack S44–S49; all six assigned answers, including domain D01–D32, stack S01–S43 and pitfalls P01–P31, carry forward within their historical limits. No new research, product verification or effects. Only this synthesis is updated; the parent owns program alignment, validation and routing.
@@ -13,6 +15,8 @@ M002 — deferred-safe-laboratory, C7 controlled recovery. Updated: 2026-11-16. 
 Historical owner correction — 2026-11-09: remove the overly broad VM-based process halt, not effect/acceptance gates. A complete staged dependency plan does not require finished native proof, and all independent safe work can proceed after the appropriate plan approval. C01 was a separate C5/C6 source-conflict gate and is now closed by the 2026-11-13 amendment approval/application, not by this earlier correction. Earlier statements that charter/intent were unchanged, no product task existed, or there was no current planning blocker describe the pre-C5/C6 recovery only. M2-D01–M2-D05, seven carried unknown entries, legal-source hashes and U1–U4 remain; approved SC5–SC6 add an independent client branch, not a substitute for native SC1–SC4.
 
 ## Settled
+
+- [INTENT C12](../intent/INTENT.md#corrections) limits this observation to one attempt despite the user's offer of more. No login, retry, C11 continuation or SC6 credit. The held C11 decision, production T007/T012/T008 dependencies and later acceptance remain in force.
 
 - C11 asks only whether explicit separate-session selection yields **allowed, denied or indeterminate**. Even “allowed” proves neither pixel origin nor input destination. SC6, C9, production T007/T012/T008 blocks and later acceptance stand. ([INTENT C11](../intent/INTENT.md#corrections); [stack S52](evidence-stack.md#c11-planning-supplement--2026-11-24).)
 
@@ -168,7 +172,23 @@ The original connection-bound endpoint rule below is retained as rationale and f
 
 Confidence applies to the documented readiness gap; no inference is made about service behavior.
 
+### M2-D16 — Plan the server-first declaration independently
+
+- **Decision**: Prepare C12 as a standalone observation. The server speaks first, so the narrow question can be answered without negotiation or authentication. This is feasibility of the observation, not evidence that the endpoint responds.
+- **Runner-up**: Defer even the greeting scope until C11 has a reviewed login and session-selection client. That would address risks of later protocol stages that C12 never enters; those blockers still govern C11.
+- **Evidence**: [Stack S53–S55](evidence-stack.md#finding-s53--the-server-declares-its-rfb-version-before-any-client-reply); [INTENT C11–C12](../intent/INTENT.md#corrections); M2-D15.
+- **Confidence**: high
+
 ## For the planner
+
+### C12 — scope for review before any executable plan
+
+- **Wave-1 blocker:** The charter, program D02 and M002 roadmap describe C9/C10, not this independent pre-authentication lane. Submit the following exact additive wording to their respective owners before an executable task is planned; do not change the C11 hold, M003 entry or production dependencies. [Stack S55](evidence-stack.md#finding-s55--c12-planning-approval-does-not-authorize-the-connection).
+  - **CHARTER correction:** “M002 may prepare a separate, one-attempt, pre-authentication observation of the server-declared RFB version on this Mac, solely within INTENT C12. Contact requires prior scope review and separate single-use consent.”
+  - **Program D02 clarification:** “C12 ends before the client version reply. Its result identifies neither peer nor session, satisfies no production gate, and authorizes no continuation into C9, C11 or SC6.”
+  - **M002 roadmap clarification:** “Schedule C12 independently of the held T007/T012/T008 production chain. Review the exact one-attempt scope and stop conditions before requesting contact consent. Completion or failure changes no dependency, milestone acceptance or M003 entry condition.”
+- **Walking skeleton for the scope review:** On this Mac only, one IPv4 TCP attempt to numeric `127.0.0.1:5900`; no DNS, proxy, redirect, fallback or retry. Start one monotonic five-second deadline before connect; all partial reads share that deadline and a cumulative 12-byte cap. Send zero application bytes, including no version reply. No account, credential, desktop, input or service changes. Close immediately on a complete greeting, first detectable mismatch, EOF, error or deadline, whichever comes first. [INTENT C12](../intent/INTENT.md#corrections); stack S53–S54.
+- **Pitfalls → review tasks:** Check partial reads against the remaining byte *and time* budgets. Accept only the 12 ASCII bytes `RFB ddd.ddd\n` (decimal digits, final LF); retain only the declared version even if unfamiliar. Otherwise retain only the stop category, never a partial version or raw data. An incomplete greeting cannot establish absence. Before contact, present that exact scope and stops and obtain separate single-use consent; absent consent, remain stopped. A spent attempt ends the lane regardless of outcome. Whether a greeting would arrive and what it would declare remain unknown. (Stack S53–S55.)
 
 ### C11 — planning record only; no executable live task
 
@@ -221,6 +241,9 @@ The following retained prior handoff documents the old recovery and native desig
 - **Pitfalls → tasks**: Future planning responsibilities, not task creation or wave assignment: P01 → lab authority/enrollment owner (wrong clone/run/GUID, replay/stale endpoint, independent bootstrap; M2-D03/D05); P02 → clone/baseline owner (independent hardware/account/channel identities and writes, rollback invalidation, collision refusal; M2-D02/D03); P03 → channel owner (no trust overwrite/circular enrollment; conditional strict SSH isolation only if selected; M2-D03); P04 → connectivity-policy/evidence owner (explicit no-NIC default; later approval and six dual-stack denial branches/controls; M2-D05); P05 → transfer/configuration owner (bounded synthetic allowlist/path/redaction, zero personal mounts/secrets/clipboard/folder/USB/unauthorized allowances in declared search space; M2-D03/D05); P06 → baseline restore owner (complete consistent shutdown closure and missing/mismatch refusal; M2-D02); P07 → recovery owner (no memory-save substitute or destructive sample fallback; M2-D02/D04); P08 → evidence/retention owner (exact mandatory cases, preserve red/prior/interrupted results before reset, concurrent namespaces; M2-D04/D05); P09 → lab signing/consent owner (separate identity, denied/revoked/changed/restore branches, no TCC copy or registration-as-authorization; M2-D01/D05); P10 → terms-gate owner (applicable macOS/Xcode/runner/source/artifact terms and acceptance provenance before dependent operations, never auto-accept); P11 → capacity/readiness owner (image-specific support/minimums, measured install/boot/suite/two-clone/staging disk/RAM/reserve with exact units, unknown/shortage blocked). These P IDs refer to current evidence-pitfalls.md headings, not archived program findings. DOCS-AUDIT queue 1 → documentation-alignment owner for docs/candidate-audit.md; queue 2 → same responsibility for docs/foundation-contracts.md; queue 3 → same responsibility for docs/native-proof-gates.md: explicitly absorb the approved fix-doc/planned: no rulings at legal planning, link existing .project/archive/001-synthetic-walkthrough-and-proof-contracts/research evidence, preserve pins and gates, verify only the bounded link claims without full-repo/M001 repeats. Do not mark them planned or assign task IDs here. M005 headless tasks/backend and M006 release regression remain their later owners, not lab implementation. Sources: evidence-pitfalls.md P01–P11; DOCS-AUDIT.md § User rulings/Remediation queue; INTENT.md C3/C4; ROADMAP.md M005/M006; LESSONS.md exact-format precedent.
 
 ## User rulings
+
+- 2026-11-25 — „Schválit dodatky (Recommended)“. Applied the three exact C12 program clarifications below; no contact consent.
+
 
 - C10 scope approval — 2026-11-23: “Myslím že tato ochrana stačí i pro produkci. Sniž tu pojistku a implementuj to takto.” Confirmed “Schvaluji změnu”; exact SC6/E17–E18/N6 wording approved in Define with “Potvrdit znění (recommended)”. This settles the scoped production listener policy, not the exact program-text amendment, replacement plan, a verified build, engine or U5 effects. (INTENT C10; CHARTER C10.)
 - C9 scope approval — 2026-11-21: “Schválit výjimku (Recommended)” approves only the isolated view-only exception and its limits, not a program replacement payload, demo plan, target/contact, credential use or any other effect. (CHARTER C9; INTENT C9; T007-vnc-demo-scope.md § Rozhodnutí uživatele.)

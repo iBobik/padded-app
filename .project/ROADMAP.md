@@ -352,3 +352,7 @@ binding before display/input remain mandatory. C9's independent
 peer gate, all milestone boundaries, VM deferral and later acceptance
 are unchanged. No transport implementation or contact is approved
 by this clarification.
+
+### C12 — M002 roadmap clarification (2026-11-25)
+
+Schedule C12 independently of the held T007/T012/T008 production chain. Review the exact one-attempt scope and stop conditions before requesting contact consent. Completion or failure changes no dependency, milestone acceptance or M003 entry condition.
