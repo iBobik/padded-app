@@ -5,6 +5,7 @@ All current sources, tools, raw output, bitmaps and red/interrupted proof surviv
 """
 import json
 import copy
+from collections import Counter
 from pathlib import Path
 import plistlib
 import re
@@ -17,6 +18,66 @@ from readiness import Blocked, TEMP, check, environment, run, sha
 from safe_scope import APP, PURE, inspect, inspect_linked, insist, inventory
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def verify_coverage(checks, captures):
+    # Independent inventory of the original Safe walkthrough, not the app's menu.
+    scenarios = {
+        'positive', 'configuration', 'signature', 'restored-consent', 'native',
+        'missing-enrollment', 'wrong-clone', 'wrong-run', 'stale-endpoint', 'replay',
+        'rollback', 'empty-guid', 'unknown-guid', 'changed-key', 'unknown-key',
+        'duplicate', 'replacement-denied', 'replacement', 'disk-short', 'ram-short',
+        'unsupported', 'samples', 'threshold', 'overflow', 'missing-component', 'malformed',
+    } | {n + '.' + s for n in ['preparation', 'terms', 'readiness', 'signing', 'consent']
+         for s in ['missing', 'denied', 'revoked', 'unknown']}
+    milestones = Counter('scenario-' + s.replace('.', '-') for s in scenarios)
+    milestones.update([
+        'empty', 'loaded-synthetic', 'captured-full-baseline', 'all-components-diverged',
+        'full-restore', 'repeat-restore', 'two-clone-namespaces', 'real-lock-contention-refused',
+        'omitted-required-evidence-error', 'prior-red-and-interrupted-discovered', 'final-reloaded-console',
+    ])
+    milestones.update('interrupt-' + op + '-' + stage for op in ['retention', 'restore']
+                      for stage in ['incomplete', 'reloaded-discovery', 'recovered'])
+    milestones.update('loading-' + op for op in [
+        'load', 'capture', 'diverge', 'restore', 'repeat', 'clone-b', 'contention',
+        'omitted-evidence', 'interrupt-retention', 'interrupt-restore', 'discover',
+    ])
+    milestones.update({'loading-evaluate': len(scenarios), 'loading-reload': 3, 'loading-recover': 2})
+    observations = {
+        'empty-and-native-controls-disabled-with-no-target-action',
+        'actual-full-copy-capture-all-components-diverge-restore-repeat-preserve',
+        'two-independent-actual-clone-and-result-namespaces-real-lock-contention',
+        'omitted-required-evidence-refused-not-green',
+        'interrupt-retention:reload-discover-preserve-recover',
+        'interrupt-restore:reload-discover-preserve-recover',
+        'new-window-reload-retains-three-prior-red-and-two-interrupted-snapshots',
+    }
+    insist(observations <= set(checks), 'required walkthrough observation missing')
+    for kind, required, observed in [
+        ('scenario check', Counter('scenario:' + s for s in scenarios),
+         Counter(c for c in checks if c.startswith('scenario:'))),
+        ('capture', milestones, Counter(c['name'] for c in captures)),
+    ]:
+        for name, count in required.items():
+            if observed[name] < count:
+                raise Blocked('missing ' + kind + ': ' + name)
+        insist(observed == required, 'unexpected ' + kind + ' coverage')
+
+
+def missing_case_controls(checks, captures):
+    controls = []
+    for reason, changed_checks, changed_captures in [
+        ('missing scenario check: scenario:disk-short', [c for c in checks if c != 'scenario:disk-short'], captures),
+        ('missing capture: scenario-disk-short', checks, [c for c in captures if c['name'] != 'scenario-disk-short']),
+    ]:
+        try:
+            verify_coverage(changed_checks, changed_captures)
+        except Blocked as error:
+            insist(str(error) == reason, 'incorrect missing-case rejection: ' + str(error))
+            controls.append(str(error))
+        else:
+            raise Blocked('missing-case control accepted: ' + reason)
+    return controls
 
 
 def main():
@@ -165,10 +226,8 @@ def main():
                 insist(record['exitStatus'] != 0 and proof['status'] == 'blocked' and proof['failure'].startswith('walkthrough.'), 'deliberate red did not fail executed checks')
             else:
                 insist(record['exitStatus'] == 0 and proof['status'] == 'pass', 'own-view failed: ' + proof['failure'])
-                scenario_source = (source / 'App/Scenarios.swift').read_text()
-                scenario_ids = re.findall(r'\("([a-z][a-z-]+)", "', scenario_source)
-                expected_scenarios = {'positive'} | set(scenario_ids) | {n + '.' + s for n in ['preparation', 'terms', 'readiness', 'signing', 'consent'] for s in ['missing', 'denied', 'revoked', 'unknown']}
-                insist({c.split(':', 1)[1] for c in proof['checks'] if c.startswith('scenario:')} == expected_scenarios, 'required scenario coverage missing')
+                verify_coverage(proof['checks'], proof['captures'])
+                result['missingCaseControls'] = missing_case_controls(proof['checks'], proof['captures'])
                 required = {'load', 'previous', 'next', 'evaluate', 'capture', 'diverge', 'restore', 'repeat', 'clone-b', 'contention', 'interrupt-retention', 'interrupt-restore', 'recover', 'discover', 'reload', 'omitted-evidence'}
                 # Both scenario directions must really be operable, not merely drawn.
                 insist(required <= {a['id'] for a in proof['actions']}, 'required actual control action missing')

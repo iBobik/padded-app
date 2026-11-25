@@ -3,9 +3,9 @@ id: T015
 title: Detect missing required console scenarios and captures independently
 wave: 2
 deps: [T004]
-status: pending
-agent: null
-base: null
+status: done
+agent: build_t015
+base: 682c3d201fc3824317436b2dd839222e8b2d5f94
 worktree: null
 task_branch: null
 files:
@@ -53,3 +53,9 @@ Criterion: console.py provisions exclusive fresh caches/derived data/fixtures/sc
 ## Log
 
 - 2026-11-25 — Created for canonical wave 2 cycle 1 finding.
+- 2026-11-25 — Replaced the producer-derived inventory in `console.py` with independent expectations for 46 scenario checks, seven other walkthrough observations and 125 named bitmap milestones (including repeated loading captures). The positive path validates the actual records, then removes only `scenario:disk-short` or only `scenario-disk-short` in memory and requires the corresponding missing-record diagnostic. The historical scratch receipt was unavailable for a lightweight comparison. Heavy Verify not run in the primary worktree; parent owns the isolated run.
+- 2026-11-25 — orchestrator Verify (sidecar gsd-path-verify/task-t015-verify): pass, exit 0; output tail:
+  ```
+  T004 retained evidence: /private/var/folders/44/hzrd8v4j0dz9p1f0s728tf0r0000gs/T/opencode/padded-m002-t004-ly55xoqt
+  T004 pass; model-only/native-unverified; /private/var/folders/44/hzrd8v4j0dz9p1f0s728tf0r0000gs/T/opencode/padded-m002-t004-ly55xoqt/result.json
+  ```
