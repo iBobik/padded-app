@@ -5,7 +5,7 @@ milestone: deferred-safe-laboratory
 phase: build
                     # inspect only for brownfield; greenfield starts at define
                     # roadmap only in program flow (CHARTER.md exists)
-status: active
+status: blocked
 branch: gsd-path/M002
                     # the router rebinds before any next-milestone file change
                     # the bound branch is never main; ship integrates it there
@@ -247,3 +247,4 @@ it on completion. If this file and the artifacts disagree, the artifacts win
 - 2026-11-25 — plan — plan approved
 - 2026-11-25 — build — build started
 - 2026-11-25 — build — Owner ruling verbatim: Schvaluji, ale neptej se mě pak na souhlas pro druhý krok. Souhlasím už teď. Distinct prospective consent for exactly one unchanged C12 attempt conditional on successful offline verification and full parent review; never for task Verify, retry or broader effects.
+- 2026-11-25 — build — C12 single-use observation completed; normalized result in build/C12-result.txt. No repeat. Wave 4 T007 remains held under M2-D15 pending new qualifying exact-build evidence; C11 and production SC6 remain held.
