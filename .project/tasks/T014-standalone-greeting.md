@@ -3,9 +3,9 @@ id: T014
 title: Prepare and verify the standalone C12 greeting reader offline
 wave: 3
 deps: []
-status: pending
-agent: null
-base: null
+status: done
+agent: build_t014
+base: 937c0efbfb7f4478d83211e43196eaa3fab438d6
 worktree: null
 task_branch: null
 files:
@@ -53,3 +53,8 @@ Heavy: no
 ## Log
 
 - 2026-11-25 — Planned at recovery base `34ed86c1`; offline implementation and verification only. Manual contact is outside task dispatch and Verify.
+- 2026-11-25 — build_t014 implemented the standalone reader, parent manual procedure and in-memory verifier. Coder check `python3 -B Observations/C12/verify_offline.py` passed, including deadline-reset and extra-read negative controls. No manual invocation or endpoint contact; authoritative isolated Verify belongs to the parent.
+- 2026-11-25 — orchestrator Verify (sidecar gsd-path-verify/task-t014-verify): pass, exit 0; output tail:
+  ```
+  PASS: offline C12 ordering, limits, stops and negative controls
+  ```
