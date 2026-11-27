@@ -4,7 +4,7 @@
 
 Project verify: `python3 -B Laboratory/Verification/project.py`
 
-Status: C12 recovery draft — 2026-11-25; recovery base `34ed86c1748f56319200abc1b03bbf7b15c9fab9`, bound branch `gsd-path/M002`. After plan approval and required recovery reviews, only [T014](../tasks/T014-standalone-greeting.md) is new runnable work. Its implementation and Verify are offline.
+Status: Build-repair draft, recovery `11c0ffc70a516c7e0f4a548960cab6b604575864`, `gsd-path/M002`. The parent owns the document request and intake decision below, separately from [T007 implementation](../tasks/T007-reviewed-transport-closure.md). The draft is ready to review; no qualifying reply is in hand. No task is released. C12 is spent.
 
 C12 authority: [INTENT C12](../intent/INTENT.md#corrections), approved [charter correction](../CHARTER.md#c12--charter-correction-2026-11-25), [D02 clarification](../SYNTHESIS.md#c12--program-d02-clarification-2026-11-25), [M002 clarification](../ROADMAP.md#c12--m002-roadmap-clarification-2026-11-25), [M2-D16](../research/SYNTHESIS.md#m2-d16--plan-the-server-first-declaration-independently) and [S53–S55](../research/evidence-stack.md#finding-s53--the-server-declares-its-rfb-version-before-any-client-reply). The three upstream clarifications are applied. M2-D15 still stops C11 before contact; C12 changes no SC, production dependency or M003 entry condition.
 
@@ -43,6 +43,24 @@ At recovery base `84b1bf03`, T013 is landed. Its listener gate is not evidence a
 
 For eventual isolated verification, the positive must connect verified login and protected grant on one generation to bounded Standard TCP frame delivery and focused input for the same current approved alternate surface. Mismatch must refuse before use; rebind or logout must invalidate queued frames and input before another operation; reconnect must start without prior authority. See T007 for the separate evidence required at each boundary. T007 remains pending with null dispatch fields; T012/T008 stay stopped. SC6 and its separate live-acceptance gate are unchanged.
 
+### Parent intake: one Apple Developer Technical Support document request
+
+**Unsent text for owner review**
+
+> Subject: Documented recipient authentication for built-in Screen Sharing on macOS build 26B131
+>
+> For the built-in Screen Sharing service on macOS 27.2.1 (26B131), reached by a client over same-Mac Standard TCP, does Apple document a supported way for that client to authenticate the intended service on this specific connection before sending its first credential-derived output, including any password-derived challenge response? Please provide an Apple-authored technical statement or document ID, revision and exact passage explicitly applicable to 26B131 and this connection mode. What identity is expected, what independently trusted source supplies it, and what check binds the verified identity to the current connection rather than to the address or another session? Please identify the ordering relative to credential output and what causes the client to reject missing or mismatched proof without sending that output or falling back. If Apple cannot confirm this for the specified build and mode, please say so. We seek a citable nonsecret answer only; no troubleshooting, logs, account information or test connection.
+
+**Acquisition limit.** Apple Developer Technical Support is the proposed source, not an assumed commitment by Apple to reply. This repair ends with the offline draft. No sending, account access, downloads, endpoint access, diagnostics, reverse engineering, exploit analysis, live tests or reinspection of exhausted references. Any future submission is a separate owner decision. If the owner later supplies one genuinely new local nonsecret response or cited document with reviewable provenance, the parent evaluates it once; no search, follow-up or retry is scheduled.
+
+| Parent checks, in order | What a second reviewer must be able to establish |
+|---|---|
+| Source and novelty | Identify the Apple author/publisher and document ID/revision or DTS response locator. Verify attribution against an independently authenticated Apple publication or official case record with matching text, using already supplied reviewable provenance. A forwarded assertion, logo, screenshot or local hash alone cannot authenticate Apple. A new wrapper around an exhausted reference is not new technical evidence. |
+| Applicability and passage | Cite section/page or response paragraph and quote the operative language. Cite explicit coverage of **26B131**, built-in Screen Sharing and this Standard TCP mode. A version banner, broad release-family claim or unexplained cross-build inference fails. |
+| Recipient, timing and rejection | Map cited words to the intended service identity, independent trust source, and check tying that identity to **this connection** before the first credential-derived output. Cite how absent or mismatched proof stops that output without fallback. Neither vendor provenance, a listener snapshot, nor a statement that the channel is encrypted establishes this sequence. |
+
+**Decision:** Unavailable, negative, generic, ambiguous, conflicting or incomplete → **STOP before dispatch or contact**; identify the unanswered row. The draft itself proves nothing about the service. If every row is independently supported, credit only the documented recipient property for this build/mode. No implementation or observed connection is thereby verified. T007's remaining prerequisites, T012/T008 holds, C11, U5 and production SC6 remain unchanged.
+
 ## Wave 5 — held exact reviewed adapter in the same Product frontend
 
 Goal: Held T012 consumes reviewed T007 proof, T013 gate and landed T005 v2 frontend. Integrate worker-owned adapter, C10 at every connection, secure principal/password entry and exact source/backend/bridge/artifact/transitive/license closure with actual isolated negatives. Independent exact-build diagnostic provenance precedes enabled production preflight. Full review precedes any later credential/effect gate. One renderer, no external viewer or speculative engine.
@@ -65,19 +83,17 @@ Review depth: full
 
 ## Recovery and source ownership
 
-Seven landed tasks T001–T006 and T013 are byte-frozen, including metadata, bases, logs, proofs and waves. T005 landed in `cb2d665` with isolated Verify and canonical Finder evidence; T006 landed in `d2e8926`. T013's isolated evidence is for its offline listener gate. These receipts apply to their recorded builds; none identifies a live peer.
+Nine landed tasks T001–T006 and T013–T015 are byte-frozen, including metadata, bases, logs, proofs and waves. T005 landed in `cb2d665` with isolated Verify and canonical Finder evidence; T006 landed in `d2e8926`. T013's isolated evidence is for its offline listener gate. These receipts apply to their recorded builds; none identifies a live peer.
 
 Prepared C10 recovery source is the PLAN/tasks at `fecb8429e2b343363c0ebee5eb8399b4eb5d3f2d`; preserved review directory `plan/build-recovery-fecb8429e2b343363c0ebee5eb8399b4eb5d3f2d/review` and older recovery sidecars are historical read-only material. [T007 static isolate preservation](../build/T007-demo-recovery-preservation.json) and original Logs are historical blocked evidence: no actual protocol cases and no accepted Verify. Do not recover those files into a runnable positive or execute their intentionally nonzero verifier to discover a profile.
 
-Current recovery source: PLAN/tasks at `34ed86c1` and its read-only `build-recovery-34ed86c1748f56319200abc1b03bbf7b15c9fab9` sidecar. T014 is the sole new ID. T007–T012 remain held/deferred with their original contracts, dependencies and Logs. DOCS queue 1–3 is landed T003.
+Current recovery source: PLAN/tasks at `11c0ffc7` and its [preserved reviews](build-recovery-11c0ffc70a516c7e0f4a548960cab6b604575864/review). Only the pending T007 intake changes. No task is added; dependencies and Logs are preserved.
 
-Parent uses normal recovery approval and the runtime's `recovery_reviews` result. Changed INTENT and non-wave PLAN contracts invalidate prior wave-review reuse; handle required reviews using recorded isolated Verify/diffs without landed-task redispatch/replay. Full review wave 3 with the new isolated T014 result. At wave 4, stop before T007 prepare-task/dispatch/Verify even if dependency-ready. Record the manual evidence hold through normal Build bookkeeping. If runtime cannot respect it, stop for supported recovery.
+Parent uses normal recovery approval and the runtime's `recovery_reviews` result. Use recorded isolated Verify/diffs for required reviews without landed-task redispatch/replay. Stop before T007 prepare-task/dispatch/Verify even if dependency-ready.
 
 ## Safe execution and proof boundaries
 
-Plan approval permits only T014's offline work. The verifier uses in-memory fakes, never a real socket, test server, new listener, service diagnostic or contact probe. No private file copying, credentials, capture, service/permission changes or VM. Real mode retains before-allocation/write capture denial including descendants/error/reconnect.
-
-**Parent-only C12 contact gate, outside all automated Verify and Build dispatch:** After reviewing the exact offline-tested artifact, present the following scope and obtain separate explicit single-use user consent before any socket creation/contact. Without it, stop. On this Mac only: one IPv4 TCP attempt to numeric `127.0.0.1:5900`; no DNS, proxy, redirect, fallback or retry. Zero application bytes written, including no version reply. One monotonic deadline of at most five seconds starts before connect and covers every partial read; accept at most 12 bytes cumulatively. Close immediately on a complete ASCII `RFB ddd.ddd\n`, first detectable mismatch, EOF, error, cancellation or deadline. Retain only `ddd.ddd` on match, otherwise only the stop category. No raw logs, service probe/change, credentials, desktop or input. A spent attempt ends the lane. Review, plan approval and the prior offer of more attempts do not grant consent; neither execution nor a positive result is required for offline graduation or authorizes C9, C11 or SC6.
+The single C12 observation is complete ([result](../build/C12-result.txt)); no repeat or consent request. Approval of this repair authorizes no contact or new effects.
 
 Frozen M001 root App/Sources/Tests/manifests/projects/inventories, archives and Laboratory Safe source/link/receipt meanings stay unchanged. Additive Product and native targets never broaden Safe scanners. No local INIT_PLAN.md/padded.sh/TODO.md execution/copy/commit. Readiness checks precede only dependent builds with scratch-confined probes; failure blocks without install/onboarding/license acceptance/developer-selection changes. Generated binaries/receipts/caches live in approved external scratch/retained locations, not source `files`; directory declarations are exhaustive owned source trees, including tests/imports/wiring/notice files. No task owns writable `.project` source paths.
 
@@ -195,8 +211,8 @@ T011's distinct `Laboratory/Verification/project.py` runs ONCE at ship through p
 
 Parent owns pending-discussion scans, structural/full plan review, normal `pipeline_state.py approve --kind plan --expected-head` and exceptional amendment persistence; no --patch/--defer-checkpoint or state write by planner. Owner request retained verbatim: “Plán ke schválení mi vždy pak přeformuluj tak aby se dal dobře poslouchat jako audio a česky.”
 
-Suggested spoken playback: Připravíme malý samostatný nástroj, který umí přečíst úvodní pozdrav serveru. Vyzkoušíme ho bez sítě, i když pozdrav přichází po částech nebo nedorazí celý. Schválením plánu se nic nepřipojí. Teprve po kontrole nástroje si vyžádáme zvláštní souhlas s jediným pokusem na tomto Macu. Pokus smí trvat nejvýš pět sekund včetně připojení a přečíst nejvýš dvanáct bajtů. Nástroj nic neodpoví. Uchová jen oznámenou verzi, nebo důvod zastavení. Ani správný pozdrav neověřuje totožnost serveru a neumožňuje pokračovat k přihlášení či ploše.
+Suggested spoken playback: Dotaz pro technickou podporu Applu je připravený, ale neodeslaný. Ptáme se, jak klient na sestavení 26B131 pozná správnou službu na konkrétním spojení ještě před odesláním první odpovědi odvozené z hesla. Potřebujeme přesnou pasáž, která říká, čemu klient důvěřuje a proč při neshodě nic citlivého neodešle. Samotný původ dokumentu nestačí. Pokud takový podklad nedostaneme, práce zůstává zastavená. Ke službě se nepřipojíme a předchozí pokus nebudeme opakovat.
 
 ## Planning self-check
 
-Inventory: 14 contiguous IDs, eight full-review waves; wave sizes 3/1/4/1/1/1/1/2. Seven frozen landed tasks (T001–T006, T013), one pending independent offline task (T014), six held/deferred (T007–T012). All six criteria, E1–E18/N1–N7 and three surface owners remain allocated. T014 owns no SC. Parent owns plan review, separate approval/checkpoint and any later contact-consent gate.
+Inventory: 15 contiguous IDs, eight full-review waves; wave sizes 3/2/4/1/1/1/1/2. Nine landed, six held/deferred. All six criteria, E1–E18/N1–N7 and three surface owners remain allocated. Parent owns plan review and the document intake; neither requires another Build task.

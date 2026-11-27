@@ -29,7 +29,9 @@ M2-D07 selects an owned narrow native Swift Apple extended-protocol feasibility 
 
 ## Approach
 
-- **Parent intake only; finite inventory at `84b1bf03`.** Read only the recorded observations below. The independent source is the pinned installed Apple material, not the planner, Product, or three independent confirmations. Attribute claims to the original image/build and locator. Do not follow external links, re-inspect binaries, search for more inputs, generate fixtures or execute anything to fill a blank.
+- **Parent-owned documentary gate at `11c0ffc7`; no dispatch.** The [unsent Apple Developer Technical Support request and decision table](../plan/PLAN.md#parent-intake-one-apple-developer-technical-support-document-request) specify one possible new source. Review at most one owner-supplied nonsecret Apple statement/reference offline. Require authenticated Apple origin, explicit 26B131 and mode coverage, and exact passages establishing the independently trusted intended service on this particular connection before the first credential-derived output, including rejection without disclosure on mismatch. Mark unavailable, generic, negative, ambiguous or incomplete material STOP. Even a qualifying passage addresses only that documentary gap. Do not submit, sign in, download or contact the service. All implementation prerequisites below remain in force.
+
+- **Historical inventory, closed at `84b1bf03`.** The table records dispositions, not a reading assignment. Do not reopen the sources, follow links, re-inspect binaries, generate fixtures or execute anything to fill a blank.
 
   | Existing local reference | Admissible observation | Missing client evidence |
   |---|---|---|
