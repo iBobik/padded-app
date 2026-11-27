@@ -2,10 +2,10 @@
 pipeline: gsd-path/v2
 project: padded-app
 milestone: deferred-safe-laboratory
-phase: plan
+phase: build
                     # inspect only for brownfield; greenfield starts at define
                     # roadmap only in program flow (CHARTER.md exists)
-status: done
+status: blocked
 branch: gsd-path/M002
                     # the router rebinds before any next-milestone file change
                     # the bound branch is never main; ship integrates it there
@@ -252,3 +252,5 @@ it on completion. If this file and the artifacts disagree, the artifacts win
 - 2026-11-26 — plan — build plan repair requested
 - 2026-11-26 — plan — build recovery: {"base": "11c0ffc70a516c7e0f4a548960cab6b604575864", "branch": "gsd-path/M002", "kind": "plan", "source": "build"}
 - 2026-11-28 — plan — plan approved
+- 2026-11-28 — build — build started
+- 2026-11-28 — build — Approved T007 parent intake: no qualifying Apple exact-build recipient reference received. STOP before dispatch, Verify or contact. Vendor request remains unsent; C12 complete.
