@@ -4,7 +4,7 @@
 
 Project verify: `python3 -B Laboratory/Verification/project.py`
 
-Status: Build-repair draft, recovery `11c0ffc70a516c7e0f4a548960cab6b604575864`, `gsd-path/M002`. The parent owns the document request and intake decision below, separately from [T007 implementation](../tasks/T007-reviewed-transport-closure.md). The draft is ready to review; no qualifying reply is in hand. No task is released. C12 is spent.
+Status: Build-repair draft, recovery `cf6032e9d37cb94e8901a0108de59e4fc2ac9b1e`, `gsd-path/M002`. After plan approval the parent may perform the public-source lookup below before [T007 dispatch](../tasks/T007-reviewed-transport-closure.md). No lookup result is claimed. C12 is spent.
 
 C12 authority: [INTENT C12](../intent/INTENT.md#corrections), approved [charter correction](../CHARTER.md#c12--charter-correction-2026-11-25), [D02 clarification](../SYNTHESIS.md#c12--program-d02-clarification-2026-11-25), [M002 clarification](../ROADMAP.md#c12--m002-roadmap-clarification-2026-11-25), [M2-D16](../research/SYNTHESIS.md#m2-d16--plan-the-server-first-declaration-independently) and [S53–S55](../research/evidence-stack.md#finding-s53--the-server-declares-its-rfb-version-before-any-client-reply). The three upstream clarifications are applied. M2-D15 still stops C11 before contact; C12 changes no SC, production dependency or M003 entry condition.
 
@@ -39,27 +39,21 @@ Review depth: full
 Goal: T007 retains the real selected-code feasibility role, but neither dispatch nor Verify is permitted on current inputs. Once independently grounded exact-profile, actual-code/source, authenticated-record, protected alternate-grant and current-surface mechanism inputs arrive and are reviewed, prove those mechanisms with actual non-account-secret controls and bounded compatible receiver. Refusal and static source inventory cannot pass. Wave 4 remains the stop after the offline slice.
 Review depth: full
 
-At recovery base `84b1bf03`, T013 is landed. Its listener gate is not evidence about the protected session. Limit pre-dispatch intake to the three retained local references named in [T007](../tasks/T007-reviewed-transport-closure.md#approach), once per distinct artifact. The [selected-agent trace](../build/T007-selected-agent-frame-input-trace.md) links display, frame and input to one daemon port; it supplies no client-visible authenticated binding or timely revocation. All three references have existing dispositions. **STOP: current inventory exhausted.** No repeat inspection, dispatch, Verify or live contact. Reopen only on a genuinely new independent local nonsecret artifact for this exact build that addresses an identified gap; review does not itself release the hold.
+The three local references named in [T007](../tasks/T007-reviewed-transport-closure.md#approach) were exhausted at `84b1bf03`. T013's listener gate is not evidence about the protected session. The [selected-agent trace](../build/T007-selected-agent-frame-input-trace.md) links display, frame and input to one daemon port; it supplies no client-visible authenticated binding or timely revocation. Their dispositions stand; do not reinspect them.
 
 For eventual isolated verification, the positive must connect verified login and protected grant on one generation to bounded Standard TCP frame delivery and focused input for the same current approved alternate surface. Mismatch must refuse before use; rebind or logout must invalidate queued frames and input before another operation; reconnect must start without prior authority. See T007 for the separate evidence required at each boundary. T007 remains pending with null dispatch fields; T012/T008 stay stopped. SC6 and its separate live-acceptance gate are unchanged.
 
-### Parent intake: one Apple Developer Technical Support document request
+### Parent intake: public documentation for 26B131
 
-**Unsent text for owner review**
+After approval, before T007 preparation or dispatch, the parent may independently read public Apple release records, Apple Open Source release manifests and Apple-published client documentation or source comments. One pass, at most 12 public page reads including indexes and searches; stop earlier at the first unsupported link or a disposition. No owner submission, support case, vendor follow-up or waiting period. No binaries, installs, authentication, exploitation, service interaction or C12 replay.
 
-> Subject: Documented recipient authentication for built-in Screen Sharing on macOS build 26B131
->
-> For the built-in Screen Sharing service on macOS 27.2.1 (26B131), reached by a client over same-Mac Standard TCP, does Apple document a supported way for that client to authenticate the intended service on this specific connection before sending its first credential-derived output, including any password-derived challenge response? Please provide an Apple-authored technical statement or document ID, revision and exact passage explicitly applicable to 26B131 and this connection mode. What identity is expected, what independently trusted source supplies it, and what check binds the verified identity to the current connection rather than to the address or another session? Please identify the ordering relative to credential output and what causes the client to reject missing or mismatched proof without sending that output or falling back. If Apple cannot confirm this for the specified build and mode, please say so. We seek a citable nonsecret answer only; no troubleshooting, logs, account information or test connection.
-
-**Acquisition limit.** Apple Developer Technical Support is the proposed source, not an assumed commitment by Apple to reply. This repair ends with the offline draft. No sending, account access, downloads, endpoint access, diagnostics, reverse engineering, exploit analysis, live tests or reinspection of exhausted references. Any future submission is a separate owner decision. If the owner later supplies one genuinely new local nonsecret response or cited document with reviewable provenance, the parent evaluates it once; no search, follow-up or retry is scheduled.
-
-| Parent checks, in order | What a second reviewer must be able to establish |
+| In order | Evidence required |
 |---|---|
-| Source and novelty | Identify the Apple author/publisher and document ID/revision or DTS response locator. Verify attribution against an independently authenticated Apple publication or official case record with matching text, using already supplied reviewable provenance. A forwarded assertion, logo, screenshot or local hash alone cannot authenticate Apple. A new wrapper around an exhausted reference is not new technical evidence. |
-| Applicability and passage | Cite section/page or response paragraph and quote the operative language. Cite explicit coverage of **26B131**, built-in Screen Sharing and this Standard TCP mode. A version banner, broad release-family claim or unexplained cross-build inference fails. |
-| Recipient, timing and rejection | Map cited words to the intended service identity, independent trust source, and check tying that identity to **this connection** before the first credential-derived output. Cite how absent or mismatched proof stops that output without fallback. Neither vendor provenance, a listener snapshot, nor a statement that the channel is encrypted establishes this sequence. |
+| Build → release | Start with an official Apple release record explicitly mapping **26B131** to the shipped release. Do not assume the candidate version string establishes the mapping. |
+| Release → client | Follow an official release manifest to the built-in Screen Sharing **client** component for Standard TCP on the same Mac. Pin the manifest revision/digest and component revision (resolve a tag to its immutable commit). Show where the release includes that component and where the documented mode applies. A Darwin release catalog, Security/xnu entry, server component or similarly named tag alone cannot establish this link. |
+| Client → intended behavior | Cite the intended recipient identity and its independent trust source. Locate the documented check on the **same connection**, its order before the **first credential-derived output**, and the specified refusal without that output or fallback if proof is missing or mismatched. Encryption or later server verification does not establish this ordering. |
 
-**Decision:** Unavailable, negative, generic, ambiguous, conflicting or incomplete → **STOP before dispatch or contact**; identify the unanswered row. The draft itself proves nothing about the service. If every row is independently supported, credit only the documented recipient property for this build/mode. No implementation or observed connection is thereby verified. T007's remaining prerequisites, T012/T008 holds, C11, U5 and production SC6 remain unchanged.
+For each link record Apple publisher and provenance (including Apple's link to any external repository), URL, release/revision, precise section, manifest entry or pinned path and lines, and the passage supporting the claim. Record pages consulted and the first missing or contrary link. **Evidence** requires support for every link; credit only documented intent. **Negative** requires an applicable passage explicitly contradicting the property. **Unknown** covers missing, unavailable, ambiguous or conflicting evidence and budget exhaustion; silence is not a negative. Record one disposition and stop; no retries. No outcome establishes observed behavior or releases T007, T012/T008, C11, U5 or production SC6.
 
 ## Wave 5 — held exact reviewed adapter in the same Product frontend
 
@@ -87,7 +81,7 @@ Nine landed tasks T001–T006 and T013–T015 are byte-frozen, including metadat
 
 Prepared C10 recovery source is the PLAN/tasks at `fecb8429e2b343363c0ebee5eb8399b4eb5d3f2d`; preserved review directory `plan/build-recovery-fecb8429e2b343363c0ebee5eb8399b4eb5d3f2d/review` and older recovery sidecars are historical read-only material. [T007 static isolate preservation](../build/T007-demo-recovery-preservation.json) and original Logs are historical blocked evidence: no actual protocol cases and no accepted Verify. Do not recover those files into a runnable positive or execute their intentionally nonzero verifier to discover a profile.
 
-Current recovery source: PLAN/tasks at `11c0ffc7` and its [preserved reviews](build-recovery-11c0ffc70a516c7e0f4a548960cab6b604575864/review). Only the pending T007 intake changes. No task is added; dependencies and Logs are preserved.
+Current recovery source: PLAN/tasks at `cf6032e9` and its [preserved reviews](build-recovery-cf6032e9d37cb94e8901a0108de59e4fc2ac9b1e/review). Only the pending T007 intake changes. No task is added; dependencies and Logs are preserved.
 
 Parent uses normal recovery approval and the runtime's `recovery_reviews` result. Use recorded isolated Verify/diffs for required reviews without landed-task redispatch/replay. Stop before T007 prepare-task/dispatch/Verify even if dependency-ready.
 
@@ -211,7 +205,7 @@ T011's distinct `Laboratory/Verification/project.py` runs ONCE at ship through p
 
 Parent owns pending-discussion scans, structural/full plan review, normal `pipeline_state.py approve --kind plan --expected-head` and exceptional amendment persistence; no --patch/--defer-checkpoint or state write by planner. Owner request retained verbatim: “Plán ke schválení mi vždy pak přeformuluj tak aby se dal dobře poslouchat jako audio a česky.”
 
-Suggested spoken playback: Dotaz pro technickou podporu Applu je připravený, ale neodeslaný. Ptáme se, jak klient na sestavení 26B131 pozná správnou službu na konkrétním spojení ještě před odesláním první odpovědi odvozené z hesla. Potřebujeme přesnou pasáž, která říká, čemu klient důvěřuje a proč při neshodě nic citlivého neodešle. Samotný původ dokumentu nestačí. Pokud takový podklad nedostaneme, práce zůstává zastavená. Ke službě se nepřipojíme a předchozí pokus nebudeme opakovat.
+Suggested spoken playback: Po schválení projdeme nejvýše dvanáct veřejných stránek Applu. Nejprve ověříme, ke kterému vydání patří sestavení 26B131 a která verze klienta v něm byla. Pak hledáme přesnou pasáž: jak klient na témže spojení ověří příjemce, než odešle první údaj odvozený z hesla? Při neshodě nesmí nic takového odeslat. Pokud některý krok nedoložíme, zaznamenáme, co nevíme, a skončíme. Na odpověď podpory nečekáme. Ke službě se nepřipojíme a předchozí pokus nezopakujeme.
 
 ## Planning self-check
 
