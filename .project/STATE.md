@@ -285,3 +285,4 @@ it on completion. If this file and the artifacts disagree, the artifacts win
 - 2026-11-28 — plan — plan approved
 - 2026-11-28 — build — build started
 - 2026-11-28 — build — C14 plan approved. T007 held before dispatch: missing version-matched profile, reviewed transport closure and current-surface binding. Pre-M1 private-key possession is no longer required for this route. No live attempt.
+- 2026-11-28 — build — Owner: @gsd-path Přidej výzkumnou úlohu na toto. Add an independent evidence research task for the remaining C14/T007 profile, transport provenance and surface-binding gaps.
