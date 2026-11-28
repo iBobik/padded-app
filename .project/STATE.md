@@ -273,3 +273,4 @@ it on completion. If this file and the artifacts disagree, the artifacts win
 - 2026-11-28 — plan — plan approved
 - 2026-11-28 — build — build started
 - 2026-11-28 — build — C13 TOFU plan approved. T007 remains held before dispatch: no new exact-build current-connection stable-key possession and pre-write refusal evidence. No contact or Verify.
+- 2026-11-28 — build — Owner: @gsd-path Uprav C13 pro přímé spojení na 127.0.0.1:5900: před M1 stačí při prvním použití bezpečně uložit otisk předloženého veřejného klíče a při každém dalším spojení ověřit jeho shodu. Přijímám riziko kopie veřejného klíče i bez důkazu držení soukromého klíče před M1. Při chybě nebo neshodě skonči bez M1 a bez přepsání otisku. Zachovej C10, následné ověření M2 a ostatní požadavky SC6. Změna zadání nepovoluje živý pokus.
