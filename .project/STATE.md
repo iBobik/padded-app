@@ -2,10 +2,10 @@
 pipeline: gsd-path/v2
 project: padded-app
 milestone: deferred-safe-laboratory
-phase: build
+phase: plan
                     # inspect only for brownfield; greenfield starts at define
                     # roadmap only in program flow (CHARTER.md exists)
-status: blocked
+status: done
 branch: gsd-path/M002
                     # the router rebinds before any next-milestone file change
                     # the bound branch is never main; ship integrates it there
@@ -262,3 +262,12 @@ it on completion. If this file and the artifacts disagree, the artifacts win
 - 2026-11-28 — build — Public intake complete: Apple maps 26B131 to macOS 27.2.1; no matching public manifest tag found. Release-to-client link unknown. Stop before T007 dispatch; build/T007-public-source-intake.md.
 - 2026-11-28 — build — Recorded owner-supplied installed provenance and mismatch resource in build/T007-owner-installed-evidence.md. Direct-mode recipient verification before credential output remains unknown; no dispatch or endpoint contact.
 - 2026-11-28 — build — Owner: /gsd-path Změň zadání T007 na TOFU pro přímé spojení na 127.0.0.1:5900 podle právě popsaných pravidel. Zachovej ostatní požadavky SC6.
+- 2026-11-28 — define — build intent corrections requested
+- 2026-11-28 — define — build recovery: {"base": "6ebdf6f16285a9e78d5b51d8d738c96cf56b4e53", "branch": "gsd-path/M002", "kind": "define", "source": "build"}
+- 2026-11-28 — define — milestone intent approved
+- 2026-11-28 — research — research started
+- 2026-11-28 — research — Validated C13 research S56–S59; exact-build capability unknown; no contact.
+- 2026-11-28 — decide — decision synthesis started
+- 2026-11-28 — decide — Validated M2-D17; owner approved D02 addendum, applied to program synthesis.
+- 2026-11-28 — plan — planning started
+- 2026-11-28 — plan — plan approved

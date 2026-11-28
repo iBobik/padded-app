@@ -4,7 +4,7 @@
 
 Project verify: `python3 -B Laboratory/Verification/project.py`
 
-Status: Build-repair draft, recovery `cf6032e9d37cb94e8901a0108de59e4fc2ac9b1e`, `gsd-path/M002`. After plan approval the parent may perform the public-source lookup below before [T007 dispatch](../tasks/T007-reviewed-transport-closure.md). No lookup result is claimed. C12 is spent.
+Status: Build-repair draft at `6ebdf6f1`, `gsd-path/M002`. The [approved C13 correction](../intent/INTENT.md#corrections) and [applied program D02 addendum](../SYNTHESIS.md#c13-clarification-of-d02--direct-loopback-first-use-trust) change only first-use trust. [M2-D17](../research/SYNTHESIS.md#m2-d17--c13-first-use-trust-for-t007-2026-11-28) and [S56–S59](../research/evidence-stack.md#finding-s56--c13-removes-the-independent-first-contact-anchor-for-one-endpoint) govern the held T007 proof. C11 remains held; C12 is spent.
 
 C12 authority: [INTENT C12](../intent/INTENT.md#corrections), approved [charter correction](../CHARTER.md#c12--charter-correction-2026-11-25), [D02 clarification](../SYNTHESIS.md#c12--program-d02-clarification-2026-11-25), [M002 clarification](../ROADMAP.md#c12--m002-roadmap-clarification-2026-11-25), [M2-D16](../research/SYNTHESIS.md#m2-d16--plan-the-server-first-declaration-independently) and [S53–S55](../research/evidence-stack.md#finding-s53--the-server-declares-its-rfb-version-before-any-client-reply). The three upstream clarifications are applied. M2-D15 still stops C11 before contact; C12 changes no SC, production dependency or M003 entry condition.
 
@@ -43,17 +43,15 @@ The three local references named in [T007](../tasks/T007-reviewed-transport-clos
 
 For eventual isolated verification, the positive must connect verified login and protected grant on one generation to bounded Standard TCP frame delivery and focused input for the same current approved alternate surface. Mismatch must refuse before use; rebind or logout must invalidate queued frames and input before another operation; reconnect must start without prior authority. See T007 for the separate evidence required at each boundary. T007 remains pending with null dispatch fields; T012/T008 stay stopped. SC6 and its separate live-acceptance gate are unchanged.
 
-### Parent intake: public documentation for 26B131
+### C13: first-use trust and technical stop
 
-After approval, before T007 preparation or dispatch, the parent may independently read public Apple release records, Apple Open Source release manifests and Apple-published client documentation or source comments. One pass, at most 12 public page reads including indexes and searches; stop earlier at the first unsupported link or a disposition. No owner submission, support case, vendor follow-up or waiting period. No binaries, installs, authentication, exploitation, service interaction or C12 replay.
+Only for Padded connecting by direct Standard TCP to numeric `127.0.0.1:5900`, no independently known fingerprint is required on genuine first use. Another service answering first could enroll its own key; subsequent matches establish continuity only. No other destination, C9 or native laboratory route inherits this exception.
 
-| In order | Evidence required |
-|---|---|
-| Build → release | Start with an official Apple release record explicitly mapping **26B131** to the shipped release. Do not assume the candidate version string establishes the mapping. |
-| Release → client | Follow an official release manifest to the built-in Screen Sharing **client** component for Standard TCP on the same Mac. Pin the manifest revision/digest and component revision (resolve a tag to its immutable commit). Show where the release includes that component and where the documented mode applies. A Darwin release catalog, Security/xnu entry, server component or similarly named tag alone cannot establish this link. |
-| Client → intended behavior | Cite the intended recipient identity and its independent trust source. Locate the documented check on the **same connection**, its order before the **first credential-derived output**, and the specified refusal without that output or fallback if proof is missing or mismatched. Encryption or later server verification does not establish this ordering. |
+1. Fresh C10 listener preflight before every open. Port, PID, process name and listener snapshot cannot authenticate the connected peer.
+2. On the newly opened connection verify possession of the stable private key. Before the first credential-derived write, atomically commit the public-key fingerprint to protected per-endpoint state on genuine first use; on every later connection, including reconnect, require fresh proof and a match to the stored pin.
+3. Isolated nonsecret selected-code controls must show commit-before-write and fresh match-before-write. Race two first attempts with different keys: only the committed key may proceed. Missing, invalid or stale proof, changed key, unreadable/corrupt state and failed commit must yield zero credential-derived writes and leave any existing pin intact. No fallback, automatic replacement or warning override. Explicit trust reset is outside the refused attempt and cannot resume it. No storage backend is selected.
 
-For each link record Apple publisher and provenance (including Apple's link to any external repository), URL, release/revision, precise section, manifest entry or pinned path and lines, and the passage supporting the claim. Record pages consulted and the first missing or contrary link. **Evidence** requires support for every link; credit only documented intent. **Negative** requires an applicable passage explicitly contradicting the property. **Unknown** covers missing, unavailable, ambiguous or conflicting evidence and budget exhaustion; silence is not a negative. Record one disposition and stop; no retries. No outcome establishes observed behavior or releases T007, T012/T008, C11, U5 or production SC6.
+**STOP before T007 preparation, dispatch or Verify.** The [public intake](../build/T007-public-source-intake.md) lacks a matching client revision; the [installed-component report](../build/T007-owner-installed-evidence.md) identifies warning text, not a reachable proof check or write order. The first missing input is genuinely new exact-profile evidence that 26B131 supports current-connection stable-key possession proof before any credential-derived write and refusal without that write on failure. Support remains unknown. Do not initiate research, analysis, lookup retries or live contact. Even if that input arrives, the remaining review, closure, SC6 and effect gates below still apply.
 
 ## Wave 5 — held exact reviewed adapter in the same Product frontend
 
@@ -81,7 +79,7 @@ Nine landed tasks T001–T006 and T013–T015 are byte-frozen, including metadat
 
 Prepared C10 recovery source is the PLAN/tasks at `fecb8429e2b343363c0ebee5eb8399b4eb5d3f2d`; preserved review directory `plan/build-recovery-fecb8429e2b343363c0ebee5eb8399b4eb5d3f2d/review` and older recovery sidecars are historical read-only material. [T007 static isolate preservation](../build/T007-demo-recovery-preservation.json) and original Logs are historical blocked evidence: no actual protocol cases and no accepted Verify. Do not recover those files into a runnable positive or execute their intentionally nonzero verifier to discover a profile.
 
-Current recovery source: PLAN/tasks at `cf6032e9` and its [preserved reviews](build-recovery-cf6032e9d37cb94e8901a0108de59e4fc2ac9b1e/review). Only the pending T007 intake changes. No task is added; dependencies and Logs are preserved.
+Current recovery source: PLAN/tasks at `6ebdf6f1` and its [preserved reviews](build-recovery-6ebdf6f16285a9e78d5b51d8d738c96cf56b4e53/review). Only the pending T007 trust and evidence gate changes. No task is added; dependencies and Logs are preserved.
 
 Parent uses normal recovery approval and the runtime's `recovery_reviews` result. Use recorded isolated Verify/diffs for required reviews without landed-task redispatch/replay. Stop before T007 prepare-task/dispatch/Verify even if dependency-ready.
 

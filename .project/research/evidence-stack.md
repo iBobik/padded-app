@@ -694,3 +694,31 @@ conditions; C10's production preflight does not unblock or change it.
 - **Source**: `.project/intent/INTENT.md`, Corrections → C12; `.project/CHARTER.md`, correction C10; `.project/SYNTHESIS.md`, “C10 clarification of D02”; `.project/ROADMAP.md`, “Active M002 clarification — C10 loopback listener preflight.”
 - **Confidence**: high
 - **Why it matters here**: The parent gate can review program alignment independently of RFC feasibility. A greeting cannot identify the peer, establish login or prove a separate session or desktop. No result earns SC6 credit or authorizes continuation into C11.
+
+## Finding: S56 — C13 removes the independent first-contact anchor for one endpoint
+
+- **Claim**: Only for Padded using direct Standard TCP to `127.0.0.1:5900`, the expected public-key fingerprint need not be known independently before first use. The peer must still prove possession of the corresponding stable private key on the newly opened connection. The owner accepts that a different service answering first could enroll its own key. C10 still requires a fresh listener preflight before every connection; the port, PID, process name and listener snapshot do not identify the peer on that connection.
+- **Source**: [Approved INTENT correction C13](../intent/INTENT.md#corrections); [program D02, C10 listener preflight](../SYNTHESIS.md#c10-clarification-of-d02--production-same-host-listener-preflight).
+- **Confidence**: high
+- **Why it matters here**: Subsequent matches establish continuity with the first enrolled key; they cannot establish retrospectively that the first responder was the intended service.
+
+## Finding: S57 — Enrollment and continuity must be settled before the first credential-derived write
+
+- **Claim**: On genuine first use, Padded must obtain current-connection proof and atomically commit the fingerprint to protected per-endpoint pin state before its first credential-derived write. Concurrent first attempts cannot both proceed with different pins. On every later connection, including reconnect, fresh proof and a match to the stored pin precede that write. An unreadable or corrupt record is not first use. Missing or invalid proof, mismatch, or a pin read or commit failure stops the attempt without fallback, automatic replacement or warning override. Changing the pin requires an explicit trust reset outside the refused attempt.
+- **Source**: [INTENT C13](../intent/INTENT.md#corrections), first-use ordering, subsequent-match, storage-error and reset clauses. Atomic protected enrollment is the storage obligation implied by those clauses; the correction selects no storage backend.
+- **Confidence**: high
+- **Why it matters here**: A successful proof followed by a failed save leaves no reliable reference for reconnect. Releasing a password-derived message then would already violate the first-use boundary.
+
+## Finding: S58 — The existing records leave 26B131 proof and refusal ordering unknown
+
+- **Claim**: The public intake maps the release to the OS build but identifies no matching client source revision. The owner’s installed-component report identifies local artifacts and key-mismatch warning text. Neither establishes that the direct Standard connection supplies stable-key possession proof before a credential-derived write, or that failure prevents that write.
+- **Source**: [T007 public-source intake](../build/T007-public-source-intake.md), release and manifest rows; [T007 owner-installed evidence](../build/T007-owner-installed-evidence.md), resource row and disposition.
+- **Confidence**: high
+- **Why it matters here**: Warning text establishes neither safe ordering nor disclosure. Build support remains unknown; C11 stays held, C12 is spent, and SC6 remains unmet.
+
+## Finding: S59 — Program D02 needs a first-use qualification before planning
+
+- **Claim**: D02’s M002/C7 exception requires independently established peer/destination trust. C13 directs the program owner to qualify that prerequisite before planning, solely for initial enrollment on the S56 route. D02’s exact reviewed closure and isolated nonsecret negatives before credentials, separate effect approval, authenticated records, explicit alternate-session grant and bounded decoding remain required.
+- **Source**: [Program D02, candidate gate and M002/C7 exception](../SYNTHESIS.md#decisions); [D02 C10 clarification](../SYNTHESIS.md#c10-clarification-of-d02--production-same-host-listener-preflight); [INTENT C13 and SC6](../intent/INTENT.md); [M002 scope and SC6](../ROADMAP.md).
+- **Confidence**: high
+- **Why it matters here**: Even a matching pin cannot establish the approved account, GUI session, display, pixel source or input destination. Their current-connection binding before display/input and SC6’s operational checks remain open. This finding identifies the parent alignment gate; it neither amends D02 nor authorizes a live attempt.

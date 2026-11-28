@@ -213,3 +213,9 @@ native lab and later milestone acceptance are unchanged.
 ### C12 — Program D02 clarification (2026-11-25)
 
 C12 ends before the client version reply. Its result identifies neither peer nor session, satisfies no production gate, and authorizes no continuation into C9, C11 or SC6.
+
+### C13 clarification of D02 — direct-loopback first-use trust
+
+For the M002/C7 production route only, when Padded connects by direct Standard TCP to `127.0.0.1:5900`, D02 does not require an independently known fingerprint before first use. Keep the fresh C10 listener preflight before every connection; the port, PID, process name and listener snapshot do not authenticate the connected peer. Before the first credential-derived write, require proof on this connection of possession of the stable private key and, on genuine first use, atomically commit its public-key fingerprint to protected state for this endpoint. On every subsequent connection, including reconnect, require fresh possession proof and a match to the stored fingerprint before that write. Missing or invalid proof, mismatch, or pin read or commit failure stops the attempt. No fallback, automatic replacement or warning override; changing the pin requires explicit trust reset outside the refused attempt.
+
+Read the D02 candidate gate, C7 exception, walking skeleton and U5 with this first-use qualification only. Before credentials, require exact reviewed closure and isolated nonsecret negative tests of the selected code; retain separate effect approval, safe login, authenticated records, explicit alternate-session grant, bounded decoding and current-connection binding of approved account, GUI session, display, pixel source and input destination before display or input. C9, C11, other destinations, the native laboratory and later acceptance retain their existing gates.
