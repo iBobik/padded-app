@@ -254,3 +254,4 @@ it on completion. If this file and the artifacts disagree, the artifacts win
 - 2026-11-28 — plan — plan approved
 - 2026-11-28 — build — build started
 - 2026-11-28 — build — Approved T007 parent intake: no qualifying Apple exact-build recipient reference received. STOP before dispatch, Verify or contact. Vendor request remains unsent; C12 complete.
+- 2026-11-28 — build — Owner: @gsd-path změň jej takto. Replace the DTS waiting path with bounded independent public-source verification for 26B131; no service contact or C12 retry, SC6 unchanged.
