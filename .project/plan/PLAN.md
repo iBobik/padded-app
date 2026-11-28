@@ -4,7 +4,7 @@
 
 Project verify: `python3 -B Laboratory/Verification/project.py`
 
-Status: Build-repair draft at `c73a2163`, `gsd-path/M002`. [Approved C14](../intent/INTENT.md#corrections) and the [applied D02 addendum](../SYNTHESIS.md#c14-clarification-of-d02--fingerprint-continuity-before-m1) supersede C13’s pre-M1 possession requirement on one production route. [M2-D18](../research/SYNTHESIS.md#m2-d18--c14-pin-check-before-m1-and-current-exchange-m2-before-login-2026-11-28) and [S60–S63](../research/evidence-stack.md#finding-s60--c14-replaces-c13s-pre-m1-possession-requirement-on-one-route) govern T007. C11 remains held; C12 is spent.
+Status: Build-repair draft at `8249626e`, `gsd-path/M002`. [Approved C14](../intent/INTENT.md#corrections) and the [applied D02 addendum](../SYNTHESIS.md#c14-clarification-of-d02--fingerprint-continuity-before-m1) supersede C13’s pre-M1 possession requirement on one production route. [M2-D18](../research/SYNTHESIS.md#m2-d18--c14-pin-check-before-m1-and-current-exchange-m2-before-login-2026-11-28) and [S60–S63](../research/evidence-stack.md#finding-s60--c14-replaces-c13s-pre-m1-possession-requirement-on-one-route) govern T007. C11 remains held; C12 is spent.
 
 C12 authority: [INTENT C12](../intent/INTENT.md#corrections), approved [charter correction](../CHARTER.md#c12--charter-correction-2026-11-25), [D02 clarification](../SYNTHESIS.md#c12--program-d02-clarification-2026-11-25), [M002 clarification](../ROADMAP.md#c12--m002-roadmap-clarification-2026-11-25), [M2-D16](../research/SYNTHESIS.md#m2-d16--plan-the-server-first-declaration-independently) and [S53–S55](../research/evidence-stack.md#finding-s53--the-server-declares-its-rfb-version-before-any-client-reply). The three upstream clarifications are applied. M2-D15 still stops C11 before contact; C12 changes no SC, production dependency or M003 entry condition.
 
@@ -34,9 +34,9 @@ Review depth: full
 Goal: Preserve landed T005/T006/T013. T014 prepares a standalone reader, offline verifier and manual instructions in its own source tree. Verify the reviewed reader and adapter with fake transport/time; neither task nor wave review opens a socket. A match declares only a version. A stop yields no conclusion about service availability. No Product integration, SC6 credit or change to the wave-4 hold.
 Review depth: full
 
-## Wave 4 — held Apple profile, record, session and current-surface proof
+## Wave 4 — documentary research before held Apple transport proof
 
-Goal: T007 retains the real selected-code feasibility role, but neither dispatch nor Verify is permitted on current inputs. Once independently grounded exact-profile, actual-code/source, authenticated-record, protected alternate-grant and current-surface mechanism inputs arrive and are reviewed, prove those mechanisms with actual non-account-secret controls and bounded compatible receiver. Refusal and static source inventory cannot pass. Wave 4 remains the stop after the offline slice.
+Goal: [T016](../tasks/T016-document-standard-transport-evidence.md) can run first after plan approval. Within eight public documentary requests, two candidate revisions and 45 minutes, record new independent evidence, contrary evidence and unknowns for exact 26B131 Standard profile applicability, transport provenance and current surface binding/invalidation. Verify report quality offline. T007 consumes the report at technical review; even a fully sourced report does not release T007. Its isolated selected-code proof and all manual gates below remain required.
 Review depth: full
 
 The three local references named in [T007](../tasks/T007-reviewed-transport-closure.md#approach) were exhausted at `84b1bf03`. T013's listener gate is not evidence about the protected session. The [selected-agent trace](../build/T007-selected-agent-frame-input-trace.md) links display, frame and input to one daemon port; it supplies no client-visible authenticated binding or timely revocation. Their dispositions stand; do not reinspect them.
@@ -80,13 +80,13 @@ Nine landed tasks T001–T006 and T013–T015 are byte-frozen, including metadat
 
 Prepared C10 recovery source is the PLAN/tasks at `fecb8429e2b343363c0ebee5eb8399b4eb5d3f2d`; preserved review directory `plan/build-recovery-fecb8429e2b343363c0ebee5eb8399b4eb5d3f2d/review` and older recovery sidecars are historical read-only material. [T007 static isolate preservation](../build/T007-demo-recovery-preservation.json) and original Logs are historical blocked evidence: no actual protocol cases and no accepted Verify. Do not recover those files into a runnable positive or execute their intentionally nonzero verifier to discover a profile.
 
-Current recovery source: PLAN/tasks at `c73a2163` and its [preserved reviews](build-recovery-c73a216368caeba5b8bcd5644a86be7259154b57/review). Only the pending T007 trust and evidence gate changes. No task is added; dependencies and Logs are preserved.
+Current recovery source: PLAN/tasks at `8249626e` and its [preserved reviews](build-recovery-8249626ed71783955bc62aeb8bcb711bf5921fbe/review). T016 adds a documentary prerequisite to pending T007. Landed files, existing Logs and wave assignments are preserved.
 
 Parent uses normal recovery approval and the runtime's `recovery_reviews` result. Use recorded isolated Verify/diffs for required reviews without landed-task redispatch/replay. Stop before T007 prepare-task/dispatch/Verify even if dependency-ready.
 
 ## Safe execution and proof boundaries
 
-The single C12 observation is complete ([result](../build/C12-result.txt)); no repeat or consent request. Approval of this repair authorizes no contact or new effects.
+The single C12 observation is complete ([result](../build/C12-result.txt)); no repeat or consent request. T016 permits bounded public documentary reads only; approval authorizes no target contact or product effects.
 
 Frozen M001 root App/Sources/Tests/manifests/projects/inventories, archives and Laboratory Safe source/link/receipt meanings stay unchanged. Additive Product and native targets never broaden Safe scanners. No local INIT_PLAN.md/padded.sh/TODO.md execution/copy/commit. Readiness checks precede only dependent builds with scratch-confined probes; failure blocks without install/onboarding/license acceptance/developer-selection changes. Generated binaries/receipts/caches live in approved external scratch/retained locations, not source `files`; directory declarations are exhaustive owned source trees, including tests/imports/wiring/notice files. No task owns writable `.project` source paths.
 
@@ -173,6 +173,8 @@ All E1–E18/N1–N7 are criterion-bound; no held-out edges/judgment prohibition
 
 ## Dependency notes
 
+- T016 → T007 (wave 4): T007's manual intake consumes `docs/standard-transport-evidence.json` to identify supported, contrary and unresolved claims. An all-unknown report may satisfy T016; it cannot satisfy T007's technical gate. Stop before T007 preparation, dispatch or Verify pending independent review and all remaining inputs.
+
 - Preserve historical T001 → T002 LabContracts/baseline and manifest overlap, and T001/T002 → T004 LabContracts/LabTransactions/evidence/envelope/readiness contracts verbatim. T003 independent. Held T007 remains source-independent of T005/T006/T013; no ProductCore import or Apple compatibility from T006.
 - T005 → T013: landed Product transport factory, immutable request/binding, typed failure handling and shared existing-server status presentation are real inputs; the same-wave dependency orders overlapping ProductCore/App files. Scope is only the C10 change on the landed base, verified with new targeted checks, not a replay of the same-wave predecessor Verify. Review must check unaffected demo/SC5/authority contracts and explicitly bound evidence to the changed composition; ordinary Finder evidence for T005 stays historical.
 - T005 → T012: identical landed product-wire-v2 transport/event/credential seams and shared Product package/Core/Demo/App/project/tests/build/ui.py/README. Later-wave overlap requires current T005 ui.py regression and genuine current observation, not a historic pass. T013 → T012: exact new C10 gate/attempt API, typed refusal, and intentional shared Core/App files; require focused c10_preflight.py regression on unchanged inert path along with later integrated checks. The runtime must schedule applicable predecessor commands once, without hidden duplicate invocations.
@@ -204,8 +206,8 @@ T011's distinct `Laboratory/Verification/project.py` runs ONCE at ship through p
 
 Parent owns pending-discussion scans, structural/full plan review, normal `pipeline_state.py approve --kind plan --expected-head` and exceptional amendment persistence; no --patch/--defer-checkpoint or state write by planner. Owner request retained verbatim: “Plán ke schválení mi vždy pak přeformuluj tak aby se dal dobře poslouchat jako audio a česky.”
 
-Suggested spoken playback: Změna platí jen pro přímé připojení Padded na určenou místní adresu. Před každým spojením zůstává kontrola listeneru. Před odesláním první zprávy, M1, klient při prvním použití bezpečně uloží otisk předloženého klíče. Příště ho porovná. Při chybě, neshodě nebo prohraném souběžném zápisu nic nepřepíše a M1 neodešle. Kopie klíče může projít i při opětovném spojení. Přihlášení proto klient přijme až po ověření odpovědi M2 z téže výměny. Pro sestavení 26B131 dál chybí doložený profil a prověřená cesta od přihlášení až ke správné ploše a cíli vstupu. Úloha zůstává pozastavená. Schválení plánu nepovoluje připojení ani opakování pokusu.
+Suggested spoken playback: Plán přidává jednu výzkumnou úlohu. Z nových veřejných podkladů zjistíme, co lze doložit pro sestavení 26B131: který profil používá, odkud pochází kód pro přenos a podle čeho klient pozná, že obraz i vstup patří ke schválené ploše. Zvlášť prověříme, co se podle dokumentace stane při změně relace. U každého závěru uvedeme zdroj, rozpory a mezery. I výsledek „nevíme“ je platný. Ke službě se nepřipojíme a předchozí pokus nezopakujeme. Výzkumná zpráva sama neuvolní navazující úlohu.
 
 ## Planning self-check
 
-Inventory: 15 contiguous IDs, eight full-review waves; wave sizes 3/2/4/1/1/1/1/2. Nine landed, six held/deferred. All six criteria, E1–E18/N1–N7 and three surface owners remain allocated. Parent owns plan review and approval handoff.
+Inventory: 16 contiguous IDs, eight full-review waves; wave sizes 3/2/4/2/1/1/1/2. Nine landed, one pending documentary task, six held/deferred. All six criteria, E1–E18/N1–N7 and three surface owners remain allocated. Parent owns plan review and approval handoff.

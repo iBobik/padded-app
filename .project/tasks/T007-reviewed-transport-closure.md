@@ -2,7 +2,7 @@
 id: T007
 title: Prove the owned Apple crypto record session and current-surface path offline
 wave: 4
-deps: []
+deps: [T016]
 status: pending
 agent: null
 base: null
@@ -66,6 +66,8 @@ M2-D07 selects an owned narrow native Swift Apple extended-protocol feasibility 
 - Exact required-case inventory and fixture provenance distinguish actual selected-code evidence from synthetic UI/models. Record which backend/functions/artifacts each case reaches and any unexercised path. Compiled mutations for omitted M2/tag, accepted wrong stream, console fallback and late-generation write must actually execute and fail intended assertions, not compile/timeout. Relevant native/unsafe-pointer/foreign backend paths need deterministic corpus fuzz/sanitizer/lifetime evidence, exact flags and limitations. Nonsecret sentinel leakage checks cover declared sources/build/link/test inputs/outputs/logs/diagnostics/artifacts; only enumerated generated controlled-input vectors may contain sentinels. No packet/key/body/input dumps or secret-bearing crashes.
 
 ## Interface contract
+
+- `docs/standard-transport-evidence.json` is a read-only documentary report for T007 review, with `claims`, `sources`, `attempts`, `stopReason` and `t007Disposition` (`held`). It supplies neither executable policy nor dispatch authority.
 
 - apple-profile-v1 has exactly schemaVersion (1), targetOSBuild (nonempty string), profileID (nonempty string), profileDigest (lowercase SHA256), expectedPeerReference, authPolicyReference, recordPolicyReference, sessionPolicyReference, surfacePolicyReference, limitsReference (confined nonsecret hash-bound policy-file references), width (1...1024), height (1...768). Policy-file reference is exactly `{path:String,sha256:lowercase-SHA256,byteCount:UInt64}`. Referenced policies are private implementation inputs of the unchanged AppleProtocol module, independently reviewed with exact backend/transcript/record/session/surface mechanisms and numeric work limits before graduation; T012 passes the exact validated profile bytes unchanged and never interprets or invents their implementation. Missing/unsupported policy, unknown actual version/profile or geometry mismatch blocks; a policy/reference does not grant trust/effect permission.
 - AppleProtocolSession.submit receives strict private apple-input-v1 JSON, exactly `{schemaVersion:1,sequence:positive-UInt64,kind:String,payload:Object}`. kind key has payload `{keysym:UInt32,down:Bool}`, pointer has `{x:UInt16,y:UInt16,buttons:UInt8}`, releaseAll has `{}`; unknown/duplicate/type/phase/sequence/geometry errors terminally refuse. T012 validates current Product Binding/focus/surface then maps product-wire-v2 input to this wrapper shape on its single origin worker; AppleProtocol additionally gates actual current protocol/session/surface before output. This is not a dependency on ProductCore or a wire encoding of account secrets.

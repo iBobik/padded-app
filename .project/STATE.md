@@ -2,10 +2,10 @@
 pipeline: gsd-path/v2
 project: padded-app
 milestone: deferred-safe-laboratory
-phase: build
+phase: plan
                     # inspect only for brownfield; greenfield starts at define
                     # roadmap only in program flow (CHARTER.md exists)
-status: blocked
+status: done
 branch: gsd-path/M002
                     # the router rebinds before any next-milestone file change
                     # the bound branch is never main; ship integrates it there
@@ -286,3 +286,6 @@ it on completion. If this file and the artifacts disagree, the artifacts win
 - 2026-11-28 — build — build started
 - 2026-11-28 — build — C14 plan approved. T007 held before dispatch: missing version-matched profile, reviewed transport closure and current-surface binding. Pre-M1 private-key possession is no longer required for this route. No live attempt.
 - 2026-11-28 — build — Owner: @gsd-path Přidej výzkumnou úlohu na toto. Add an independent evidence research task for the remaining C14/T007 profile, transport provenance and surface-binding gaps.
+- 2026-11-28 — plan — build plan repair requested
+- 2026-11-28 — plan — build recovery: {"base": "8249626ed71783955bc62aeb8bcb711bf5921fbe", "branch": "gsd-path/M002", "kind": "plan", "source": "build"}
+- 2026-11-28 — plan — plan approved
