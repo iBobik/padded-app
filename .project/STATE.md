@@ -261,3 +261,4 @@ it on completion. If this file and the artifacts disagree, the artifacts win
 - 2026-11-28 — build — build started
 - 2026-11-28 — build — Public intake complete: Apple maps 26B131 to macOS 27.2.1; no matching public manifest tag found. Release-to-client link unknown. Stop before T007 dispatch; build/T007-public-source-intake.md.
 - 2026-11-28 — build — Recorded owner-supplied installed provenance and mismatch resource in build/T007-owner-installed-evidence.md. Direct-mode recipient verification before credential output remains unknown; no dispatch or endpoint contact.
+- 2026-11-28 — build — Owner: /gsd-path Změň zadání T007 na TOFU pro přímé spojení na 127.0.0.1:5900 podle právě popsaných pravidel. Zachovej ostatní požadavky SC6.
