@@ -2,10 +2,10 @@
 pipeline: gsd-path/v2
 project: padded-app
 milestone: deferred-safe-laboratory
-phase: plan
+phase: build
                     # inspect only for brownfield; greenfield starts at define
                     # roadmap only in program flow (CHARTER.md exists)
-status: done
+status: blocked
 branch: gsd-path/M002
                     # the router rebinds before any next-milestone file change
                     # the bound branch is never main; ship integrates it there
@@ -271,3 +271,5 @@ it on completion. If this file and the artifacts disagree, the artifacts win
 - 2026-11-28 — decide — Validated M2-D17; owner approved D02 addendum, applied to program synthesis.
 - 2026-11-28 — plan — planning started
 - 2026-11-28 — plan — plan approved
+- 2026-11-28 — build — build started
+- 2026-11-28 — build — C13 TOFU plan approved. T007 remains held before dispatch: no new exact-build current-connection stable-key possession and pre-write refusal evidence. No contact or Verify.
