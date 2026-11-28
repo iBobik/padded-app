@@ -3,9 +3,9 @@ id: T016
 title: Document the remaining Standard transport and surface-binding evidence
 wave: 4
 deps: []
-status: pending
-agent: null
-base: null
+status: done
+agent: build_t016
+base: d50cf34242508879fae279d6b4b2857e86b2ad79
 worktree: null
 task_branch: null
 files:
@@ -54,3 +54,8 @@ Heavy: no
 ## Log
 
 - 2026-11-28 — Created by planner. Documentary research has not run.
+- 2026-11-28 — Serial coder at `d50cf342`: retained the owner's 26B131 offer as reported only. Five public metadata requests (including one 404), one GNOME candidate revision, one minute rounded up; stopped at component provenance. No selection, compatible Standard profile or client-verifiable surface binding established. Wrote the report and offline checker. Coder Verify: `PASS: 32 claims; 5 negative controls; T007 held (documentary check only)`. Returned for isolated Verify.
+- 2026-11-28 — orchestrator Verify (sidecar gsd-path-verify/task-t016-verify): pass, exit 0; output tail:
+  ```
+  PASS: 32 claims; 5 negative controls; T007 held (documentary check only)
+  ```
