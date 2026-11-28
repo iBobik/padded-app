@@ -1,5 +1,7 @@
 # Synthesis
 
+M002 C14 — 2026-11-28. M2-D18 supersedes M2-D17 and its planner guidance only for possession proof before M1 on the specified production connection. Build support remains unknown.
+
 M002 C12 Decide supplement — 2026-11-24. **Prepare the greeting-only scope; stop before contact.** M2-D16 is independent of the C11 hold below. Program alignment is for owner review; neither alignment nor plan approval spends or grants contact consent.
 
 M002 C11 Decide supplement — 2026-11-24. **STOP before contact.** [Approved INTENT C11](../intent/INTENT.md#corrections) authorizes preparation only (“Potvrdit zadání (Recommended)”). M2-D15 below governs this question; prior decisions retain their scopes.
@@ -186,9 +188,26 @@ Confidence applies to the documented readiness gap; no inference is made about s
 - **Evidence**: [INTENT C13](../intent/INTENT.md#corrections); [Stack S56–S59](evidence-stack.md#finding-s56--c13-removes-the-independent-first-contact-anchor-for-one-endpoint).
 - **Confidence**: high
 
+### M2-D18 — C14 pin check before M1 and current-exchange M2 before login (2026-11-28)
+
+- **Decision**: For Padded’s direct Standard TCP connection to numeric `127.0.0.1:5900` only, retain fresh C10 preflight and require protected atomic first enrollment or a subsequent pin match before M1. Pin errors stop the refused attempt without M1 or overwrite. Possession proof before M1 is no longer a technical prerequisite. A copied public key can match even on reconnect. Verify M2 from this exchange before accepting login; failure ends the attempt. SC6 remains unmet.
+- **Runner-up**: None pending. The owner explicitly accepted the copied-key risk in C14, superseding C13’s stricter timing on this route.
+- **Evidence**: [INTENT C14](../intent/INTENT.md#corrections); [S60 — route and accepted risk](evidence-stack.md#finding-s60--c14-replaces-c13s-pre-m1-possession-requirement-on-one-route), [S61 — pin refusal](evidence-stack.md#finding-s61--a-pin-failure-stops-the-attempt-before-m1), [S62 — current M2](evidence-stack.md#finding-s62--login-acceptance-still-depends-on-m2-from-the-current-exchange), [S63 — limits of build evidence](evidence-stack.md#finding-s63--the-retained-reports-do-not-establish-a-26b131-profile).
+- **Confidence**: high
+
 ## For the planner
 
-### C13 — program alignment and T007 planning gates
+### C14 — exact D02 alignment for program-owner review
+
+> For M002/C7 production only, on Padded’s direct Standard TCP connection to numeric `127.0.0.1:5900`, replace C13’s requirement for private-key possession proof before M1 with the following rule. Run the fresh C10 listener preflight before every connection. On genuine first use, atomically commit the fingerprint of the public key presented on this connection to protected state for this endpoint before sending M1. On every subsequent connection, including reconnect, match the presented key’s fingerprint to the stored pin before M1. A missing or invalid key, mismatch, unreadable or corrupt pin record, failed commit, or conflicting concurrent enrollment with different keys stops the refused attempt without M1 or pin overwrite. No fallback, automatic replacement or warning override; changing the pin requires explicit trust reset outside the refused attempt. The owner accepts the copied-public-key risk: a match does not authenticate the service, even on reconnect.
+>
+> After M1, verify M2 from the current exchange before accepting login; verification failure ends the attempt. Retain D02’s exact reviewed closure and isolated nonsecret tests before credentials, separate U5 effect approval, authenticated records, explicit alternate-session grant, bounded decoding and current-connection binding of approved account, GUI session, display, pixel source and input destination before display or input. Other destinations, C9, C11, laboratory and later acceptance retain their own gates.
+
+**T007 planning implications:** Align program D02 and the pending T007 contract through their owners before implementation. Remove the C13 dependency on documenting a pre-M1 possession mechanism for `26B131`. T007 still needs a version-matched profile/reference and reviewable selected source, artifact, dependency, license, authentication, crypto and decoder closure. The public intake, secondary description, installed hashes and warning strings establish neither support nor absence on this build ([S63](evidence-stack.md#finding-s63--the-retained-reports-do-not-establish-a-26b131-profile)).
+
+Require isolated nonsecret evidence on the selected code: a successful first enrollment and subsequent match, including reconnect; refusal before M1 with the pin preserved for each error above; and rejection of missing, invalid or stale M2 before login acceptance. Keep T007/T012/T008 held on the remaining profile, code and SC6 evidence, with separate plan and effect approvals. A pin match or valid M2 grants no desktop authority. SC6 still requires actual approved frames, focused input with visible response, fullscreen, disconnect/reconnect preserving remote work, and fail-closed behavior on loss or stale authority. C11 stays suspended; C12 is spent. No live scope follows.
+
+### Historical C13 — program alignment and T007 planning gates, qualified by C14 above
 
 **Exact D02 addendum for the program owner, required before planning:**
 
@@ -262,6 +281,10 @@ The following retained prior handoff documents the old recovery and native desig
 - **Pitfalls → tasks**: Future planning responsibilities, not task creation or wave assignment: P01 → lab authority/enrollment owner (wrong clone/run/GUID, replay/stale endpoint, independent bootstrap; M2-D03/D05); P02 → clone/baseline owner (independent hardware/account/channel identities and writes, rollback invalidation, collision refusal; M2-D02/D03); P03 → channel owner (no trust overwrite/circular enrollment; conditional strict SSH isolation only if selected; M2-D03); P04 → connectivity-policy/evidence owner (explicit no-NIC default; later approval and six dual-stack denial branches/controls; M2-D05); P05 → transfer/configuration owner (bounded synthetic allowlist/path/redaction, zero personal mounts/secrets/clipboard/folder/USB/unauthorized allowances in declared search space; M2-D03/D05); P06 → baseline restore owner (complete consistent shutdown closure and missing/mismatch refusal; M2-D02); P07 → recovery owner (no memory-save substitute or destructive sample fallback; M2-D02/D04); P08 → evidence/retention owner (exact mandatory cases, preserve red/prior/interrupted results before reset, concurrent namespaces; M2-D04/D05); P09 → lab signing/consent owner (separate identity, denied/revoked/changed/restore branches, no TCC copy or registration-as-authorization; M2-D01/D05); P10 → terms-gate owner (applicable macOS/Xcode/runner/source/artifact terms and acceptance provenance before dependent operations, never auto-accept); P11 → capacity/readiness owner (image-specific support/minimums, measured install/boot/suite/two-clone/staging disk/RAM/reserve with exact units, unknown/shortage blocked). These P IDs refer to current evidence-pitfalls.md headings, not archived program findings. DOCS-AUDIT queue 1 → documentation-alignment owner for docs/candidate-audit.md; queue 2 → same responsibility for docs/foundation-contracts.md; queue 3 → same responsibility for docs/native-proof-gates.md: explicitly absorb the approved fix-doc/planned: no rulings at legal planning, link existing .project/archive/001-synthetic-walkthrough-and-proof-contracts/research evidence, preserve pins and gates, verify only the bounded link claims without full-repo/M001 repeats. Do not mark them planned or assign task IDs here. M005 headless tasks/backend and M006 release regression remain their later owners, not lab implementation. Sources: evidence-pitfalls.md P01–P11; DOCS-AUDIT.md § User rulings/Remediation queue; INTENT.md C3/C4; ROADMAP.md M005/M006; LESSONS.md exact-format precedent.
 
 ## User rulings
+
+- 2026-11-28 — „Schválit dodatek (Recommended)“. The exact C14 addendum is applied to program D02; no live attempt authorized.
+
+- C14, 2026-11-28 — „Schválit C14 (Recommended)“. [Approved correction and risk acceptance](../intent/INTENT.md#corrections); no live consent.
 
 - 2026-11-28 — „Schválit dodatek (Recommended)“. The exact C13 addendum is now applied to program D02; no live contact approval.
 

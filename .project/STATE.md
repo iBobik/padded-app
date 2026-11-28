@@ -2,10 +2,10 @@
 pipeline: gsd-path/v2
 project: padded-app
 milestone: deferred-safe-laboratory
-phase: build
+phase: plan
                     # inspect only for brownfield; greenfield starts at define
                     # roadmap only in program flow (CHARTER.md exists)
-status: blocked
+status: done
 branch: gsd-path/M002
                     # the router rebinds before any next-milestone file change
                     # the bound branch is never main; ship integrates it there
@@ -274,3 +274,12 @@ it on completion. If this file and the artifacts disagree, the artifacts win
 - 2026-11-28 — build — build started
 - 2026-11-28 — build — C13 TOFU plan approved. T007 remains held before dispatch: no new exact-build current-connection stable-key possession and pre-write refusal evidence. No contact or Verify.
 - 2026-11-28 — build — Owner: @gsd-path Uprav C13 pro přímé spojení na 127.0.0.1:5900: před M1 stačí při prvním použití bezpečně uložit otisk předloženého veřejného klíče a při každém dalším spojení ověřit jeho shodu. Přijímám riziko kopie veřejného klíče i bez důkazu držení soukromého klíče před M1. Při chybě nebo neshodě skonči bez M1 a bez přepsání otisku. Zachovej C10, následné ověření M2 a ostatní požadavky SC6. Změna zadání nepovoluje živý pokus.
+- 2026-11-28 — define — build intent corrections requested
+- 2026-11-28 — define — build recovery: {"base": "c73a216368caeba5b8bcd5644a86be7259154b57", "branch": "gsd-path/M002", "kind": "define", "source": "build"}
+- 2026-11-28 — define — milestone intent approved
+- 2026-11-28 — research — research started
+- 2026-11-28 — research — C14 S60–S63 validated; no live effects or exact-build support claim.
+- 2026-11-28 — decide — decision synthesis started
+- 2026-11-28 — decide — Validated M2-D18; owner approved and applied C14 D02 alignment.
+- 2026-11-28 — plan — planning started
+- 2026-11-28 — plan — plan approved

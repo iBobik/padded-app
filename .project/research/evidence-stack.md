@@ -722,3 +722,31 @@ conditions; C10's production preflight does not unblock or change it.
 - **Source**: [Program D02, candidate gate and M002/C7 exception](../SYNTHESIS.md#decisions); [D02 C10 clarification](../SYNTHESIS.md#c10-clarification-of-d02--production-same-host-listener-preflight); [INTENT C13 and SC6](../intent/INTENT.md); [M002 scope and SC6](../ROADMAP.md).
 - **Confidence**: high
 - **Why it matters here**: Even a matching pin cannot establish the approved account, GUI session, display, pixel source or input destination. Their current-connection binding before display/input and SC6’s operational checks remain open. This finding identifies the parent alignment gate; it neither amends D02 nor authorizes a live attempt.
+
+## Finding: S60 — C14 replaces C13’s pre-M1 possession requirement on one route
+
+- **Claim**: For Padded’s direct Standard TCP connection to numeric `127.0.0.1:5900` only, exact-build proof of private-key possession before M1 is no longer an admission requirement. C10 still requires a fresh listener check before each connection. The owner accepts that a responder can present a copy of the public key: a matching fingerprint does not authenticate the service, even on reconnect.
+- **Source**: [Approved INTENT C13 and C14](../intent/INTENT.md#corrections); [program D02’s existing C13 text](../SYNTHESIS.md#c13-clarification-of-d02--direct-loopback-first-use-trust).
+- **Confidence**: high
+- **Why it matters here**: S56–S59 describe the earlier rule. D02 and T007 still need alignment before implementation; removing the possession prerequisite does not establish a supported profile.
+
+## Finding: S61 — A pin failure stops the attempt before M1
+
+- **Claim**: On genuine first use, Padded must atomically save the fingerprint of the key presented on that connection in protected state for this endpoint before M1. On every later attempt, including reconnect, it must match the stored fingerprint before M1. A missing or invalid key, mismatch, unreadable or corrupt record, failed save, or concurrent enrollment conflict involving different keys means no M1 and no pin overwrite from the refused attempt.
+- **Source**: [INTENT C14, enrollment and refusal clauses](../intent/INTENT.md#corrections).
+- **Confidence**: high
+- **Why it matters here**: An unreadable record cannot count as first use. There is no fallback or warning override; a key change requires explicit trust reset outside the refused attempt.
+
+## Finding: S62 — Login acceptance still depends on M2 from the current exchange
+
+- **Claim**: After M1, Padded must verify M2 for that exchange before accepting login; failure ends the attempt. Even successful login would leave the independent SC6 obligations for message integrity, explicit alternate-session grant, current account/GUI session/display/pixel-source/input-destination binding and operational verification in force.
+- **Source**: [INTENT C14 and SC6](../intent/INTENT.md); [D02 retained production gates](../SYNTHESIS.md#c13-clarification-of-d02--direct-loopback-first-use-trust).
+- **Confidence**: high
+- **Why it matters here**: T007/T012/T008 remain held; no SC6 credit or live permission follows. C11 stays suspended and C12 must not be repeated.
+
+## Finding: S63 — The retained reports do not establish a 26B131 profile
+
+- **Claim**: The public intake links the release to build 26B131 but identifies no matching client revision. The owner-reported secondary description of client behavior is not exact-build execution or source evidence. Reported component hashes and warning text identify artifacts and wording; neither demonstrates which path direct Standard TCP takes, refusal before M1, or verification of the current M2.
+- **Source**: [T007 public-source intake, disposition](../build/T007-public-source-intake.md); [owner-installed evidence, resource row and disposition](../build/T007-owner-installed-evidence.md); [INTENT C14, build-support limit](../intent/INTENT.md#corrections).
+- **Confidence**: high
+- **Why it matters here**: Required behavior can be specified under C14 while support on 26B131 remains unknown. The records establish neither support nor absence.
