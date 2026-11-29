@@ -3,9 +3,9 @@ id: T017
 title: Build a separate fixture-only C15 observation walkthrough
 wave: 3
 deps: []
-status: pending
-agent: null
-base: null
+status: done
+agent: build_t017
+base: 36b2e324aee22b041eb6dcadf70dc6afd7de19b3
 worktree: null
 task_branch: null
 files:
@@ -52,3 +52,28 @@ Heavy: no
 ## Log
 
 - 2026-11-29 — Created by planner for C15. No implementation, verification or live passage claimed.
+- 2026-11-29 — Added the standalone in-memory AppKit walkthrough and temporary-build launcher. The operator compares a one-use reference with the first frame before separately authorizing one modeled key; the two local field monitors and original-session timeline supply independent fixture observations.
+- 2026-11-29 — Coder Verify: `python3 -B C15Observation/verify.py` exited 0; 44 fixture passages, 388 checked window states. Includes exact gate stops, contradictory and missing observations, frame disposal and repeated control actions. Synthetic behavior only; ready for parent isolated Verify.
+- 2026-11-29 — orchestrator Verify (sidecar gsd-path-verify/task-t017-verify): pass, exit 0; output tail:
+  ```
+  operator-rejects: failed/indeterminate/confirmed; wrong-image
+  operator-unsure: indeterminate/indeterminate/confirmed; image-indeterminate
+  a: failed/indeterminate/confirmed; wrong-image
+  mixed: failed/indeterminate/confirmed; wrong-image
+  wrong-content: failed/indeterminate/confirmed; wrong-image
+  unclear: indeterminate/indeterminate/confirmed; image-indeterminate
+  missing: indeterminate/indeterminate/confirmed; frame-missing
+  wrong-recipient: confirmed/failed/confirmed; observation-complete
+  both-receive: confirmed/failed/confirmed; observation-complete
+  neither-receives: confirmed/failed/confirmed; observation-complete
+  no-A-monitor: confirmed/indeterminate/confirmed; observation-complete
+  no-B-monitor: confirmed/indeterminate/confirmed; observation-complete
+  echo-only: confirmed/indeterminate/confirmed; observation-complete
+  logout: confirmed/confirmed/failed; observation-complete
+  replacement: confirmed/confirmed/failed; observation-complete
+  gap: confirmed/confirmed/indeterminate; observation-complete
+  no-baseline: confirmed/confirmed/indeterminate; observation-complete
+  no-end: confirmed/confirmed/indeterminate; observation-complete
+  names-only: confirmed/confirmed/indeterminate; observation-complete
+  44 fixture passages; 388 checked window states
+  ```
