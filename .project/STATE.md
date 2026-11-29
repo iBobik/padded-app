@@ -5,7 +5,7 @@ milestone: deferred-safe-laboratory
 phase: build
                     # inspect only for brownfield; greenfield starts at define
                     # roadmap only in program flow (CHARTER.md exists)
-status: active
+status: blocked
 branch: gsd-path/M002
                     # the router rebinds before any next-milestone file change
                     # the bound branch is never main; ship integrates it there
@@ -302,3 +302,4 @@ it on completion. If this file and the artifacts disagree, the artifacts win
 - 2026-11-29 — plan — planning started
 - 2026-11-29 — plan — plan approved
 - 2026-11-29 — build — build started
+- 2026-11-29 — build — T017 isolated Verify and wave 3 review passed. C15 offline preparation complete; no live passage authorized. Wave 4 T007 remains held by its approved technical gate.
