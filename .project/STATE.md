@@ -2,10 +2,10 @@
 pipeline: gsd-path/v2
 project: padded-app
 milestone: deferred-safe-laboratory
-phase: plan
+phase: build
                     # inspect only for brownfield; greenfield starts at define
                     # roadmap only in program flow (CHARTER.md exists)
-status: done
+status: active
 branch: gsd-path/M002
                     # the router rebinds before any next-milestone file change
                     # the bound branch is never main; ship integrates it there
@@ -301,3 +301,4 @@ it on completion. If this file and the artifacts disagree, the artifacts win
 - 2026-11-29 — decide — Validated M2-D19; owner approved C15 offline-only alignment and wording applied.
 - 2026-11-29 — plan — planning started
 - 2026-11-29 — plan — plan approved
+- 2026-11-29 — build — build started
