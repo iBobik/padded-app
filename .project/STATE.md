@@ -2,10 +2,10 @@
 pipeline: gsd-path/v2
 project: padded-app
 milestone: deferred-safe-laboratory
-phase: build
+phase: plan
                     # inspect only for brownfield; greenfield starts at define
                     # roadmap only in program flow (CHARTER.md exists)
-status: blocked
+status: done
 branch: gsd-path/M002
                     # the router rebinds before any next-milestone file change
                     # the bound branch is never main; ship integrates it there
@@ -292,3 +292,12 @@ it on completion. If this file and the artifacts disagree, the artifacts win
 - 2026-11-28 — build — build started
 - 2026-11-28 — build — T016 landed and isolated documentary Verify passed; 32 claims, five negative controls. Owner-reported offer is not profile selection. No exact-build transport closure or client-verifiable surface binding; T007 remains held before dispatch.
 - 2026-11-29 — build — Owner requests isolated experimental image/input observation of B and continuity of A; no live run, no production SC6 credit. Return to Define.
+- 2026-11-29 — define — build intent corrections requested
+- 2026-11-29 — define — build recovery: {"base": "2972aa7427dad0f88fb929aa6e08c4179659cb22", "branch": "gsd-path/M002", "kind": "define", "source": "build"}
+- 2026-11-29 — define — milestone intent approved
+- 2026-11-29 — research — research started
+- 2026-11-29 — research — Validated C15 research S64–S68; offline observation order feasible, no live contact.
+- 2026-11-29 — decide — decision synthesis started
+- 2026-11-29 — decide — Validated M2-D19; owner approved C15 offline-only alignment and wording applied.
+- 2026-11-29 — plan — planning started
+- 2026-11-29 — plan — plan approved

@@ -195,7 +195,34 @@ Confidence applies to the documented readiness gap; no inference is made about s
 - **Evidence**: [INTENT C14](../intent/INTENT.md#corrections); [S60 — route and accepted risk](evidence-stack.md#finding-s60--c14-replaces-c13s-pre-m1-possession-requirement-on-one-route), [S61 — pin refusal](evidence-stack.md#finding-s61--a-pin-failure-stops-the-attempt-before-m1), [S62 — current M2](evidence-stack.md#finding-s62--login-acceptance-still-depends-on-m2-from-the-current-exchange), [S63 — limits of build evidence](evidence-stack.md#finding-s63--the-retained-reports-do-not-establish-a-26b131-profile).
 - **Confidence**: high
 
+### M2-D19 — Prepare the C15 observation in a separate offline test build (2026-11-29)
+
+- **Decision**: Plan an independent, fixture-only test build now. Model one passage between the designated accounts A and B on the same Mac, direct Standard TCP `127.0.0.1:5900` only. Inject the gate outcomes, first frame and independent local witnesses; make no service calls. Only C15 substitutes three observations for automatic binding of the granted session to pixels and input. There is no production override. An offline pass establishes test-build behavior only.
+- **Runner-up**: Wait for the live Standard transport and a proved protected grant before preparing the build. Those are prerequisites for a real observation, but independently varied fixtures can already expose a premature frame, a misdirected key or an incorrect continuity verdict.
+- **Evidence**: [Approved C15](../intent/INTENT.md#corrections); [S64 — gate order](evidence-stack.md#finding-s64--a-separate-offline-build-can-exercise-the-observation-order), [S65 — first image](evidence-stack.md#finding-s65--the-first-b-image-is-a-prerequisite-for-one-input), [S66 — recipient](evidence-stack.md#finding-s66--delivery-requires-a-b-local-positive-and-an-a-local-negative), [S67 — continuity](evidence-stack.md#finding-s67--continuity-requires-observing-the-original-a-session-through-disconnect), [S68 — unproved grant](evidence-stack.md#finding-s68--the-protected-grant-on-26b131-remains-unproved).
+- **Confidence**: high
+
 ## For the planner
+
+### C15 — offline walking skeleton and required controls
+
+Plan the separate build without a dependency on T007/T012/T008 or U5. Use only in-memory fixtures: no live adapter implementation, sockets, service or account calls, credentials, actual input injection or screenshot retention. Start the synthetic A continuity witness before the modeled connection. Require fresh positive C10 before modeled open; C14 protected atomic first enrollment or pin match before M1 (no M1 or overwrite on failure); valid current-exchange M2 before accepting login; then a protected explicit positive grant for a separate B session in that exchange before any frame or input. Exercise failed preflight, pin failure, invalid or stale M2, and missing, stale, unprotected, denied, ambiguous or console-sharing grant. Check that each stops at its own gate.
+
+Record three separate results (`confirmed`, `failed`, `indeterminate`), including when an earlier stop prevents a later observation:
+
+| Observation | Confirmation | Negative controls |
+|---|---|---|
+| B image | First post-grant frame in memory, labelled “Experiment — plocha neověřena”; operator matches the independently known one-run B marker and sees no A marker. | Wrong, mixed or ambiguous markers keep input disabled. Never retain the frame. |
+| B input delivery | Only after image confirmation and operator authorization, model one unmodified harmless key to an inert field. Require independent receipt from the field in B’s GUI **and** an observed nonreceipt from the A field. | A receives the key: fail. Missing witness or stream echo alone: indeterminate. No commands, shortcuts, second key or retry. |
+| Original A session continuity | Outside the modeled stream, follow the same logged-in A GUI session continuously from baseline through disconnect. | Logout or replacement fails even with the same account name; a gap or endpoint names alone is indeterminate. |
+
+Exercise the all-confirmed case and vary each witness independently. Record a wrong observation as failed and an unavailable or unattempted observation as indeterminate; only three confirmations count for this passage. No result transfers to reconnect, another user or SC6. The [T016 register](../../docs/standard-transport-evidence.json) leaves protected selection/grant on `26B131` unproved. Existing-permission setup of the markers, fields and witnesses is also unconfirmed. If unavailable, do not start; no manual GUI login as B, substitute account, service/permission changes or logout for cleanup.
+
+**Program alignment for the parent gate:** Yes. [CHARTER C10](../CHARTER.md), [program D02/D03](../SYNTHESIS.md) and the [M002 roadmap](../ROADMAP.md) retain pre-display/input surface proof; C9 is view-only. Carry this narrow clarification through the program owners without changing production criteria or milestone order. Exact owner wording:
+
+> M002 may prepare a separate offline synthetic test build under INTENT C15. For that test alone, after C10, C14, valid current-exchange M2 and a protected explicit grant of a separate B session, substitute the three C15 observations (B image, B input delivery, original A session continuity) for automatic grant-to-image/input binding. No production override or SC6 credit. A live passage requires review of the exact scope and technical prerequisites and separate U5 approval.
+
+Alignment and plan approval authorize no live implementation or attempt. C9, suspended C11, exhausted C12 and production acceptance retain their existing gates.
 
 ### C14 — exact D02 alignment for program-owner review
 
@@ -281,6 +308,8 @@ The following retained prior handoff documents the old recovery and native desig
 - **Pitfalls → tasks**: Future planning responsibilities, not task creation or wave assignment: P01 → lab authority/enrollment owner (wrong clone/run/GUID, replay/stale endpoint, independent bootstrap; M2-D03/D05); P02 → clone/baseline owner (independent hardware/account/channel identities and writes, rollback invalidation, collision refusal; M2-D02/D03); P03 → channel owner (no trust overwrite/circular enrollment; conditional strict SSH isolation only if selected; M2-D03); P04 → connectivity-policy/evidence owner (explicit no-NIC default; later approval and six dual-stack denial branches/controls; M2-D05); P05 → transfer/configuration owner (bounded synthetic allowlist/path/redaction, zero personal mounts/secrets/clipboard/folder/USB/unauthorized allowances in declared search space; M2-D03/D05); P06 → baseline restore owner (complete consistent shutdown closure and missing/mismatch refusal; M2-D02); P07 → recovery owner (no memory-save substitute or destructive sample fallback; M2-D02/D04); P08 → evidence/retention owner (exact mandatory cases, preserve red/prior/interrupted results before reset, concurrent namespaces; M2-D04/D05); P09 → lab signing/consent owner (separate identity, denied/revoked/changed/restore branches, no TCC copy or registration-as-authorization; M2-D01/D05); P10 → terms-gate owner (applicable macOS/Xcode/runner/source/artifact terms and acceptance provenance before dependent operations, never auto-accept); P11 → capacity/readiness owner (image-specific support/minimums, measured install/boot/suite/two-clone/staging disk/RAM/reserve with exact units, unknown/shortage blocked). These P IDs refer to current evidence-pitfalls.md headings, not archived program findings. DOCS-AUDIT queue 1 → documentation-alignment owner for docs/candidate-audit.md; queue 2 → same responsibility for docs/foundation-contracts.md; queue 3 → same responsibility for docs/native-proof-gates.md: explicitly absorb the approved fix-doc/planned: no rulings at legal planning, link existing .project/archive/001-synthetic-walkthrough-and-proof-contracts/research evidence, preserve pins and gates, verify only the bounded link claims without full-repo/M001 repeats. Do not mark them planned or assign task IDs here. M005 headless tasks/backend and M006 release regression remain their later owners, not lab implementation. Sources: evidence-pitfalls.md P01–P11; DOCS-AUDIT.md § User rulings/Remediation queue; INTENT.md C3/C4; ROADMAP.md M005/M006; LESSONS.md exact-format precedent.
 
 ## User rulings
+
+- 2026-11-29 — „Schválit výjimku (Recommended)“. Applied the C15 wording to charter, program synthesis and M002 roadmap for offline preparation only.
 
 - 2026-11-28 — „Schválit dodatek (Recommended)“. The exact C14 addendum is applied to program D02; no live attempt authorized.
 

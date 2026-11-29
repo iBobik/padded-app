@@ -4,7 +4,7 @@
 
 Project verify: `python3 -B Laboratory/Verification/project.py`
 
-Status: Build-repair draft at `8249626e`, `gsd-path/M002`. [Approved C14](../intent/INTENT.md#corrections) and the [applied D02 addendum](../SYNTHESIS.md#c14-clarification-of-d02--fingerprint-continuity-before-m1) supersede C13’s pre-M1 possession requirement on one production route. [M2-D18](../research/SYNTHESIS.md#m2-d18--c14-pin-check-before-m1-and-current-exchange-m2-before-login-2026-11-28) and [S60–S63](../research/evidence-stack.md#finding-s60--c14-replaces-c13s-pre-m1-possession-requirement-on-one-route) govern T007. C11 remains held; C12 is spent.
+Status: Build-repair draft at `2972aa74`, `gsd-path/M002`. [Approved C15](../intent/INTENT.md#corrections), the aligned [charter](../CHARTER.md#c15--separate-offline-observation-test), [D02](../SYNTHESIS.md#c15--separate-offline-observation-test) and [M002 roadmap](../ROADMAP.md#c15--separate-offline-observation-test) authorize planning a separate fixture-only build. [M2-D19](../research/SYNTHESIS.md#m2-d19--prepare-the-c15-observation-in-a-separate-offline-test-build-2026-11-29) and [S64–S68](../research/evidence-stack.md#finding-s64--a-separate-offline-build-can-exercise-the-observation-order) govern T017. C14/M2-D18 still governs production pin continuity and current-exchange M2; C9 is unchanged, C11 remains held and C12 is spent.
 
 C12 authority: [INTENT C12](../intent/INTENT.md#corrections), approved [charter correction](../CHARTER.md#c12--charter-correction-2026-11-25), [D02 clarification](../SYNTHESIS.md#c12--program-d02-clarification-2026-11-25), [M002 clarification](../ROADMAP.md#c12--m002-roadmap-clarification-2026-11-25), [M2-D16](../research/SYNTHESIS.md#m2-d16--plan-the-server-first-declaration-independently) and [S53–S55](../research/evidence-stack.md#finding-s53--the-server-declares-its-rfb-version-before-any-client-reply). The three upstream clarifications are applied. M2-D15 still stops C11 before contact; C12 changes no SC, production dependency or M003 entry condition.
 
@@ -29,14 +29,14 @@ Review depth: full
 Goal: Preserve landed T004's actual Safe console and own-view model walkthrough, exact source/build/link graph and receipt meanings. It is neither product UX nor signed native runner acceptance.
 Review depth: full
 
-## Wave 3 — independent offline C12 greeting reader
+## Wave 3 — separate offline C15 observation build and landed offline client work
 
-Goal: Preserve landed T005/T006/T013. T014 prepares a standalone reader, offline verifier and manual instructions in its own source tree. Verify the reviewed reader and adapter with fake transport/time; neither task nor wave review opens a socket. A match declares only a version. A stop yields no conclusion about service availability. No Product integration, SC6 credit or change to the wave-4 hold.
+Goal: Preserve landed T005/T006/T013/T014. [T017](../tasks/T017-offline-observation-build.md) opens a separate synthetic walkthrough: after simulated C10, C14, current M2 and protected separate-B grant, compare the first image with independent markers, authorize one modeled key and observe B receipt/A nonreceipt, then check continuous original-A session history through disconnect. Report each verdict separately. Vary witnesses and gate outcomes independently; no production switch, socket, credentials, retained images or OS input/account effects. The result proves only the offline build, never SC6.
 Review depth: full
 
 ## Wave 4 — documentary research before held Apple transport proof
 
-Goal: [T016](../tasks/T016-document-standard-transport-evidence.md) can run first after plan approval. Within eight public documentary requests, two candidate revisions and 45 minutes, record new independent evidence, contrary evidence and unknowns for exact 26B131 Standard profile applicability, transport provenance and current surface binding/invalidation. Verify report quality offline. T007 consumes the report at technical review; even a fully sourced report does not release T007. Its isolated selected-code proof and all manual gates below remain required.
+Goal: Preserve landed [T016](../tasks/T016-document-standard-transport-evidence.md) and its [documentary report](../../docs/standard-transport-evidence.json). It did not establish a protected separate-session grant on 26B131. T007's isolated selected-code proof and all manual gates below remain required.
 Review depth: full
 
 The three local references named in [T007](../tasks/T007-reviewed-transport-closure.md#approach) were exhausted at `84b1bf03`. T013's listener gate is not evidence about the protected session. The [selected-agent trace](../build/T007-selected-agent-frame-input-trace.md) links display, frame and input to one daemon port; it supplies no client-visible authenticated binding or timely revocation. Their dispositions stand; do not reinspect them.
@@ -76,17 +76,17 @@ Review depth: full
 
 ## Recovery and source ownership
 
-Nine landed tasks T001–T006 and T013–T015 are byte-frozen, including metadata, bases, logs, proofs and waves. T005 landed in `cb2d665` with isolated Verify and canonical Finder evidence; T006 landed in `d2e8926`. T013's isolated evidence is for its offline listener gate. These receipts apply to their recorded builds; none identifies a live peer.
+Ten landed tasks T001–T006 and T013–T016 are byte-frozen, including metadata, bases, logs, proofs and waves. T005 landed in `cb2d665` with isolated Verify and canonical Finder evidence; T006 landed in `d2e8926`. T013's isolated evidence is for its offline listener gate. These receipts apply to their recorded builds; none identifies a live peer.
 
 Prepared C10 recovery source is the PLAN/tasks at `fecb8429e2b343363c0ebee5eb8399b4eb5d3f2d`; preserved review directory `plan/build-recovery-fecb8429e2b343363c0ebee5eb8399b4eb5d3f2d/review` and older recovery sidecars are historical read-only material. [T007 static isolate preservation](../build/T007-demo-recovery-preservation.json) and original Logs are historical blocked evidence: no actual protocol cases and no accepted Verify. Do not recover those files into a runnable positive or execute their intentionally nonzero verifier to discover a profile.
 
-Current recovery source: PLAN/tasks at `8249626e` and its [preserved reviews](build-recovery-8249626ed71783955bc62aeb8bcb711bf5921fbe/review). T016 adds a documentary prerequisite to pending T007. Landed files, existing Logs and wave assignments are preserved.
+Current recovery source: PLAN/tasks at `2972aa74` and its [preserved reviews](build-recovery-2972aa7427dad0f88fb929aa6e08c4179659cb22/review). T017 is the sole new assignment. Landed files, existing Logs and wave assignments are preserved.
 
 Parent uses normal recovery approval and the runtime's `recovery_reviews` result. Use recorded isolated Verify/diffs for required reviews without landed-task redispatch/replay. Stop before T007 prepare-task/dispatch/Verify even if dependency-ready.
 
 ## Safe execution and proof boundaries
 
-The single C12 observation is complete ([result](../build/C12-result.txt)); no repeat or consent request. T016 permits bounded public documentary reads only; approval authorizes no target contact or product effects.
+The single C12 observation is complete ([result](../build/C12-result.txt)); no repeat or consent request. T016's intake is complete. For C15 a real protected grant and existing-permission setup of independent markers, fields and witnesses remain unconfirmed. No real passage without exact technical/scope review and separate U5; no manual GUI login B, substitute account, permission/service changes or logout cleanup.
 
 Frozen M001 root App/Sources/Tests/manifests/projects/inventories, archives and Laboratory Safe source/link/receipt meanings stay unchanged. Additive Product and native targets never broaden Safe scanners. No local INIT_PLAN.md/padded.sh/TODO.md execution/copy/commit. Readiness checks precede only dependent builds with scratch-confined probes; failure blocks without install/onboarding/license acceptance/developer-selection changes. Generated binaries/receipts/caches live in approved external scratch/retained locations, not source `files`; directory declarations are exhaustive owned source trees, including tests/imports/wiring/notice files. No task owns writable `.project` source paths.
 
@@ -173,6 +173,8 @@ All E1–E18/N1–N7 are criterion-bound; no held-out edges/judgment prohibition
 
 ## Dependency notes
 
+- T017 has no predecessors, consumers or shared files. Wave 3 places it before held T007 (wave 4), T012 and T008; its synthetic inputs need none of their outputs or U5. Dispatch after plan approval without waiting for the held chain. Its result does not release that chain.
+
 - T016 → T007 (wave 4): T007's manual intake consumes `docs/standard-transport-evidence.json` to identify supported, contrary and unresolved claims. An all-unknown report may satisfy T016; it cannot satisfy T007's technical gate. Stop before T007 preparation, dispatch or Verify pending independent review and all remaining inputs.
 
 - Preserve historical T001 → T002 LabContracts/baseline and manifest overlap, and T001/T002 → T004 LabContracts/LabTransactions/evidence/envelope/readiness contracts verbatim. T003 independent. Held T007 remains source-independent of T005/T006/T013; no ProductCore import or Apple compatibility from T006.
@@ -206,8 +208,8 @@ T011's distinct `Laboratory/Verification/project.py` runs ONCE at ship through p
 
 Parent owns pending-discussion scans, structural/full plan review, normal `pipeline_state.py approve --kind plan --expected-head` and exceptional amendment persistence; no --patch/--defer-checkpoint or state write by planner. Owner request retained verbatim: “Plán ke schválení mi vždy pak přeformuluj tak aby se dal dobře poslouchat jako audio a česky.”
 
-Suggested spoken playback: Plán přidává jednu výzkumnou úlohu. Z nových veřejných podkladů zjistíme, co lze doložit pro sestavení 26B131: který profil používá, odkud pochází kód pro přenos a podle čeho klient pozná, že obraz i vstup patří ke schválené ploše. Zvlášť prověříme, co se podle dokumentace stane při změně relace. U každého závěru uvedeme zdroj, rozpory a mezery. I výsledek „nevíme“ je platný. Ke službě se nepřipojíme a předchozí pokus nezopakujeme. Výzkumná zpráva sama neuvolní navazující úlohu.
+Suggested spoken playback: Plán přidává samostatnou testovací verzi. Vše proběhne nanečisto, bez připojení. Nejdřív si ověříme, že bez úspěšných kontrol a výslovného udělení oddělené relace neuvidíme obraz ani nepošleme klávesu. Pak vyhodnotíme tři otázky. Patří první obraz účtu B? Dostalo jednu neškodnou klávesu pole v B a pole v A ji nedostalo? Zůstala původní relace A přihlášená po celou dobu? Každá odpověď bude samostatná. Pokud obraz není jednoznačný, klávesu vůbec nepošleme. Ani tři kladné výsledky nedokládají chování skutečného Macu nebo splnění produkčních požadavků.
 
 ## Planning self-check
 
-Inventory: 16 contiguous IDs, eight full-review waves; wave sizes 3/2/4/2/1/1/1/2. Nine landed, one pending documentary task, six held/deferred. All six criteria, E1–E18/N1–N7 and three surface owners remain allocated. Parent owns plan review and approval handoff.
+Inventory: 17 contiguous IDs, eight full-review waves; wave sizes 3/2/5/2/1/1/1/2. Ten landed, one pending independent synthetic task, six held/deferred. All six criteria, E1–E18/N1–N7 and three surface owners remain allocated. Parent owns plan review and approval handoff.

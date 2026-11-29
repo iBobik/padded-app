@@ -356,3 +356,7 @@ by this clarification.
 ### C12 — M002 roadmap clarification (2026-11-25)
 
 Schedule C12 independently of the held T007/T012/T008 production chain. Review the exact one-attempt scope and stop conditions before requesting contact consent. Completion or failure changes no dependency, milestone acceptance or M003 entry condition.
+
+### C15 — separate offline observation test
+
+M002 may prepare a separate offline synthetic test build under INTENT C15. For that test alone, after C10, C14, valid current-exchange M2 and a protected explicit grant of a separate B session, substitute the three C15 observations (B image, B input delivery, original A session continuity) for automatic grant-to-image/input binding. No production override or SC6 credit. A live passage requires review of the exact scope and technical prerequisites and separate U5 approval.

@@ -164,3 +164,7 @@ musí před náhradním plánem sladit jejich vlastníci.
 ### C12 — CHARTER correction (2026-11-25)
 
 M002 may prepare a separate, one-attempt, pre-authentication observation of the server-declared RFB version on this Mac, solely within INTENT C12. Contact requires prior scope review and separate single-use consent.
+
+### C15 — separate offline observation test
+
+M002 may prepare a separate offline synthetic test build under INTENT C15. For that test alone, after C10, C14, valid current-exchange M2 and a protected explicit grant of a separate B session, substitute the three C15 observations (B image, B input delivery, original A session continuity) for automatic grant-to-image/input binding. No production override or SC6 credit. A live passage requires review of the exact scope and technical prerequisites and separate U5 approval.

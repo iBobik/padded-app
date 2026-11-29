@@ -750,3 +750,38 @@ conditions; C10's production preflight does not unblock or change it.
 - **Source**: [T007 public-source intake, disposition](../build/T007-public-source-intake.md); [owner-installed evidence, resource row and disposition](../build/T007-owner-installed-evidence.md); [INTENT C14, build-support limit](../intent/INTENT.md#corrections).
 - **Confidence**: high
 - **Why it matters here**: Required behavior can be specified under C14 while support on 26B131 remains unknown. The records establish neither support nor absence.
+
+## Finding: S64 — A separate offline build can exercise the observation order
+
+- **Claim**: A synthetic adapter can supply the test build with independently varied grant, frame and witness outcomes without opening a connection. The model must preserve the real order: fresh C10 before open; C14 protected atomic first-use enrollment or pin match before M1 (failure: no M1 or overwrite); current-exchange M2 before login acceptance; then a protected, explicit positive grant for a separate B session in that exchange before any frame or input. Denial, ambiguity or console sharing stops the run.
+- **Source**: [Approved intent, C14–C15](../intent/INTENT.md#corrections); [T016, Context and Approach](../tasks/T016-document-standard-transport-evidence.md).
+- **Confidence**: high
+- **Why it matters here**: Synthetic outcomes can demonstrate how the build responds, but cannot establish that the Mac supplied those events. The exception belongs only in the separate test build; production has no bypass.
+
+## Finding: S65 — The first B image is a prerequisite for one input
+
+- **Claim**: The operator needs distinct nonpersonal one-run markers on A and B, with B’s expected marker known independently of the stream. After the grant, only a first frame containing the B marker and no A marker can authorize input. Display it in memory with “Experiment — plocha neověřena”; retain no screenshot.
+- **Source**: [C15, observation 1](../intent/INTENT.md#corrections).
+- **Confidence**: high
+- **Why it matters here**: An incorrect or ambiguous frame leaves input disabled. A correct frame establishes only the image observation for that run.
+
+## Finding: S66 — Delivery requires a B-local positive and an A-local negative
+
+- **Claim**: For the single permitted unmodified, inert key, the prepared field running as B in B’s GUI session must acknowledge receipt locally, independently of the stream. The inert A field must be observed to receive nothing. A missing A witness cannot supply that negative.
+- **Source**: [C15, observation 2 and stop conditions](../intent/INTENT.md#corrections).
+- **Confidence**: high
+- **Why it matters here**: A stream echo cannot establish the recipient. A wrong recipient fails the run; a missing observation is indeterminate. Neither allows a retry.
+
+## Finding: S67 — Continuity requires observing the original A session through disconnect
+
+- **Claim**: An observer outside VNC must follow the original A GUI session from a preconnection baseline through disconnect, without logout or replacement. Seeing the same account name at both ends cannot distinguish uninterrupted use from a new session.
+- **Source**: [C15, observation 3 and setup constraints](../intent/INTENT.md#corrections).
+- **Confidence**: high
+- **Why it matters here**: Record image, key delivery and A continuity separately; only three confirmations establish success for that passage. Real setup of markers, fields and witnesses under existing permissions remains unconfirmed. If any cannot be prepared without manual B GUI login, account substitution or permission/service changes, do not start. Do not log accounts out as cleanup.
+
+## Finding: S68 — The protected grant on 26B131 remains unproved
+
+- **Claim**: T016 records no supporting evidence for a protected alternate-session grant on the selected direct Standard connection. The owner additionally reports an Okou example for another build and type 30 in Agent Desktop’s own client, distinct from its relay. Neither report establishes a protected B grant for this build and route.
+- **Source**: [T016 evidence register, `standardSelection`, `currentM2`, `authenticatedSelection` and `alternateGrant`](../../docs/standard-transport-evidence.json); owner reports in the C15 research assignment (not independently verified); [C15 scope and U5](../intent/INTENT.md#corrections).
+- **Confidence**: high
+- **Why it matters here**: An offline pass leaves real transport integrity, authentication, grant and all three on-Mac observations unproved. Any live passage requires the reviewed exact scope, technical prerequisites and separate U5. No result transfers to reconnect, another user or production SC6; C9, suspended C11 and exhausted C12 remain unchanged.
