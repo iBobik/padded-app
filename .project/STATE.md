@@ -291,3 +291,4 @@ it on completion. If this file and the artifacts disagree, the artifacts win
 - 2026-11-28 — plan — plan approved
 - 2026-11-28 — build — build started
 - 2026-11-28 — build — T016 landed and isolated documentary Verify passed; 32 claims, five negative controls. Owner-reported offer is not profile selection. No exact-build transport closure or client-verifiable surface binding; T007 remains held before dispatch.
+- 2026-11-29 — build — Owner requests isolated experimental image/input observation of B and continuity of A; no live run, no production SC6 credit. Return to Define.
