@@ -1,0 +1,26 @@
+--- a/Sources/CVNCBridge/bridge.c
++++ b/Sources/CVNCBridge/bridge.c
+@@ -171,2 +171,15 @@
+         c->client = NULL;
++        if (!c->error[0] && last_stage) {
++            switch (last_stage()) {
++            case 5: set_error(c, "Přihlášení přijato. Chybí podporovaná nabídka virtuální relace."); break;
++            case 51: set_error(c, "Přihlášení přijato. Pole jména konzole v nabídce je příliš dlouhé."); break;
++            case 52: set_error(c, "Přihlášení přijato. Odeslání žádosti o virtuální relaci selhalo."); break;
++            case 53:
++                if (!last_status || last_status() == UINT32_MAX)
++                    set_error(c, "Žádost o virtuální relaci byla odeslána. Klient nepřečetl platný výsledek verze 1.");
++                else snprintf(c->error, sizeof(c->error), "Virtuální relace nebyla potvrzena (poslední stav %u).", last_status());
++                break;
++            default: break;
++            }
++        }
+         if (!c->error[0]) snprintf(c->error, sizeof(c->error), "Screen Sharing handshake failed (stage=%u, flags=%u, allowed=%u, status=%u). Check the agent login, tunnel and Screen Sharing access.", last_stage ? last_stage() : 0, last_flags ? last_flags() : UINT32_MAX, last_allowed ? last_allowed() : UINT32_MAX, last_status ? last_status() : UINT32_MAX);
+--- a/scripts/test-session-rfb.py
++++ b/scripts/test-session-rfb.py
+@@ -71,2 +71,5 @@
+             info=struct.pack('!HII',1,4,0)+b'fixture-console\x00'
++            if mode == 'pending':
++                # Extended SessionInfo must not be copied into the selected name.
++                info = struct.pack('!HII',1,5,0) + b'fixture-console\x00'.ljust(64, b'\0') + bytes(8)
+             c.sendall(struct.pack('!H',len(info))+info)

@@ -1,0 +1,35 @@
+// Compiled in the pinned bridge translation unit (access to its private TMVNC).
+// Apple VirtualDisplay (0x1d), one display and one mode. Wire fields:
+// noVNC-ARD d699293, ard/hp/virtual-display.js. All numbers are big-endian.
+static void display_u32(uint8_t *out, uint32_t value) {
+    out[0] = value >> 24; out[1] = value >> 16; out[2] = value >> 8; out[3] = value;
+}
+static void display_mm(uint8_t *out, int points) {
+    float mm = points * (25.4f / 132);
+    uint32_t bits;
+    memcpy(&bits, &mm, sizeof(bits));
+    display_u32(out, bits);
+}
+int padded_resize_display(TMVNC *c, int width, int height, int pixels_w, int pixels_h) {
+    if (!c || !c->client || !virtual_session(c->client) || width < 1 || height < 1 ||
+        pixels_w < width || pixels_h < height || pixels_w > 8192 || pixels_h > 8192 ||
+        (int64_t)pixels_w * pixels_h > 16777216) return 0;
+    __typeof__(&WriteToRFBServer) write_message = dlsym(library, "WriteToRFBServer");
+    if (!write_message) return 0;
+    uint8_t message[196] = {29, 0, 0, 192, 0, 1, 0, 1};
+    uint8_t *record = message + 12;
+    record[1] = 184;
+    memcpy(record + 2, "Screen Sharing Virtual Display", sizeof("Screen Sharing Virtual Display"));
+    display_mm(record + 130, width);
+    display_mm(record + 134, height);
+    display_u32(record + 138, 8192);
+    display_u32(record + 142, 8192);
+    record[153] = 7;
+    record[155] = 1;
+    display_u32(record + 156, pixels_w);
+    display_u32(record + 160, pixels_h);
+    display_u32(record + 164, width);
+    display_u32(record + 168, height);
+    record[172] = 0x40; record[173] = 0x4e; // IEEE-754 binary64: 60 Hz
+    return write_message(c->client, (const char *)message, sizeof(message));
+}
