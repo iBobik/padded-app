@@ -2,6 +2,8 @@
 
 ## Cíl
 
+Aktuální aplikace se jmenuje **Padded**. Vyvíjí se v `Padded/`; sestavení a spuštění: `bash scripts/build-padded.sh --run`.
+
 Uživatel vybere doménu (běžný účet macOS) a otevře její plochu ve vlastním fullscreen Space bez ručního kopírování hesla. Obraz i vstup mají patřit zvolenému účtu B a místní relace A má zůstat zachovaná. Podrobnosti o rozsahu produktu zachycuje [původní zadání](../.project/CHARTER.md).
 
 ## Proč padla klíčová rozhodnutí
@@ -14,6 +16,10 @@ Uživatel vybere doménu (běžný účet macOS) a otevře její plochu ve vlast
 
 - [Záznam ověření nativního rozhraní a C15](../.project/review/wave-3.cycle1.md) dokládá průchod demo aplikací a 44 offline scénářů C15 s 388 kontrolovanými stavy okna. C15 funguje v simulaci; výsledky nejsou měřením na skutečných účtech.
 - Podle [pozorování vlastníka](../.project/build/T016-owner-type-offer.md) na macOS `26B131` server nabídl mimo jiné typ 33. Pozorování skončilo u nabídky: žádný typ nebyl vybrán, přihlašovací údaje nebyly odeslány a režim Standard klienta Apple nebyl vyzkoušen.
+- Dřívější varianta s přihlašovací klíčenkou v testu přečetla smyšlené heslo v prvním buildu; druhý build se stejným lokálním podpisovým pravidlem dostal `errSecAuthFailed`. Přístupová pravidla položky obsahovala `cdhash` prvního buildu. Pokus s Data Protection Keychain skončil `errSecMissingEntitlement`.
+- Běžný build nyní používá šifrované soubory v `Application Support/Padded/EncryptedCredentials` a Secure Enclave s `kSecAttrAccessibleWhenUnlockedThisDeviceOnly` a `.biometryCurrentSet`. Původní položky klíčenky a soubory `TestCredentials` se automaticky nepřesouvají; heslo domény lze zadat znovu. [Test se dvěma podepsanými buildy](../scripts/check-padded-keychain.sh) na tomto Macu bez registrovaného otisku ověřil, že se při odmítnutém uložení nevytvoří žádné úložiště. Odemčení druhým buildem, zrušení výzvy a chování při zamčeném Macu zůstávají k ověření na Macu s Touch ID.
+- Stejný test v režimu `mock` prošel bez registrovaného otisku: druhý podepsaný build přečetl smyšlené heslo po simulovaném schválení, odmítl simulované zrušení, zamčení i čtení bez interakce a pak položku odstranil. Mock nahrazuje správu klíče a Touch ID jen v testovacích binárkách; šifrování hesla a souborové úložiště používají běžný `LoginStore`.
+- [Screen Sharing na `26B131`: klient, server a meze důkazů](apple-screen-sharing-26B131.md) shrnuje identitu komponent, privátní API, implementace RSA/SRP, výběr relace a návrh měření obrazu, vstupu a kontinuity A. Rozlišuje místní pozorování od kódu třetích stran a návrhu testu.
 
 ## Co zůstává otevřené
 

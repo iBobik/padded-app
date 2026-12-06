@@ -1,0 +1,24 @@
+--- a/src/libvncclient/vncviewer.c
++++ b/src/libvncclient/vncviewer.c
+@@ -370,4 +370,13 @@
+ }
+ 
++static __thread int (*terminal_mac_socket_ready)(int, void *);
++static __thread void *terminal_mac_socket_context;
++
++void terminal_mac_set_socket_callback(int (*callback)(int, void *), void *context)
++{
++  terminal_mac_socket_ready = callback;
++  terminal_mac_socket_context = context;
++}
++
+ static rfbBool rfbInitConnection(rfbClient* client)
+ {
+@@ -388,4 +397,7 @@
+   /* Initialise the VNC connection, including reading the password */
+ 
++  if (terminal_mac_socket_ready && !terminal_mac_socket_ready(client->sock, terminal_mac_socket_context))
++    return FALSE;
++
+   if (!InitialiseRFBConnection(client))
+     return FALSE;

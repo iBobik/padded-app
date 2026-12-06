@@ -5,3 +5,9 @@
 /ProtocolProof/.build/
 /PaddedSynthetic.xcodeproj/xcuserdata/
 /PaddedSynthetic.xcodeproj/project.xcworkspace/
+
+# Local project plans
+/INIT_PLAN.md
+/TODO.md
+/.opencode/plan/
+/.project/plan/

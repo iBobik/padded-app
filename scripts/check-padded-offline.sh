@@ -1,0 +1,13 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+work="$(mktemp -d "${TMPDIR:-/tmp}/padded-offline.XXXXXX")"
+trap 'rm -rf "$work"' EXIT
+
+xcrun swiftc -parse-as-library Padded/WindowResolution.swift \
+  Tests/PaddedResolution/ResolutionChecks.swift -o "$work/resolution"
+"$work/resolution"
+
+xcrun swiftc Padded/DesktopSurface.swift Tests/PaddedSurface/main.swift -o "$work/surface"
+"$work/surface"
