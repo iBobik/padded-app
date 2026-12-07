@@ -87,11 +87,14 @@ private func check() async throws {
           ["onboarding", "editor", "resize"].contains(args[2]) else {
         throw Failure.wrongArguments
     }
-    guard let password = try await LoginStore.load("test") else { throw Failure.missingLogin }
+    func loadPassword() async throws -> String {
+        guard let password = try await LoginStore.load("test") else { throw Failure.missingLogin }
+        return password
+    }
     let client = Connection()
     let resumed = Connection()
     do {
-        try await client.open(account: "test", password: password)
+        try await client.open(account: "test", password: loadPassword)
         if args.last == "resize" {
             try await checkResolution(client)
             await client.close()
@@ -118,7 +121,7 @@ private func check() async throws {
         }
         await client.close()
 
-        try await resumed.open(account: "test", password: password)
+        try await resumed.open(account: "test", password: loadPassword)
         if args.last == "editor" {
             _ = try await waitForPage(resumed) { $0.editor(contains: marker) }
             print("PASS: same typed marker visible after reconnect.")

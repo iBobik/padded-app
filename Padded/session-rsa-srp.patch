@@ -1,0 +1,39 @@
+--- a/src/libvncclient/rfbclient.c
++++ b/src/libvncclient/rfbclient.c
+@@ -1148,3 +1148,5 @@
+ }
++
++#include "padded_screen_sharing_auth.inc"
+ 
+ /*
+@@ -1169,2 +1171,9 @@
+   rfbClientSetClientData(client, &terminalMacClockOriginTag, (void *)(uintptr_t)tm_monotonic_microseconds());
++  if (padded_rfb_authenticated(client)) {
++    DefaultSupportedMessages(client);
++    client->major = 3;
++    client->minor = 889;
++    goto client_init;
++  }
++
+   if (!ReadFromRFBServer(client, pv, sz_rfbProtocolVersionMsg)) return FALSE;
+@@ -1398,3 +1407,4 @@
+   }
+ 
++client_init:
+   tm_stage = 4;
+--- a/src/libvncclient/vncviewer.c
++++ b/src/libvncclient/vncviewer.c
+@@ -371,10 +371,12 @@
+ 
++extern int padded_rfb_authenticated(rfbClient *client);
++
+ static rfbBool rfbInitConnection(rfbClient* client)
+ {
+   /* Unless we accepted an incoming connection, make a TCP connection to the
+      given VNC server */
+ 
+-  if (!client->listenSpecified) {
++  if (!client->listenSpecified && !padded_rfb_authenticated(client)) {
+     if (!client->serverHost)
+       return FALSE;
+     if (client->destHost) {

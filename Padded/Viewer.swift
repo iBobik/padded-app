@@ -1,4 +1,5 @@
 import SwiftUI
+import CryptoKit
 import os
 
 private struct ViewerError: LocalizedError {
@@ -67,21 +68,69 @@ actor Connection {
     @discardableResult
     nonisolated func cancelOpening() -> Bool { opening.cancel() }
 
-    func open(account: String, password: String) throws {
+    @MainActor
+    func open(account: String, password: () async throws -> String) async throws {
+        let trust = ScreenSharingTrust.local
+        try await withTaskCancellationHandler {
+            do {
+                try Task.checkCancellation()
+                let key = try await readHostKey()
+                try Task.checkCancellation()
+                let attempt = try trust.begin(fingerprint: Data(SHA256.hash(data: key)))
+                defer { trust.end(attempt) }
+                let secret = try await password()
+                try Task.checkCancellation()
+                try trust.check(attempt)
+                try await authenticate(key: key, account: account, password: secret)
+                try Task.checkCancellation()
+                try trust.confirm(attempt)
+                try await finishOpening()
+                try Task.checkCancellation()
+            } catch {
+                await close()
+                throw error
+            }
+        } onCancel: {
+            self.cancelOpening()
+        }
+    }
+
+    private func readHostKey() throws -> Data {
         guard !opening.isCancelled else { throw CancellationError() }
         guard tm_vnc_available() != 0 else { throw ViewerError("Chybí knihovna virtuálních relací.") }
-        guard let client = tm_vnc_create("127.0.0.1", 5900, account, password) else {
+        guard let client = tm_vnc_create("127.0.0.1", 5900, "", "") else {
             throw ViewerError("VNC klienta se nepodařilo vytvořit.")
         }
         handle = client
-        defer { opening.finish() }
-        let connected = padded_vnc_connect(client, { socket, context in
+        var der = [UInt8](repeating: 0, count: 294)
+        let received = padded_vnc_read_host_key(client, &der, { socket, context in
             guard let context else { return 0 }
             let cancellation = Unmanaged<OpeningCancellation>.fromOpaque(context).takeUnretainedValue()
             return cancellation.watch(socket) ? 1 : 0
         }, Unmanaged.passUnretained(opening).toOpaque())
         guard !opening.isCancelled else { throw CancellationError() }
-        guard connected != 0 else { throw ViewerError(String(cString: tm_vnc_error(client))) }
+        guard received != 0 else { throw ViewerError(String(cString: tm_vnc_error(client))) }
+        return Data(der)
+    }
+
+    private func authenticate(key: Data, account: String, password: String) throws {
+        guard !opening.isCancelled, let handle else { throw CancellationError() }
+        guard !account.isEmpty, account.utf8.count <= 63, password.utf8.count <= 63,
+              !account.utf8.contains(0), !password.utf8.contains(0)
+        else { throw ViewerError("ARD vyžaduje jméno a heslo do 63 bajtů bez nulového znaku.") }
+        let accepted = key.withUnsafeBytes { bytes in
+            padded_vnc_authenticate(handle, bytes.bindMemory(to: UInt8.self).baseAddress, account, password)
+        }
+        guard !opening.isCancelled else { throw CancellationError() }
+        guard accepted != 0 else { throw ViewerError(String(cString: tm_vnc_error(handle))) }
+    }
+
+    private func finishOpening() throws {
+        guard !opening.isCancelled, let handle else { throw CancellationError() }
+        defer { opening.finish() }
+        let connected = padded_vnc_finish(handle)
+        guard !opening.isCancelled else { throw CancellationError() }
+        guard connected != 0 else { throw ViewerError(String(cString: tm_vnc_error(handle))) }
     }
 
     enum Update { case unchanged, waiting, frame(CGImage) }
@@ -180,6 +229,7 @@ actor Connection {
     }
 
     func close() {
+        opening.finish()
         try? input(.release)
         if let handle { tm_vnc_destroy(handle) }
         handle = nil
@@ -234,17 +284,17 @@ final class Viewer: ObservableObject {
             await previousClose?.value
             guard connection === client else { return }
             do {
-                let secret = try await (entered.isEmpty ? LoginStore.load(user) : entered)
-                guard connection === client else { return }
-                guard let secret, !secret.isEmpty else { throw ViewerError("Pro tento účet zadej heslo ručně.") }
-                guard !user.isEmpty, user.utf8.count <= 63, secret.utf8.count <= 63,
-                      !user.utf8.contains(0), !secret.utf8.contains(0)
-                else { throw ViewerError("ARD vyžaduje jméno a heslo do 63 bajtů bez nulového znaku.") }
-                try await client.open(account: user, password: secret)
+                try await client.open(account: user) {
+                    let secret = try await (entered.isEmpty ? LoginStore.load(user) : entered)
+                    guard let secret, !secret.isEmpty else {
+                        throw ViewerError("Pro tento účet zadej heslo ručně.")
+                    }
+                    return secret
+                }
                 guard connection === client else { return }
                 var storageNote = ""
                 if !entered.isEmpty {
-                    do { try LoginStore.save(secret, for: user) }
+                    do { try LoginStore.save(entered, for: user) }
                     catch { storageNote = " Heslo nebylo uloženo: \(error.localizedDescription)" }
                 }
                 status = "Připojeno jako \(user)." + storageNote
@@ -326,6 +376,17 @@ final class Viewer: ObservableObject {
 struct PaddedApp: App {
     @NSApplicationDelegateAdaptor(Workspace.self) private var workspace
 
+    private func forgetScreenSharingIdentity() {
+        let alert = NSAlert()
+        alert.messageText = "Zapomenout identitu místního serveru?"
+        alert.informativeText = "Padded při příštím připojení přijme nový klíč Screen Sharing. Pokračuj jen tehdy, pokud změnu očekáváš."
+        alert.addButton(withTitle: "Zrušit")
+        alert.addButton(withTitle: "Zapomenout")
+        guard alert.runModal() == .alertSecondButtonReturn else { return }
+        do { try ScreenSharingTrust.local.forget() }
+        catch { NSAlert(error: error).runModal() }
+    }
+
     var body: some Scene {
         Window("Padded · Domény", id: "domains") {
             DomainOverview(workspace: workspace)
@@ -346,6 +407,8 @@ struct PaddedApp: App {
                 Button("Okna aplikace v doméně") {
                     workspace.focusedViewer?.enqueue(.shortcut(key: 0xff54, modifier: 0xffe3))
                 }.disabled(workspace.focusedViewer == nil)
+                Divider()
+                Button("Zapomenout identitu místního serveru…", action: forgetScreenSharingIdentity)
             }
         }
     }

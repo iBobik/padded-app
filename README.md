@@ -38,3 +38,25 @@ workflow for a specific commit, see
 
 Run `bash scripts/check-padded-offline.sh` on macOS to check display sizing and
 desktop input without a VNC connection.
+
+## License and source
+
+Padded is distributed under [GPL-3.0-or-later](LICENSE). See
+[third-party notices](THIRD_PARTY_NOTICES.md) for bundled components. Each
+release includes its complete corresponding source as a separate download.
+On Apple Silicon with macOS 26+, Xcode tools, CMake and Perl, unpack that archive
+and run `bash scripts/build-padded.sh --adhoc` for a locally signed build with
+no project certificate. The dependency archives included in the download let
+the build run without downloading source. The app is built at
+`.build/padded-adhoc/Padded.app`.
+
+## Local Screen Sharing identity
+
+Padded requires Apple RSA/SRP (RFB security type 33) on `127.0.0.1:5900`.
+It remembers the first RSA public key after successful authentication and checks
+the fingerprint before unlocking a saved password on later connections. If
+Screen Sharing legitimately changes its key, choose **Relace → Zapomenout
+identitu místního serveru…** and reconnect. There is no fallback to type 30.
+
+The fingerprint checks key continuity. It is not independent verification of
+the first key or proof that subsequent display and input traffic is protected.

@@ -2,14 +2,16 @@
 
 The [release workflow](../.github/workflows/release.yml) builds the tip commit
 of each push to `master` on a GitHub-hosted macOS runner. Changes only to the
-cask do not trigger builds. The workflow signs the app and its bundled
-libraries with the project's self-signed certificate and creates a GitHub
-artifact attestation for the **final ZIP**.
+cask do not trigger builds. A separate runner signs the prepared app and
+its session library with the project's self-signed certificate. The workflow
+attests both the **final ZIP** and the **complete corresponding source**
+archive, `Padded-<commit>-source.tar.gz`.
 
 The full source commit SHA is the version. The `build-<SHA>` Git tag is
 created during publication to host the release; it does not trigger the build.
 Before updating the Homebrew cask, the workflow downloads and verifies the ZIP
-at the same public URL Homebrew will use. If `master` moves while a build is
+at the same public URL Homebrew will use and checks the public source archive.
+If `master` moves while a build is
 running, that build cannot overwrite the cask for a newer commit.
 
 ## Check the downloaded ZIP
@@ -32,6 +34,12 @@ running, that build cannot overwrite the cask for a newer commit.
      --signer-digest "$EXPECTED_COMMIT" \
      --deny-self-hosted-runners
    ```
+
+To verify the corresponding source archive, use the same `gh attestation verify`
+command with `Padded-$EXPECTED_COMMIT-source.tar.gz` in place of the ZIP.
+The source archive contains the exact Padded checkout and three pinned
+dependency archives under `dependencies/`, with checksums in `SHA256SUMS`.
+See the [build instructions](../README.md#license-and-source).
 
 ## What this establishes
 

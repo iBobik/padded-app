@@ -11,3 +11,7 @@ xcrun swiftc -parse-as-library Padded/WindowResolution.swift \
 
 xcrun swiftc Padded/DesktopSurface.swift Tests/PaddedSurface/main.swift -o "$work/surface"
 "$work/surface"
+
+xcrun swiftc -parse-as-library Padded/ScreenSharingTrust.swift \
+  Tests/PaddedScreenSharing/TrustChecks.swift -o "$work/screen-sharing-trust"
+"$work/screen-sharing-trust"

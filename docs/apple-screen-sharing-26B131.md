@@ -32,6 +32,8 @@ U typu 33 (Apple RSA/SRP) je nutné rozlišit klíč předložený serverem, kli
 
 Otisk poprvé získaný jen z tohoto spojení znamená důvěru při prvním použití (TOFU). Shoda otisku příště potvrzuje shodu **předloženého klíče**. Pro tento požadavek Padded nevyžaduje před `M1` důkaz držení soukromé části; takový důkaz pro přesný build také nebyl doložen. Samotný klíč z cache není nové předložení klíče. Chybí-li na novém spojení požadovaný klíč, nelze shodu zaznamenat.
 
+Padded načítá klíč při každém připojení. Stav důvěry testuje `bash scripts/check-padded-offline.sh`. Po sestavení lze spustit `bash scripts/check-padded-rsa-srp.sh` (pro ad hoc sestavení přidat `.build/padded-adhoc`). Syntetický test používá dvojici lokálních socketů bez skutečného Screen Sharing serveru či účtu.
+
 ## 3. Udělení oddělené relace a první obraz
 
 **Statický podklad z přesného buildu:** `screensharingd` identifikovaný v oddílu 1 obsahuje odkaz končící `ScreensharingDaemon/SessionSelectPhase.c` a diagnostické texty `SessionSelect_HandleCommand result %d`, `viewer deny request virtual session error` a `do not request screen updates because at session select`. Lze je zkontrolovat bez připojení pomocí `strings -arch arm64e` nad `Contents/MacOS/screensharingd` v uvedeném bundle. To přímo dokládá obsah binárky a naznačuje zvláštní fázi výběru; nejde o log z běžící relace. Text neidentifikuje autentizační profil, neukazuje kontrolu integrity žádosti či odpovědi a neslibuje čekání po udělení až na připravenost pomocníka. REA evidence `ev_0937001d02f9ebb45bb4f6e78d27b48e4281d113950649a6cfaffda56db38bbc` identifikuje analyzovaný řez a jeho dispatch metadata; uvedené texty byly přečteny zvlášť pomocí `strings`.

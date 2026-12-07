@@ -4,8 +4,10 @@ set -euo pipefail
 commit="$GITHUB_SHA"
 tag="build-$commit"
 archive="Padded-$commit-arm64.zip"
-asset="$RUNNER_TEMP/padded-release/$archive"
-url="https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/$archive"
+sources="Padded-$commit-source.tar.gz"
+artifact="$RUNNER_TEMP/padded-release"
+release_url="https://github.com/$GITHUB_REPOSITORY/releases/download/$tag"
+url="$release_url/$archive"
 scratch="$(mktemp -d "$RUNNER_TEMP/padded-publish.XXXXXX")"
 trap 'rm -rf "$scratch"' EXIT
 
@@ -23,6 +25,19 @@ verify_provenance() {
     --deny-self-hosted-runners
 }
 
+verify_provenance "$artifact/$archive"
+verify_provenance "$artifact/$sources"
+
+push_release_ref() {
+  local authorization
+  authorization="$(printf 'x-access-token:%s' "${PADDED_PUBLISH_TOKEN:?}" | base64 -w 0)"
+  printf '::add-mask::%s\n' "$authorization"
+  GIT_CONFIG_COUNT=1 \
+    GIT_CONFIG_KEY_0=http.https://github.com/.extraheader \
+    GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $authorization" \
+    git push origin "$1"
+}
+
 # The tag is an output of the master build, used only to host its GitHub Release.
 if git ls-remote --exit-code origin "refs/tags/$tag" >/dev/null; then
   git fetch --no-tags origin "refs/tags/$tag"
@@ -33,42 +48,43 @@ if git ls-remote --exit-code origin "refs/tags/$tag" >/dev/null; then
 else
   status=$?
   if [[ "$status" != 2 ]]; then exit "$status"; fi
-  verify_provenance "$asset"
-  git push origin "$commit:refs/tags/$tag"
+  push_release_ref "$commit:refs/tags/$tag"
 fi
 
 if ! draft="$(gh release view "$tag" --json isDraft --jq '.isDraft')"; then
   gh release create "$tag" --verify-tag --draft \
-    --title "Padded $commit" --notes "Source commit: \`$commit\`. See [release verification](https://github.com/$GITHUB_REPOSITORY/blob/$commit/docs/VERIFYING_RELEASES.md)."
+    --title "Padded $commit" --notes "Source commit: \`$commit\`. [Complete corresponding source]($release_url/$sources). See [release verification](https://github.com/$GITHUB_REPOSITORY/blob/$commit/docs/VERIFYING_RELEASES.md)."
   draft=true
 fi
 
 if [[ "$draft" == true ]]; then
-  # On retry, keep an existing attested asset even if the build was repeated.
-  draft_asset="$scratch/draft/$archive"
+  # On retry, keep existing attested assets even if the build was repeated.
   mkdir "$scratch/draft"
   assets="$(gh release view "$tag" --json assets --jq '.assets[].name')"
-  if grep -Fxq "$archive" <<< "$assets"; then
-    gh release download "$tag" --pattern "$archive" --output "$draft_asset"
-    verify_provenance "$draft_asset"
-  else
-    verify_provenance "$asset"
-    gh release upload "$tag" "$asset"
-    draft_asset="$asset"
-  fi
+  for name in "$archive" "$sources"; do
+    if grep -Fxq "$name" <<< "$assets"; then
+      gh release download "$tag" --pattern "$name" --output "$scratch/draft/$name"
+      verify_provenance "$scratch/draft/$name"
+    else
+      gh release upload "$tag" "$artifact/$name"
+      cp "$artifact/$name" "$scratch/draft/$name"
+    fi
+  done
   gh release edit "$tag" --draft=false --verify-tag --latest=false
 fi
 
 # Fetch the same public URL as Homebrew, with no release token in the request.
-public_asset="$scratch/$archive"
-curl --fail --silent --show-error --location --retry 4 --retry-all-errors --max-time 120 \
-  "$url" --output "$public_asset"
-if [[ "$draft" == true ]] && ! cmp -s "$draft_asset" "$public_asset"; then
-  echo 'The public download differs from the uploaded artifact.' >&2
-  exit 1
-fi
-verify_provenance "$public_asset"
-sha256="$(sha256sum "$public_asset" | cut -d ' ' -f 1)"
+for name in "$archive" "$sources"; do
+  public_asset="$scratch/$name"
+  curl --fail --silent --show-error --location --retry 4 --retry-all-errors --max-time 120 \
+    "$release_url/$name" --output "$public_asset"
+  if [[ "$draft" == true ]] && ! cmp -s "$scratch/draft/$name" "$public_asset"; then
+    echo "The public download differs from the uploaded artifact: $name" >&2
+    exit 1
+  fi
+  verify_provenance "$public_asset"
+done
+sha256="$(sha256sum "$scratch/$archive" | cut -d ' ' -f 1)"
 
 cask=Casks/padded.rb
 cat > "$scratch/padded.rb" <<RUBY
@@ -106,7 +122,7 @@ git -c user.name='github-actions[bot]' \
     -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
     commit -m "Update Padded cask to $commit"
 # A normal push also rejects a concurrent update after the fetch above.
-if ! git push origin "HEAD:$GITHUB_REF"; then
+if ! push_release_ref "HEAD:$GITHUB_REF"; then
   git fetch --no-tags origin "$GITHUB_REF"
   if [[ "$(git rev-parse FETCH_HEAD)" == "$commit" ]]; then
     echo 'The publishing token must be allowed to update master directly.' >&2
