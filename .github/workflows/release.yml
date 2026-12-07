@@ -41,7 +41,9 @@ jobs:
           brew list --versions openssl@4 || brew install openssl@4
           "$(brew --prefix openssl@4)/bin/openssl" version
           bash scripts/check-padded-keychain.sh - mock
-      - name: Build, sign with the project certificate and verify the ZIP
+      - name: Prepare and test the project signing identity
+        id: signing
+        timeout-minutes: 2
         env:
           PADDED_CODESIGN_IDENTITY: ${{ vars.PADDED_CODESIGN_IDENTITY }}
           CERTIFICATE_P12_BASE64: ${{ secrets.PADDED_CERTIFICATE_P12_BASE64 }}
@@ -52,33 +54,73 @@ jobs:
           signing="$(mktemp -d "$RUNNER_TEMP/padded-signing.XXXXXX")"
           keychain="$signing/release.keychain-db"
           certificate="$signing/codesign.pem"
-          cleanup() {
-            if [[ -s "$certificate" ]]; then
-              sudo -n security remove-trusted-cert -d "$certificate" 2>/dev/null || true
-            fi
-            security delete-keychain "$keychain" 2>/dev/null || true
-            rm -rf "$signing"
+          p12="$signing/certificate.p12"
+          trap 'rm -f "$p12"' EXIT
+
+          log() {
+            printf '[%s] %s\n' "$(date -u '+%H:%M:%SZ')" "$1"
           }
-          trap cleanup EXIT
+
+          log 'Creating and unlocking the temporary keychain'
           password="$(openssl rand -hex 32)"
           echo "::add-mask::$password"
           security create-keychain -p "$password" "$keychain"
           security set-keychain-settings -lut 3600 "$keychain"
           security unlock-keychain -p "$password" "$keychain"
-          printf '%s' "$CERTIFICATE_P12_BASE64" | base64 -D > "$signing/certificate.p12"
-          security import "$signing/certificate.p12" -k "$keychain" -P "$CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          log 'Importing the signing identity'
+          printf '%s' "$CERTIFICATE_P12_BASE64" | base64 -D > "$p12"
+          security import "$p12" -k "$keychain" -P "$CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          rm "$p12"
+          unset CERTIFICATE_P12_BASE64 CERTIFICATE_PASSWORD
+          log 'Setting key access for codesign'
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" >/dev/null
+          unset password
+          security list-keychains -d user -s "$keychain" /Library/Keychains/System.keychain
+          security list-keychains -d user
           security find-certificate -a -c "$PADDED_CODESIGN_IDENTITY" -p "$keychain" > "$certificate"
           if [[ "$(grep -c '^-----BEGIN CERTIFICATE-----$' "$certificate")" != 1 ]]; then
             echo 'The PKCS#12 must contain one certificate matching PADDED_CODESIGN_IDENTITY.' >&2
             exit 1
           fi
-          # This VM is disposable. Trust the public certificate for code signing on this runner only.
+          # The VM discards the temporary keychain and trust settings when the job ends.
+          log 'Trusting the public certificate for code signing on the runner'
           sudo -n security add-trusted-cert -d -r trustRoot -p codeSign \
             -k /Library/Keychains/System.keychain "$certificate"
-          rm "$signing/certificate.p12"
-          unset CERTIFICATE_P12_BASE64 CERTIFICATE_PASSWORD password
-          PADDED_CODESIGN_KEYCHAIN="$keychain" bash scripts/build-padded.sh --release "$GITHUB_SHA"
+
+          log 'Checking valid code-signing identities'
+          identities="$(security find-identity -v -p codesigning "$keychain")"
+          printf '%s\n' "$identities"
+          fingerprint="$(awk -F '"' -v identity="$PADDED_CODESIGN_IDENTITY" '
+            $2 == identity {
+              sub(/^[[:space:]]*[0-9]+\)[[:space:]]*/, "", $1)
+              sub(/[[:space:]]+$/, "", $1)
+              print $1
+            }
+          ' <<< "$identities")"
+          if [[ ! "$fingerprint" =~ ^[[:xdigit:]]{40}$ ]]; then
+            echo 'Expected exactly one valid identity matching PADDED_CODESIGN_IDENTITY.' >&2
+            exit 1
+          fi
+
+          log 'Testing codesign with the imported private key'
+          probe="$signing/probe"
+          printf 'int main(void) { return 0; }\n' | xcrun clang -x c - -o "$probe"
+          codesign --force --timestamp=none --keychain "$keychain" --sign "$fingerprint" "$probe"
+          codesign --verify --strict --test-requirement "=certificate leaf = H\"$fingerprint\"" "$probe"
+          log 'Test signature verified'
+          printf 'directory=%s\nfingerprint=%s\n' "$signing" "$fingerprint" >> "$GITHUB_OUTPUT"
+
+      - name: Build, sign with the project certificate and verify the ZIP
+        timeout-minutes: 10
+        env:
+          SIGNING_DIR: ${{ steps.signing.outputs.directory }}
+          SIGNING_FINGERPRINT: ${{ steps.signing.outputs.fingerprint }}
+        run: |
+          set -euo pipefail
+          signing="$SIGNING_DIR"
+          PADDED_CODESIGN_KEYCHAIN="$signing/release.keychain-db" \
+            PADDED_CODESIGN_IDENTITY="$SIGNING_FINGERPRINT" \
+            bash scripts/build-padded.sh --release "$GITHUB_SHA"
           mkdir -p release
           archive="release/Padded-$GITHUB_SHA-arm64.zip"
           ditto -c -k --sequesterRsrc --keepParent .build/padded-release/Padded.app "$archive"
