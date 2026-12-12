@@ -19,15 +19,38 @@ enum {
     PADDED_HASH_SIZE = 64
 };
 
+// Queried synchronously by the bridge, before the connection executor yields.
+static __thread const char *padded_auth_error;
+static __thread int padded_peer_closed;
+const char *padded_rfb_auth_error(void) { return padded_auth_error; }
+
+static int padded_auth_diagnostics(void)
+{
+    const char *enabled = getenv("TERMINAL_MAC_VNC_DIAGNOSTICS");
+    return enabled && strcmp(enabled, "1") == 0;
+}
+
+static int padded_io_failure(const char *reason)
+{
+    if (padded_auth_diagnostics())
+        fprintf(stderr, "Padded RSA/SRP: %s\n", reason);
+    return 0;
+}
+
 static int padded_wait(int socket, short events, uint64_t deadline)
 {
     for (;;) {
         uint64_t now = tm_monotonic_microseconds();
-        if (!now || now >= deadline) return 0;
+        if (!now) return padded_io_failure("clock unavailable");
+        if (now >= deadline) return padded_io_failure("deadline expired");
         struct pollfd fd = { .fd = socket, .events = events };
         int ready = poll(&fd, 1, (int)((deadline - now + 999) / 1000));
         if (ready < 0 && errno == EINTR) continue;
-        return ready > 0 && (fd.revents & events);
+        if (ready == 0) return padded_io_failure("deadline expired");
+        if (ready < 0) return padded_io_failure("poll failed");
+        if (fd.revents & events) return 1;
+        padded_peer_closed = (fd.revents & POLLHUP) != 0;
+        return padded_io_failure(padded_peer_closed ? "peer disconnected" : "socket error");
     }
 }
 
@@ -37,7 +60,11 @@ static int padded_read(int socket, void *buffer, size_t length, uint64_t deadlin
     while (length && padded_wait(socket, POLLIN, deadline)) {
         ssize_t count = recv(socket, next, length, MSG_DONTWAIT);
         if (count < 0 && (errno == EINTR || errno == EAGAIN)) continue;
-        if (count <= 0) return 0;
+        if (count <= 0) {
+            padded_peer_closed = count == 0 || errno == ECONNRESET;
+            if (count < 0) return padded_io_failure("receive failed");
+            return padded_io_failure(next == buffer ? "peer closed" : "peer closed mid-read");
+        }
         next += count;
         length -= (size_t)count;
     }
@@ -48,15 +75,23 @@ static int padded_write(int socket, const void *buffer, size_t length, uint64_t 
 {
     // Apple's auth framing expects each full request in one write.
     // A partial write is fatal; don't send its remainder as another packet.
-    return padded_wait(socket, POLLOUT, deadline) &&
-           send(socket, buffer, length, MSG_DONTWAIT) == (ssize_t)length;
+    if (!padded_wait(socket, POLLOUT, deadline)) return 0;
+    ssize_t sent = send(socket, buffer, length, MSG_DONTWAIT);
+    if (sent < 0) return padded_io_failure("send failed");
+    return sent == (ssize_t)length || padded_io_failure("partial write");
 }
 
 static int padded_read_blob(int socket, uint8_t *bytes, uint32_t length, uint64_t deadline)
 {
     uint8_t header[4];
-    return padded_read(socket, header, sizeof(header), deadline) &&
-           tm_u32(header) == length && padded_read(socket, bytes, length, deadline);
+    if (!padded_read(socket, header, sizeof(header), deadline)) return 0;
+    uint32_t received_length = tm_u32(header);
+    if (received_length != length) {
+        if (padded_auth_diagnostics())
+            fprintf(stderr, "Padded RSA/SRP frame length: expected %u, received %u\n", length, received_length);
+        return 0;
+    }
+    return padded_read(socket, bytes, length, deadline);
 }
 
 static EVP_PKEY *padded_decode_key(const uint8_t der[PADDED_KEY_SIZE])
@@ -87,13 +122,23 @@ int padded_rfb_read_host_key(rfbClient *client, uint8_t der[PADDED_KEY_SIZE])
     uint8_t count, offered[255], reply[301];
     int socket = client->sock;
     uint64_t deadline = tm_monotonic_microseconds() + 5000000;
-    if (!padded_read(socket, banner, sizeof(banner), deadline) ||
-        memcmp(banner, version, sizeof(banner)) != 0 ||
-        !padded_write(socket, version, sizeof(banner), deadline) ||
+    padded_peer_closed = 0;
+    if (!padded_read(socket, banner, sizeof(banner), deadline)) {
+        padded_auth_error = padded_peer_closed
+            ? "Sdílení obrazovky ukončilo spojení před přihlášením. Heslo se ještě nepoužilo. Zkus to za několik minut."
+            : "Sdílení obrazovky neodpovědělo při navazování spojení. Heslo se ještě nepoužilo. Zkus to později.";
+        return 0;
+    }
+    padded_auth_error = "Místní server nepodporuje očekávanou verzi Sdílení obrazovky.";
+    if (memcmp(banner, version, sizeof(banner)) != 0) return 0;
+    padded_auth_error = "Sdílení obrazovky neposkytlo nabídku přihlášení. Zkus to později.";
+    if (!padded_write(socket, version, sizeof(banner), deadline) ||
         !padded_read(socket, &count, 1, deadline) || !count ||
-        !padded_read(socket, offered, count, deadline) ||
-        !memchr(offered, PADDED_RSA_SRP, count) ||
-        !padded_write(socket, request, sizeof(request), deadline) ||
+        !padded_read(socket, offered, count, deadline)) return 0;
+    padded_auth_error = "Sdílení obrazovky nenabídlo požadované přihlášení RSA/SRP (typ 33).";
+    if (!memchr(offered, PADDED_RSA_SRP, count)) return 0;
+    padded_auth_error = "Nepodařilo se načíst a ověřit veřejný klíč Sdílení obrazovky.";
+    if (!padded_write(socket, request, sizeof(request), deadline) ||
         !padded_read_blob(socket, reply, sizeof(reply), deadline) ||
         tm_u16(reply) != 1 || tm_u32(reply + 2) != PADDED_KEY_SIZE || reply[300] != 0)
         return 0;
@@ -102,6 +147,7 @@ int padded_rfb_read_host_key(rfbClient *client, uint8_t der[PADDED_KEY_SIZE])
     if (!key) return 0;
     EVP_PKEY_free(key);
     memcpy(der, reply + 6, PADDED_KEY_SIZE);
+    padded_auth_error = NULL;
     return 1;
 }
 
@@ -224,6 +270,7 @@ done:
 
 int padded_rfb_authenticate(rfbClient *client, const uint8_t *der, const char *username, const char *password)
 {
+    padded_auth_error = "Nepodařilo se zahájit přihlášení ke Sdílení obrazovky.";
     if (!*password || strlen(password) > 63) return 0;
     int socket = client->sock;
     uint64_t deadline = tm_monotonic_microseconds() + 5000000;
@@ -232,26 +279,46 @@ int padded_rfb_authenticate(rfbClient *client, const uint8_t *der, const char *u
     uint8_t proof[1080] = {
         0, 0, 4, 52, 1, 0, 'R', 'S', 'A', '1', 0, 2, 2, 170, 0, 0, 2, 166, 2, 0
     };
-    if (!padded_send_username(socket, der, username, deadline) ||
-        !padded_read_blob(socket, challenge, sizeof(challenge), deadline))
-        return 0;
+    const char *failure = "username request";
+    int ok = 0;
+    if (!padded_send_username(socket, der, username, deadline)) goto done;
+    failure = "challenge response";
+    if (!padded_read_blob(socket, challenge, sizeof(challenge), deadline)) goto done;
 
     proof[532] = 64;
     proof[598] = 80;
     memcpy(proof + 599, challenge + 1085, 80);
     proof[679] = 16;
     const uint8_t final_header[] = {0, 0, 0, 2, 0, 92, 0, 0, 0, 88, 64};
-    int ok = padded_srp_proofs(challenge, password, proof + 20, proof + 533, m2, wrap_key) &&
-             RAND_bytes(proof + 680, 16) == 1 &&
-             padded_write(socket, proof, sizeof(proof), deadline) &&
-             padded_read_blob(socket, final, sizeof(final), deadline) &&
-             memcmp(final, final_header, sizeof(final_header)) == 0 &&
-             CRYPTO_memcmp(m2, final + 11, sizeof(m2)) == 0 &&
-             final[75] == 16 && memcmp(final + 92, "\0\0\0\0\0\0", 6) == 0 &&
-             padded_read(socket, result, sizeof(result), deadline) && tm_u32(result) == 0 &&
-             // The existing Apple encrypted-input messages use the first 16 bytes.
-             tm_store_auth_key(client, wrap_key);
-    if (ok) client->authScheme = PADDED_RSA_SRP;
+    failure = "challenge validation";
+    if (!padded_srp_proofs(challenge, password, proof + 20, proof + 533, m2, wrap_key)) goto done;
+    failure = "client proof request";
+    if (RAND_bytes(proof + 680, 16) != 1 || !padded_write(socket, proof, sizeof(proof), deadline)) goto done;
+    failure = "server proof response";
+    padded_auth_error = "Sdílení obrazovky nepotvrdilo přihlášení. Pokud se heslo změnilo, zadej nové. Po více pokusech může být nutné několik minut počkat.";
+    if (!padded_read_blob(socket, final, sizeof(final), deadline)) goto done;
+    failure = "server proof format";
+    padded_auth_error = "Odpověď Sdílení obrazovky má neplatný formát. Připojení bylo zastaveno.";
+    if (memcmp(final, final_header, sizeof(final_header)) != 0 ||
+        final[75] != 16 || memcmp(final + 92, "\0\0\0\0\0\0", 6) != 0) goto done;
+    failure = "server proof M2";
+    padded_auth_error = "Ověření identity serveru při přihlášení selhalo. Připojení bylo zastaveno.";
+    if (CRYPTO_memcmp(m2, final + 11, sizeof(m2)) != 0) goto done;
+    failure = "security result";
+    padded_auth_error = "Sdílení obrazovky neodeslalo výsledek přihlášení. Zkus to později.";
+    if (!padded_read(socket, result, sizeof(result), deadline)) goto done;
+    padded_auth_error = "Sdílení obrazovky přihlášení odmítlo. Zkontroluj oprávnění účtu ke sdílení obrazovky.";
+    if (tm_u32(result) != 0) goto done;
+    failure = "input key storage";
+    padded_auth_error = "Nepodařilo se připravit klíč pro vzdálený vstup.";
+    // The existing Apple encrypted-input messages use the first 16 bytes.
+    if (!tm_store_auth_key(client, wrap_key)) goto done;
+    client->authScheme = PADDED_RSA_SRP;
+    padded_auth_error = NULL;
+    ok = 1;
+done:
+    if (!ok && padded_auth_diagnostics())
+        fprintf(stderr, "Padded RSA/SRP stopped at %s\n", failure);
     OPENSSL_cleanse(wrap_key, sizeof(wrap_key));
     OPENSSL_cleanse(m2, sizeof(m2));
     OPENSSL_cleanse(proof, sizeof(proof));

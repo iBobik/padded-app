@@ -50,7 +50,35 @@ def send_blob(peer, body):
     peer.sendall(struct.pack("!I", len(body)) + body)
 
 
-def authenticate(peer, openssl, key, public_key, bad_proof):
+def select_session(peer, case):
+    assert receive(peer, 1) == b"\xc1"
+    if case == "no-session-offer":
+        peer.sendall(bytes(24))
+        assert peer.recv(1) == b""
+        return "virtual session rejected"
+
+    pixel_format = struct.pack("!BBBBHHHBBB3x", 32, 24, 0, 1, 255, 255, 255, 16, 8, 0)
+    desktop = b"\0\0" + struct.pack("!I", 4) + bytes(16) + b"fixture-agent\0"
+    peer.sendall(struct.pack("!HH", 2, 2) + pixel_format + struct.pack("!I", len(desktop)) + desktop)
+    name = b"fixture-console\0".ljust(64, b"\0")
+    offer = struct.pack("!HII", 1, 5, 0) + name + bytes(8)
+    peer.sendall(struct.pack("!H", len(offer)) + offer)
+    # Keep the entire version-1 command identical to the GitHub release.
+    assert receive(peer, 74) == struct.pack("!HHIBB", 72, 1, 0, 2, 0) + name
+    status = 1 if case == "virtual-denied" else 0
+    peer.sendall(struct.pack("!HHI", 80, 1, status) + bytes(74))
+    if status:
+        assert peer.recv(1) == b"", "Client sent session setup after denial"
+        return "virtual session rejected"
+
+    assert receive(peer, 66)[0] == 33  # ViewerInfo
+    assert receive(peer, 4) == bytes([10, 0, 0, 1])
+    assert receive(peer, 8) == bytes([13, 1, 0, 0, 0, 0, 0, 0])
+    assert receive(peer, 8) == bytes([21, 0, 0, 0, 0, 0, 0, 0])
+    return "virtual session selected"
+
+
+def authenticate(peer, openssl, key, public_key, case):
     assert receive(peer, 15) == b"\x21\x00\x00\x00\x0a\x01\x00RSA1" + bytes(4)
     send_blob(peer, struct.pack("!HI", 1, len(public_key)) + public_key + b"\0")
     username = receive(peer, 654)
@@ -91,17 +119,20 @@ def authenticate(peer, openssl, key, public_key, bad_proof):
     m1 = sha512(xor_ng, sha512(b""), salt, public_a, public_b, session)
     assert proof[533:597] == m1
 
+    if case == "missing-server-proof":
+        peer.shutdown(socket.SHUT_WR)
+        assert peer.recv(1) == b""
+        return "Pokud se heslo změnilo"
+
     m2 = sha512(public_a, m1, session)
-    if bad_proof:
+    if case == "wrong-m2":
         m2 = bytes([m2[0] ^ 1]) + m2[1:]
     final = struct.pack("!IHHHB", 2, 92, 0, 88, 64) + m2 + b"\x10" + bytes(22)
     peer.sendall(struct.pack("!I", len(final)) + final + bytes(4))
-    if bad_proof:
+    if case == "wrong-m2":
         assert peer.recv(1) == b"", "ClientInit sent despite invalid M2"
-    else:
-        assert receive(peer, 1) == b"\xc1"
-        peer.sendall(bytes(24))  # No session offer; the client must close.
-        assert peer.recv(1) == b""
+        return "Ověření identity serveru"
+    return select_session(peer, case)
 
 
 def exercise(client, openssl, key, public_key, case):
@@ -112,20 +143,25 @@ def exercise(client, openssl, key, public_key, case):
         child.close()
         peer.settimeout(8)
         try:
-            peer.sendall(VERSION)
-            assert receive(peer, 12) == VERSION
+            if case in ("no-banner", "silent-server"):
+                if case == "no-banner":
+                    peer.shutdown(socket.SHUT_WR)
+                assert peer.recv(1) == b""
+                expected = "ukončilo spojení" if case == "no-banner" else "neodpovědělo"
+            else:
+                peer.sendall(VERSION)
+                assert receive(peer, 12) == VERSION
             if case == "type-30-only":
                 peer.sendall(b"\x01\x1e")
                 assert peer.recv(1) == b"", "Client selected a legacy type"
-                expected = "key rejected"
-            else:
+                expected = "nenabídlo požadované přihlášení"
+            elif case not in ("no-banner", "silent-server"):
                 peer.sendall(b"\x02\x1e\x21")
-                authenticate(peer, openssl, key, public_key, bad_proof=case == "wrong-m2")
-                expected = "proof accepted" if case == "valid" else "proof rejected"
+                expected = authenticate(peer, openssl, key, public_key, case)
         finally:
             peer.close()
         output, _ = process.communicate(timeout=8)
-        assert process.returncode == 0 and output.strip() == expected, output
+        assert process.returncode == 0 and expected in output.strip(), output
 
 
 def main():
@@ -138,9 +174,10 @@ def main():
             stderr=subprocess.DEVNULL, check=True,
         )
         public_key = subprocess.check_output([openssl, "pkey", "-in", str(key), "-pubout", "-outform", "DER"])
-        for case in ("valid", "wrong-m2", "type-30-only"):
+        for case in ("valid", "virtual-denied", "no-session-offer", "wrong-m2", "type-30-only",
+                     "no-banner", "silent-server", "missing-server-proof"):
             exercise(client, openssl, key, public_key, case)
-    print("PASS: synthetic type-33 authentication, wrong server proof, and no type-30 fallback")
+    print("PASS: type 33, version-1 virtual session selection and denial, wrong M2, and no type-30 fallback")
 
 
 if __name__ == "__main__":

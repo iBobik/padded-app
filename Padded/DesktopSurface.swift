@@ -18,6 +18,8 @@ enum DesktopInput {
 struct DesktopSurface: NSViewRepresentable {
     let frame: CGImage
     let enabled: Bool
+    let fillsViewport: Bool
+    let accessibilityGranted: Bool
     let send: (DesktopInput) -> Void
     let detach: () -> Void
 
@@ -25,9 +27,11 @@ struct DesktopSurface: NSViewRepresentable {
     func updateNSView(_ viewport: DesktopViewport, context: Context) {
         let view = viewport.surface
         view.frameImage = frame
+        view.fillsViewport = fillsViewport
         viewport.updateGeometry()
         view.send = send
         view.detach = detach
+        view.accessibilityGranted = accessibilityGranted
         if view.enabled != enabled {
             view.enabled = enabled
             if enabled { view.captureFocus() }
@@ -38,7 +42,7 @@ struct DesktopSurface: NSViewRepresentable {
 
 final class DesktopViewport: NSScrollView {
     let surface = DesktopView()
-    private var previousImageSize: CGSize = .zero
+    private var previousImageSize: CGSize?
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -61,14 +65,23 @@ final class DesktopViewport: NSScrollView {
 
     func updateGeometry() {
         guard let image = surface.frameImage else { return }
-        if !hasHorizontalScroller { hasHorizontalScroller = true }
-        if !hasVerticalScroller { hasVerticalScroller = true }
+        let scrolls = !surface.fillsViewport
+        if hasHorizontalScroller != scrolls { hasHorizontalScroller = scrolls }
+        if hasVerticalScroller != scrolls { hasVerticalScroller = scrolls }
         let pixel = 1 / (window?.backingScaleFactor ?? 1)
         let viewport = contentView.bounds.size
         let imageSize = CGSize(width: CGFloat(image.width) * pixel, height: CGFloat(image.height) * pixel)
-        let size = CGSize(width: max(viewport.width, imageSize.width), height: max(viewport.height, imageSize.height))
+        let size = scrolls
+            ? CGSize(width: max(viewport.width, imageSize.width), height: max(viewport.height, imageSize.height))
+            : viewport
         if size != surface.frame.size { surface.setFrameSize(size) }
-        if previousImageSize != imageSize {
+        if !scrolls {
+            if contentView.bounds.origin != .zero {
+                contentView.scroll(to: .zero)
+                reflectScrolledClipView(contentView)
+            }
+            previousImageSize = nil
+        } else if previousImageSize != imageSize {
             contentView.scroll(to: CGPoint(x: 0, y: max(0, size.height - viewport.height)))
             reflectScrolledClipView(contentView)
             previousImageSize = imageSize
@@ -78,7 +91,15 @@ final class DesktopViewport: NSScrollView {
 
 final class DesktopView: NSView {
     var frameImage: CGImage? { didSet { needsDisplay = true } }
+    var fillsViewport = false { didSet { if oldValue != fillsViewport { needsDisplay = true } } }
     var enabled = false
+    var accessibilityGranted = false {
+        didSet {
+            guard oldValue != accessibilityGranted else { return }
+            unregisterSystemShortcuts()
+            registerSystemShortcuts()
+        }
+    }
     var send: ((DesktopInput) -> Void)?
     var detach: (() -> Void)?
     private var mask: Int32 = 0
@@ -101,10 +122,13 @@ final class DesktopView: NSView {
             options: .defaultTap, eventsOfInterest: mask, callback: { _, type, event, data in
                 guard let data else { return Unmanaged.passUnretained(event) }
                 let view = Unmanaged<DesktopView>.fromOpaque(data).takeUnretainedValue()
-                if type == .tapDisabledByTimeout, let tap = view.shortcutTap {
-                    CGEvent.tapEnable(tap: tap, enable: true)
-                }
-                guard NSApp.isActive, view.window?.isOnActiveSpace == true, view.focused else {
+                 if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
+                     if view.capturesSystemShortcuts, let tap = view.shortcutTap {
+                         CGEvent.tapEnable(tap: tap, enable: true)
+                     }
+                     return Unmanaged.passUnretained(event)
+                 }
+                 guard view.capturesSystemShortcuts else {
                     return Unmanaged.passUnretained(event)
                 }
                 let keyCode = event.getIntegerValueField(.keyboardEventKeycode)
@@ -135,12 +159,11 @@ final class DesktopView: NSView {
     }
 
     private func registerSystemShortcuts() {
-        guard focused, symbolicHotKeyMode == nil, spotlightHandler == nil, shortcutTap == nil else { return }
-        if AXIsProcessTrusted() {
+        guard capturesSystemShortcuts, symbolicHotKeyMode == nil, spotlightHandler == nil, shortcutTap == nil else { return }
+        if accessibilityGranted {
             symbolicHotKeyMode = PushSymbolicHotKeyMode(OptionBits(kHIHotKeyModeAllDisabledExceptUniversalAccess))
         }
-        if installShortcutTap() { return }
-        if symbolicHotKeyMode != nil { return }
+        if installShortcutTap() || symbolicHotKeyMode != nil { return }
         // Fall back to Carbon registration for Spotlight if an event tap is unavailable.
         var type = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
         let id = EventHotKeyID(signature: 0x50564453, id: 1)
@@ -153,7 +176,8 @@ final class DesktopView: NSView {
                 return OSStatus(eventNotHandledErr)
             }
             let view = Unmanaged<DesktopView>.fromOpaque(data).takeUnretainedValue()
-            if view.focused { view.send?(.shortcut(key: 0x20, modifier: 0xffe7)) }
+            guard view.capturesSystemShortcuts else { return OSStatus(eventNotHandledErr) }
+            view.send?(.shortcut(key: 0x20, modifier: 0xffe7))
             return noErr
         }, 1, &type, Unmanaged.passUnretained(self).toOpaque(), &spotlightHandler)
         guard installed == noErr else { return }
@@ -210,6 +234,7 @@ final class DesktopView: NSView {
 
     private var destination: CGRect {
         guard let image = frameImage else { return .zero }
+        if fillsViewport { return bounds }
         let scale = 1 / (window?.backingScaleFactor ?? 1)
         let size = CGSize(width: CGFloat(image.width) * scale, height: CGFloat(image.height) * scale)
         var rect = CGRect(x: bounds.midX - size.width / 2, y: bounds.midY - size.height / 2,
@@ -258,6 +283,7 @@ final class DesktopView: NSView {
         super.viewWillMove(toWindow: newWindow)
     }
     private var focused: Bool { enabled && window?.isKeyWindow == true && window?.firstResponder === self }
+    private var capturesSystemShortcuts: Bool { focused && NSApp.isActive && window?.isOnActiveSpace == true }
 
     private func position(_ event: NSEvent, clamp: Bool = false) -> (Int32, Int32)? {
         let rect = destination

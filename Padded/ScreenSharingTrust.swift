@@ -4,9 +4,13 @@ import Darwin
 @MainActor
 final class ScreenSharingTrust {
     static let local = ScreenSharingTrust {
-        try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
-                                    appropriateFor: nil, create: false)
-            .appendingPathComponent("Padded/ScreenSharingHostKey.sha256")
+        let support = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                                 appropriateFor: nil, create: false)
+        #if PADDED_TEST_APP
+        return support.appendingPathComponent("Padded/TestCredentials/ScreenSharingHostKey.sha256")
+        #else
+        return support.appendingPathComponent("Padded/ScreenSharingHostKey.sha256")
+        #endif
     }
 
     struct Attempt {

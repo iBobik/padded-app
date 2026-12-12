@@ -39,6 +39,16 @@ workflow for a specific commit, see
 Run `bash scripts/check-padded-offline.sh` on macOS to check display sizing and
 desktop input without a VNC connection.
 
+**Relace → Otestovat místní schránku…** checks a sample with Unicode text,
+HTML and a link on two temporary pasteboards. It also checks that a file
+selection is rejected. It does not access the general clipboard or transfer
+data between accounts.
+
+**Relace → Nekomprimovaný obraz RAW pro nová připojení** requests uncompressed
+video on subsequent connections. This trades more local traffic for less
+compression work. Leave it off for the default ZRLE preference. Reconnect
+after toggling to compare modes at the same display size.
+
 ## License and source
 
 Padded is distributed under [GPL-3.0-or-later](LICENSE). See

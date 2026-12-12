@@ -15,3 +15,7 @@ xcrun swiftc Padded/DesktopSurface.swift Tests/PaddedSurface/main.swift -o "$wor
 xcrun swiftc -parse-as-library Padded/ScreenSharingTrust.swift \
   Tests/PaddedScreenSharing/TrustChecks.swift -o "$work/screen-sharing-trust"
 "$work/screen-sharing-trust"
+
+xcrun swiftc -parse-as-library Padded/ClipboardPayload.swift \
+  Tests/PaddedDomainAgent/ClipboardChecks.swift -o "$work/clipboard"
+"$work/clipboard"

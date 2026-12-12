@@ -21,9 +21,10 @@ func attribute(_ element: AXUIElement, _ key: String) -> CFTypeRef? {
 func descendants(_ root: AXUIElement) -> [AXUIElement] {
     [root] + (attribute(root, "AXChildren") as? [AXUIElement] ?? []).flatMap(descendants)
 }
-func window(_ title: String = "Padded · test") -> AXUIElement? {
+func window(_ title: String? = nil) -> AXUIElement? {
     (attribute(application, "AXWindows") as? [AXUIElement])?.first {
-        attribute($0, "AXTitle") as? String == title
+        if let title { return attribute($0, "AXTitle") as? String == title }
+        return attribute($0, "AXIdentifier") as? String == "domain-desktop:test"
     }
 }
 func first(_ predicate: (AXUIElement) -> Bool) -> AXUIElement? {
@@ -83,6 +84,9 @@ if !autoFullscreen {
 wait("desktop without windowed controls") {
     let fullscreen = window().flatMap { attribute($0, "AXFullScreen") as? Bool } == true
     return fullscreen && surfaceSize() != nil && button("Celá obrazovka") == nil && button("Odpojit") == nil
+}
+wait("fullscreen session menu") {
+    first { attribute($0, "AXIdentifier") as? String == "session-menu" } != nil
 }
 guard first({ attribute($0, "AXDescription") as? String == "Panel relace" }) == nil
 else { fail("Unexpected panel over the desktop") }

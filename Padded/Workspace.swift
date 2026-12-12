@@ -1,4 +1,5 @@
 import SwiftUI
+import OpenDirectory
 
 @MainActor
 final class Workspace: NSObject, ObservableObject, NSApplicationDelegate {
@@ -10,6 +11,7 @@ final class Workspace: NSObject, ObservableObject, NSApplicationDelegate {
     @Published private(set) var account: String
     @Published private(set) var profiles: [String]
     @Published private(set) var labels: [String: String]
+    @Published private var accountFullNames: [String: String]
     @Published var password = ""
     @Published private var openDesktops: [OpenDesktop]
     @Published private(set) var focusedViewer: Viewer?
@@ -19,7 +21,21 @@ final class Workspace: NSObject, ObservableObject, NSApplicationDelegate {
     private var restorationStarted = false
     private var terminating = false
 
-    override convenience init() { self.init(defaults: .standard) }
+    override convenience init() {
+        #if PADDED_TEST_APP
+        let defaults = UserDefaults.standard
+        defaults.removeVolatileDomain(forName: UserDefaults.argumentDomain)
+        defaults.setVolatileDomain([
+            "didMigrateLocalVNCPreferences": true,
+            "localAccounts": ["test"],
+            "lastAccount": "test",
+            "openDesktops": Data()
+        ], forName: UserDefaults.argumentDomain)
+        self.init(defaults: defaults)
+        #else
+        self.init(defaults: .standard)
+        #endif
+    }
 
     init(defaults: UserDefaults) {
         self.defaults = defaults
@@ -37,6 +53,7 @@ final class Workspace: NSObject, ObservableObject, NSApplicationDelegate {
         let selected = defaults.string(forKey: "lastAccount") ?? ""
         account = profiles.contains(selected) ? selected : profiles.first ?? ""
         labels = defaults.dictionary(forKey: "accountLabels") as? [String: String] ?? [:]
+        accountFullNames = profiles.reduce(into: [:]) { $0[$1] = Self.localFullName(for: $1) }
         var seen = Set<String>()
         let saved = defaults.data(forKey: "openDesktops")
             .flatMap { try? JSONDecoder().decode([OpenDesktop].self, from: $0) } ?? []
@@ -54,8 +71,27 @@ final class Workspace: NSObject, ObservableObject, NSApplicationDelegate {
     func saveProfile(account user: String, label: String) {
         if !profiles.contains(user) { profiles.append(user); profiles.sort() }
         labels[user] = label.isEmpty ? nil : label
+        accountFullNames[user] = Self.localFullName(for: user)
+        windows[user]?.rename(displayName(for: user))
         persistProfiles()
         select(user)
+    }
+
+    func displayName(for user: String) -> String {
+        accountFullNames[user] ?? labels[user] ?? user
+    }
+
+    func fullName(for user: String) -> String? {
+        accountFullNames[user] ?? Self.localFullName(for: user)
+    }
+
+    private static func localFullName(for user: String) -> String? {
+        guard !user.isEmpty, user.utf8.count <= 63, !user.utf8.contains(0),
+              let node = try? ODNode(session: ODSession.default(), type: ODNodeType(kODNodeTypeLocalNodes)),
+              let record = try? node.record(withRecordType: kODRecordTypeUsers, name: user, attributes: [kODAttributeTypeFullName]),
+              let names = try? record.values(forAttribute: kODAttributeTypeFullName) as? [String] else { return nil }
+        return names.lazy.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .first { !$0.isEmpty }
     }
 
     func removeProfile(_ user: String) throws {
@@ -63,6 +99,7 @@ final class Workspace: NSObject, ObservableObject, NSApplicationDelegate {
         try LoginStore.remove(user.trimmingCharacters(in: .whitespacesAndNewlines))
         profiles.removeAll { $0 == user }
         labels.removeValue(forKey: user)
+        accountFullNames.removeValue(forKey: user)
         persistProfiles()
         if account == user { select(profiles.first ?? "") }
     }
@@ -72,6 +109,9 @@ final class Workspace: NSObject, ObservableObject, NSApplicationDelegate {
     func showSelected(fullscreen: Bool, showDomains: @escaping () -> Void) {
         let user = account
         guard profiles.contains(user) else { return }
+        #if PADDED_TEST_APP
+        guard user == "test" else { return }
+        #endif
         if let desktop = windows[user] {
             desktop.bringToFront()
             return
@@ -104,6 +144,14 @@ final class Workspace: NSObject, ObservableObject, NSApplicationDelegate {
     func restore(showDomains: @escaping () -> Void) {
         guard !restorationStarted else { return }
         restorationStarted = true
+        #if PADDED_TEST_APP
+        if CommandLine.arguments.contains("--prompt-password") {
+            openDesktops = [OpenDesktop(account: "test", fullscreen: false)]
+            open("test", password: nil, showDomains: showDomains)
+        } else {
+            showSelected(fullscreen: false, showDomains: showDomains)
+        }
+        #else
         let restored = openDesktops.filter { windows[$0.account] == nil }
         // Create the regular windows before entering any fullscreen Space, so a
         // saved windowed desktop stays on the regular desktop.
@@ -112,6 +160,7 @@ final class Workspace: NSObject, ObservableObject, NSApplicationDelegate {
             open(desktop.account, password: nil, showDomains: showDomains)
         }
         restoreFullscreen(restored.filter(\.fullscreen).map(\.account)[...])
+        #endif
     }
 
     private func restoreFullscreen(_ remaining: ArraySlice<String>) {
@@ -159,13 +208,25 @@ final class Workspace: NSObject, ObservableObject, NSApplicationDelegate {
             self.forgetDesktop(user)
         }
         if let password { viewer.connect(password: password) }
-        window.show(viewer: viewer, showDomains: showDomains)
+        #if PADDED_TEST_APP
+        let title = "Padded Test · \(user)"
+        #else
+        let title = displayName(for: user)
+        #endif
+        window.show(viewer: viewer, title: title, showDomains: showDomains)
         return window
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         terminating = true
         return .terminateNow
+    }
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        let names = profiles.reduce(into: [String: String]()) { $0[$1] = Self.localFullName(for: $1) }
+        guard names != accountFullNames else { return }
+        accountFullNames = names
+        for (user, window) in windows { window.rename(displayName(for: user)) }
     }
 
     private func forgetDesktop(_ user: String) {

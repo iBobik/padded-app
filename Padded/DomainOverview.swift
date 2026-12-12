@@ -1,10 +1,27 @@
 import SwiftUI
 import ApplicationServices
 
-enum AccessibilityPermission {
+@MainActor
+final class AccessibilityPermission: ObservableObject {
+    static let shared = AccessibilityPermission()
+    @Published private(set) var granted = AXIsProcessTrusted()
+
+    private init() {
+        let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.refresh() }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+    }
+
+    func refresh() {
+        let trusted = AXIsProcessTrusted()
+        if granted != trusted { granted = trusted }
+    }
+
     static func request() {
         let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true]
         _ = AXIsProcessTrustedWithOptions(options as CFDictionary)
+        shared.refresh()
     }
 }
 
@@ -18,7 +35,7 @@ struct DomainOverview: View {
     @State private var label = ""
     @State private var confirmingRemoval = false
     @State private var removalError: String?
-    @State private var hasAccessibilityPermission = AXIsProcessTrusted()
+    @ObservedObject private var accessibility = AccessibilityPermission.shared
 
     private func editor(existing: Bool) {
         self.existing = existing
@@ -77,7 +94,7 @@ struct DomainOverview: View {
                     get: { workspace.account },
                     set: { if let selected = $0, workspace.profiles.contains(selected) { workspace.select(selected) } }
                 )) { account in
-                    Label(workspace.labels[account] ?? account,
+                    Label(workspace.displayName(for: account),
                           systemImage: workspace.isOpen(account) ? "macwindow" : "desktopcomputer")
                         .tag(account)
                 }
@@ -90,7 +107,7 @@ struct DomainOverview: View {
                     let isOpen = workspace.isOpen(workspace.account)
                     Label("MÍSTNÍ DOMÉNA", systemImage: "desktopcomputer").font(.caption).foregroundStyle(.secondary)
                     HStack {
-                        Text(workspace.labels[workspace.account] ?? workspace.account).font(.largeTitle.bold())
+                        Text(workspace.displayName(for: workspace.account)).font(.largeTitle.bold())
                         Spacer()
                         Button("Upravit profil") { editor(existing: true) }
                         Button("Odstranit profil", role: .destructive) {
@@ -134,20 +151,20 @@ struct DomainOverview: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if !hasAccessibilityPermission {
+            if !accessibility.granted {
                 permissionBanner
                 Divider()
             }
             domainSplit
         }.frame(minWidth: 640, minHeight: 380)
         .onAppear {
-            hasAccessibilityPermission = AXIsProcessTrusted()
+            accessibility.refresh()
             DispatchQueue.main.async {
                 workspace.restore { openWindow(id: "domains") }
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            hasAccessibilityPermission = AXIsProcessTrusted()
+            accessibility.refresh()
         }
         .onChange(of: workspace.account) { _, _ in removalError = nil }
         .alert("Odstranit profil?", isPresented: $confirmingRemoval, presenting: workspace.account) { account in
@@ -157,7 +174,7 @@ struct DomainOverview: View {
             }
             Button("Zrušit", role: .cancel) {}
         } message: { account in
-            Text("Profil „\(workspace.labels[account] ?? account)“ a jeho uložené heslo zmizí z Padded. Účet macOS zůstane zachován.")
+            Text("Profil „\(workspace.displayName(for: account))“ a jeho uložené heslo zmizí z Padded. Účet macOS zůstane zachován.")
         }
         .sheet(isPresented: $editing) {
             VStack(alignment: .leading, spacing: 14) {
@@ -165,7 +182,11 @@ struct DomainOverview: View {
                 Text("Profil odkazuje na existující účet na tomto Macu.").foregroundStyle(.secondary)
                 Group {
                     TextField("Krátké jméno účtu", text: $user).disabled(existing)
-                    TextField("Zobrazovaný název (volitelný)", text: $label)
+                    if let fullName = workspace.fullName(for: profileAccount) {
+                        LabeledContent("Zobrazovaný název", value: fullName)
+                    } else {
+                        TextField("Náhradní popisek (volitelný)", text: $label)
+                    }
                 }.onSubmit(saveProfile)
                 if duplicateProfile { Text("Profil tohoto účtu už existuje.").foregroundStyle(.red) }
                 HStack {

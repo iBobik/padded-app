@@ -129,3 +129,21 @@ viewport.surface.frameImage = surface.frameImage
 viewport.updateGeometry()
 precondition(viewport.surface.frame.size == viewport.contentView.bounds.size)
 print("PASS: native backing pixels, stable scrolled origin, pointer after scrolling, smaller framebuffer")
+
+viewport.surface.fillsViewport = true
+viewport.updateGeometry()
+precondition(!viewport.hasVerticalScroller && !viewport.hasHorizontalScroller)
+precondition(viewport.surface.frame.size == viewport.contentView.bounds.size)
+let nearTopEdge = viewport.surface.convert(CGPoint(x: 8, y: viewport.surface.bounds.maxY - 5), to: nil)
+let pointerCount = pointers.count
+viewport.surface.mouseDown(with: mouse(.leftMouseDown, Int(nearTopEdge.x), Int(nearTopEdge.y)))
+precondition(pointers.count == pointerCount + 1 && pointers.last!.2 == 1 &&
+             pointers.last!.0 < 10 && pointers.last!.1 < 10,
+             "Fullscreen input must map across the filled image")
+viewport.surface.mouseUp(with: mouse(.leftMouseUp, Int(nearTopEdge.x), Int(nearTopEdge.y)))
+viewport.surface.fillsViewport = false
+viewport.surface.frameImage = large
+viewport.updateGeometry()
+precondition(viewport.hasVerticalScroller && viewport.hasHorizontalScroller)
+precondition(viewport.surface.frame.height * backing == CGFloat(large.height))
+print("PASS: fullscreen stretches the framebuffer to the viewport and maps input at the top edge")

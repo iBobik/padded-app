@@ -128,16 +128,17 @@ actor Connection {
     private func finishOpening() throws {
         guard !opening.isCancelled, let handle else { throw CancellationError() }
         defer { opening.finish() }
-        let connected = padded_vnc_finish(handle)
+        let raw = UserDefaults.standard.bool(forKey: "useRawFramebuffer")
+        let connected = padded_vnc_finish(handle, raw ? 1 : 0)
         guard !opening.isCancelled else { throw CancellationError() }
         guard connected != 0 else { throw ViewerError(String(cString: tm_vnc_error(handle))) }
     }
 
     enum Update { case unchanged, waiting, frame(CGImage) }
 
-    func resize(_ target: WindowResolution) -> ResizeAttempt {
+    func resize(_ target: WindowResolution, requireFrame: Bool = true) -> ResizeAttempt {
         guard !Task.isCancelled, let handle else { return .failed }
-        guard tm_vnc_sequence(handle) != 0 else { return .notReady }
+        guard !requireFrame || tm_vnc_sequence(handle) != 0 else { return .notReady }
         let result = padded_resize_display(handle, target.width, target.height, target.pixelWidth, target.pixelHeight)
         if result < 0 {
             // A partial write may have left the stream between messages.
@@ -146,6 +147,30 @@ actor Connection {
         }
         return result == 1 ? .sent : .failed
     }
+
+    #if PADDED_TEST_APP || PADDED_LIVE_INPUT_CHECK
+    func firstTestFrame() throws -> CGImage {
+        // Ask for a different virtual size if the original display keeps
+        // sending only dirty rectangles. Never publish a partial framebuffer.
+        for size in [CGSize(width: 960, height: 600), CGSize(width: 1080, height: 660)] {
+            guard let target = WindowResolution(size: size, scale: 2),
+                  resize(target, requireFrame: false) == .sent else {
+                throw ViewerError("Testovací konfiguraci virtuálního displeje se nepodařilo odeslat.")
+            }
+            waitingSince = nil
+            refreshRequested = false
+            let deadline = ContinuousClock.now.advanced(by: .seconds(9))
+            while .now < deadline {
+                try Task.checkCancellation()
+                if case .frame(let image) = try poll(),
+                   image.width == target.pixelWidth, image.height == target.pixelHeight {
+                    return image
+                }
+            }
+        }
+        throw ViewerError("Ani po dvou testovacích konfiguracích nedorazil úplný snímek.")
+    }
+    #endif
 
     func poll() throws -> Update {
         guard let client = handle else { throw ViewerError("Odpojeno.") }
@@ -244,6 +269,7 @@ final class Viewer: ObservableObject {
     @Published private(set) var resolutionRequest: (target: WindowResolution, status: ResolutionStatus)?
 
     func resize(to target: WindowResolution?) async {
+        #if !PADDED_TEST_APP
         guard !Task.isCancelled else { return }
         resolutionRequest = nil
         guard let target, let client = connection, image != nil else { return }
@@ -255,6 +281,7 @@ final class Viewer: ObservableObject {
             return await client.resize(target)
         }), !Task.isCancelled, connection === client, image != nil else { return }
         resolutionRequest = (target, result == .sent ? .sent : .failed)
+        #endif
     }
     @Published var status = "Cíl: 127.0.0.1:5900"
     @Published var image: CGImage?
@@ -292,6 +319,12 @@ final class Viewer: ObservableObject {
                     return secret
                 }
                 guard connection === client else { return }
+                #if PADDED_TEST_APP
+                let initialFrame = try await client.firstTestFrame()
+                guard connection === client else { return }
+                NSLog("Padded Test: first VNC frame %d × %d", initialFrame.width, initialFrame.height)
+                image = initialFrame
+                #endif
                 var storageNote = ""
                 if !entered.isEmpty {
                     do { try LoginStore.save(entered, for: user) }
@@ -321,7 +354,11 @@ final class Viewer: ObservableObject {
                     switch update {
                     case .unchanged: break
                     case .waiting: if image != nil { detach(); image = nil }
-                    case .frame(let frame): image = frame
+                    case .frame(let frame):
+                        #if PADDED_TEST_APP
+                        if image == nil { NSLog("Padded Test: first VNC frame %d × %d", frame.width, frame.height) }
+                        #endif
+                        image = frame
                     }
                 }
             } catch {
@@ -354,6 +391,9 @@ final class Viewer: ObservableObject {
 
     func disconnect(_ message: String = "Odpojeno.") {
         guard let previous = connection else { return }
+        #if PADDED_TEST_APP
+        NSLog("Padded Test: %@", message)
+        #endif
         opening?.cancel()
         opening = nil
         let mustFinishClosing = previous.cancelOpening()
@@ -375,6 +415,23 @@ final class Viewer: ObservableObject {
 @main
 struct PaddedApp: App {
     @NSApplicationDelegateAdaptor(Workspace.self) private var workspace
+    @ObservedObject private var accessibility = AccessibilityPermission.shared
+    @AppStorage("useRawFramebuffer") private var useRawFramebuffer = false
+
+    private func checkClipboard() {
+        let alert = NSAlert()
+        do {
+            try ClipboardPayload.checkLocalTransfer()
+            alert.messageText = "Místní test schránky prošel"
+            alert.informativeText = "Dvě zkušební položky zachovaly pořadí, český text, emoji, HTML i odkaz. Soubor byl správně odmítnut."
+        } catch {
+            alert.alertStyle = .warning
+            alert.messageText = "Místní test schránky selhal"
+            alert.informativeText = "Nepodařilo se ověřit převod zkušebních položek. Kód: \(error)"
+        }
+        alert.informativeText += "\n\nTest používá dvě dočasné schránky v tomto účtu. Systémovou schránku nečte ani nemění. Přenos mezi účty zatím není dostupný."
+        alert.runModal()
+    }
 
     private func forgetScreenSharingIdentity() {
         let alert = NSAlert()
@@ -400,13 +457,18 @@ struct PaddedApp: App {
                 Button("Odeslat ⌘Space do domény") {
                     workspace.focusedViewer?.enqueue(.shortcut(key: 0x20, modifier: 0xffe7))
                 }.disabled(workspace.focusedViewer == nil)
-                Button("Povolit systémové zkratky", action: AccessibilityPermission.request)
+                if !accessibility.granted {
+                    Button("Povolit systémové zkratky", action: AccessibilityPermission.request)
+                }
                 Button("Mission Control v doméně") {
                     workspace.focusedViewer?.enqueue(.shortcut(key: 0xff52, modifier: 0xffe3))
                 }.disabled(workspace.focusedViewer == nil)
                 Button("Okna aplikace v doméně") {
                     workspace.focusedViewer?.enqueue(.shortcut(key: 0xff54, modifier: 0xffe3))
                 }.disabled(workspace.focusedViewer == nil)
+                Divider()
+                Toggle("Nekomprimovaný obraz RAW pro nová připojení", isOn: $useRawFramebuffer)
+                Button("Otestovat místní schránku…", action: checkClipboard)
                 Divider()
                 Button("Zapomenout identitu místního serveru…", action: forgetScreenSharingIdentity)
             }

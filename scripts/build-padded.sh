@@ -6,6 +6,7 @@ work="$root/.build/padded"
 identity="${PADDED_CODESIGN_IDENTITY:-Padded Local VNC Development}"
 release=false
 adhoc=false
+test_run=false
 swift_target=()
 if [[ $# -eq 2 && $1 == --release && $2 =~ ^[0-9a-f]{40}$ ]]; then
   release=true
@@ -26,8 +27,13 @@ if [[ $# -eq 2 && $1 == --release && $2 =~ ^[0-9a-f]{40}$ ]]; then
 elif [[ $# -eq 1 && $1 == --adhoc ]]; then
   adhoc=true
   work="$root/.build/padded-adhoc"
+elif [[ $# -ge 1 && $1 == --test-run && ( $# -eq 1 || ( $# -eq 2 && $2 == --prompt-password ) ) ]]; then
+  adhoc=true
+  test_run=true
+  work="$root/.build/padded-adhoc"
+  swift_target=(-D PADDED_TEST_PLAINTEXT -D PADDED_TEST_APP)
 elif [[ $# -gt 1 || ( $# -eq 1 && "$1" != "--run" ) ]]; then
-  echo "Usage: bash scripts/build-padded.sh [--run | --adhoc | --release COMMIT_SHA]" >&2
+  echo "Usage: bash scripts/build-padded.sh [--run | --adhoc | --test-run [--prompt-password] | --release COMMIT_SHA]" >&2
   exit 2
 fi
 fingerprint=-
@@ -58,6 +64,7 @@ cat "$root/Padded/session-rsa-srp.patch" >> "$source/patches/libvncclient-virtua
 } >> "$source/patches/libvncclient-virtual-session.patch"
 bash "$root/scripts/build-padded-libraries.sh" "$work" "$source"
 app="$work/Padded.app"
+if "$test_run"; then app="$work/Padded Test.app"; fi
 staging="$(mktemp -d "$work/staging.XXXXXX")"
 trap 'rm -rf "$staging"' EXIT
 candidate="$staging/Padded.app"
@@ -71,17 +78,24 @@ cp "$source/licenses/TerminalMac-MIT.txt" "$licenses/"
 cp "$source/.build/session-library/source/COPYING" "$licenses/LibVNCServer-COPYING.txt"
 tar -xOf "$work/openssl-$openssl_version.tar.gz" "openssl-$openssl_version/LICENSE.txt" > "$licenses/OpenSSL-LICENSE.txt"
 cp "$root/Padded/Info.plist" "$contents/"
+if "$test_run"; then
+  /usr/libexec/PlistBuddy -c 'Set :CFBundleIdentifier cz.poboril.padded.test' \
+    -c 'Set :CFBundleName Padded Test' "$contents/Info.plist"
+fi
 if "$release"; then
   /usr/libexec/PlistBuddy -c "Add :PaddedSourceCommit string $source_commit" "$contents/Info.plist"
   /usr/libexec/PlistBuddy -c 'Add :LSMinimumSystemVersion string 26.0' "$contents/Info.plist"
 fi
 bridge="$source/Sources/CVNCBridge"
+if "$test_run" && [[ ${PADDED_TEST_RAW:-0} == 1 ]]; then
+  echo '#define PADDED_TEST_RAW 1' >> "$bridge/bridge.c"
+fi
 cat "$root/Padded/WindowDisplay.c" "$root/Padded/ScreenSharingBridge.c" >> "$bridge/bridge.c"
 echo 'int padded_resize_display(TMVNC *, int, int, int, int);' >> "$bridge/include/CVNCBridge.h"
 cat >> "$bridge/include/CVNCBridge.h" <<'EOF'
 int padded_vnc_read_host_key(TMVNC *, uint8_t *, int (*)(int, void *), void *);
 int padded_vnc_authenticate(TMVNC *, const uint8_t *, const char *, const char *);
-int padded_vnc_finish(TMVNC *);
+int padded_vnc_finish(TMVNC *, int);
 EOF
 lib="$source/.build/session-library"
 xcrun clang -O2 -I"$bridge/include" -I"$lib/build/include" -I"$lib/source/include" \
@@ -103,7 +117,7 @@ else
   codesign --verify --test-requirement "=$requirement" "$candidate"
 fi
 codesign --verify --deep --strict "$candidate"
-if ! "$release" && ! "$adhoc"; then
+if "$test_run" || { ! "$release" && ! "$adhoc"; }; then
   # Do not replace the executable of a running client.
   xcrun swift "$root/scripts/stop-padded.swift" "$app"
 else
@@ -113,3 +127,10 @@ ditto "$candidate" "$app"
 codesign --verify --deep --strict "$app"
 if [[ "${1:-}" == "--run" ]]; then open "$app"; fi
 echo "$app"
+if "$test_run"; then
+  if [[ ${2:-} == --prompt-password ]]; then
+    open "$app" --args --prompt-password
+  else
+    exec "$app/Contents/MacOS/Padded"
+  fi
+fi
