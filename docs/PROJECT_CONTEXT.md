@@ -11,6 +11,7 @@ Uživatel vybere doménu (běžný účet macOS) a otevře její plochu ve vlast
 - Domény zůstávají účty na sdíleném hostiteli. VM slouží jako testovací prostředí; přesun domén do VM by změnil produkt.
 - Nativní rozhraní má vlastní plochu klienta. Oddělení rozhraní od transportu umožňuje ověřovat výběr cíle, zrušení připojení a návrat z relace v označeném demo režimu.
 - C15 hodnotí obraz, příjem klávesy a kontinuitu relace A odděleně: správný obrázek sám neříká, kam doputoval vstup ani zda původní relace přežila odpojení.
+- [Architektura Domain Agentu](domain-agent.md) určuje, jak přidávat funkce vyžadující přístup do grafické relace domény. Prvními jsou schránka a přenos souborů; návrh odděluje lokální ověřené spojení od transportu obrazu a vstupu.
 
 ## Co je skutečně ověřené
 

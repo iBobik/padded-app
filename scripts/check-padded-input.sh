@@ -1,12 +1,17 @@
 #!/bin/bash
 set -euo pipefail
-if [[ $# -ne 3 || $1 != --account || $2 != test || ( $3 != onboarding && $3 != editor && $3 != resize ) ]]; then
-  echo "Usage: bash scripts/check-padded-input.sh --account test onboarding|editor|resize" >&2
+if [[ $# -lt 3 || $1 != --account || $2 != test ]] ||
+   [[ ! ( $# -eq 3 && ( $3 == onboarding || $3 == editor || $3 == resize ) ) &&
+      ! ( $# -eq 6 && $3 == clone ) ]]; then
+  echo "Usage: bash scripts/check-padded-input.sh --account test onboarding|editor|resize|clone [directory host-uid challenge]" >&2
   exit 2
 fi
 cd "$(dirname "$0")/.."
-work="$PWD/.build/padded"
+work="${PADDED_LIVE_BUILD_DIR:-$PWD/.build/padded}"
 frameworks="$work/Padded.app/Contents/Frameworks"
+if [[ -n ${PADDED_LIVE_BUILD_DIR:-} && -d "$work/Padded Test.app/Contents/Frameworks" ]]; then
+  frameworks="$work/Padded Test.app/Contents/Frameworks"
+fi
 bridge="$work/agent-desktop-52d5f3f4779ecbfb18407dbe7fd0715dc88dc2b1/Sources/CVNCBridge/include/CVNCBridge.h"
 if [[ ! -d "$frameworks" || ! -f "$work/bridge.o" || ! -f "$bridge" ]]; then
   echo "Build the local viewer first with bash scripts/build-padded.sh." >&2

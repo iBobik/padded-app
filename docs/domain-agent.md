@@ -1,0 +1,62 @@
+# Padded Domain Agent
+
+## Architektura
+
+Padded používá VNC pro obraz a vstup. Funkce, které potřebují přístup k AppKitu nebo souborům účtu domény, obsluhuje malý `PaddedDomainAgent` v jeho grafické relaci. Prvními funkcemi jsou schránka a výslovný přenos souborů. Agent je běžný uživatelský proces; Padded ani agent kvůli přenosu nemění oprávnění domovských adresářů.
+
+Produkční uspořádání: samostatně podepsaná binárka v `Padded.app/Contents/MacOS`, plist v `Contents/Library/LaunchAgents` s `BundleProgram`. [Registrace přes `SMAppService`](https://developer.apple.com/documentation/servicemanagement/updating-helper-executables-from-earlier-versions-of-macos) se provádí v účtu domény se souhlasem uživatele. Registrace hostitele nedává agentovi identitu domény. App bundle má být v místě, kde jej oba účty mohou spustit, ale doména nemůže měnit kód, který hostitel považuje za důvěryhodný.
+
+## Lokální spojení a rozšíření
+
+- Unix stream socket na krátké cestě v adresáři pro konkrétní dvojici účtů. Nastavení přidělí jen potřebná práva k průchodu a spojení; pouze vlastník listeneru může vytvářet a odstraňovat jeho položku. Do tohoto adresáře se neukládá obsah přenosů. Cesta není důkazem identity.
+- Před zprávami s daty obě strany ověří očekávané UID a identitu podpisu procesu pomocí peer audit tokenu od jádra (`LOCAL_PEERTOKEN`). Hostitel musí navíc důvěryhodně svázat grafickou relaci agenta s grafickou relací **konkrétního** spojení VNC. Samotné UID, název domény, PID sdělené protistranou ani hodnota ID v aplikační zprávě nestačí. Relace bez prokázané vazby nemá přístup k funkcím agenta.
+- Nová funkce dostane vlastní pojmenovanou schopnost a zprávy s vymezeným směrem, daty, limity a okamžikem uživatelského souhlasu. Verzovaný protokol vyjedná pouze společné schopnosti; neznámou nebo nepovolenou operaci odmítne. Pro odpovědi a zrušení se používají identifikátory požadavků v rámci spojení. Odpojení ruší požadavky i dočasné oprávnění pro danou relaci. Neukládat obsah do logů.
+- Rozlišovat příkazy hostitele, události agenta a dokončení operace. Agent nesmí získat obecné čtení schránky hostitele, otevření zadané hostitelské cesty ani spouštění příkazů. Nové funkce sdílejí ověřené spojení a jeho životní cyklus; souhlas se schránkou sám neopravňuje k jiné funkci.
+
+## Schránka
+
+Ve výchozím stavu vypnutá, povolení platí jen pro otevřenou relaci. Směr doména → hostitel sleduje změny `NSPasteboard.changeCount` pouze během aktivního Space příslušné domény. Při aktivaci se zaznamená výchozí stav, starší obsah se nedohání. Hostitel ověří stejnou aktivaci Space také bezprostředně před zápisem, aby opožděné zprávy nepřepsaly schránku po odchodu a návratu. Změny vyvolané vlastním zápisem se nevracejí.
+
+Směr hostitel → doména čte hostitelskou schránku až při `⌘V` v zaměřené vzdálené ploše. Agent potvrdí zápis vybraných dat a teprve poté Padded předá vzdálené `⌘V`; po neúspěchu, ztrátě fokusu či změně relace zkratku neodešle. Je-li sdílení vypnuté, normální vzdálené `⌘V` pracuje jen s vlastní schránkou domény. Hesla spravovaná aplikací nikdy nevstupují do protokolu schránky.
+
+Přenáší se uspořádaný seznam položek, každá s podporovanými reprezentacemi (typ a data). Přenášet přenositelné formáty bez převodu; procesové reference, přístupové tokeny a cizí souborové cesty se nepřebírají. Limity počtu a velikosti platí před alokací i před publikací. Nepřenositelná položka nesmí vést ke smazání cílové schránky ani k vložení jejího starého obsahu. Zbývá ověřit, jak macOS vyhodnocuje programové čtení agenta a `⌘V` ve vzdálené ploše.
+
+## Soubory a adresáře
+
+Přenos souborů má vlastní povolení. Přes hranici účtů je to kopie. Odesílatel otevírá pouze soubory z konkrétního výběru pod svými oprávněními a vytvoří soukromý snímek (ideálně APFS klon). Unix socket přes `SCM_RIGHTS` předává pouze čtecí deskriptory těchto snímků, ne originál, cestu do cizího home ani adresářový deskriptor. Obsah a popis celé sady patří ke stejnému požadavku.
+
+Příjemce vytváří položky s novými jmény ve svém soukromém adresáři. Pro klon mezi účty přidělí odesílatel právě ověřenému UID pouze `ACL_READ_ATTRIBUTES`, `ACL_READ_EXTATTRIBUTES` a `ACL_READ_SECURITY` **na dočasném snímku**. Snímek zůstane za soukromým nadřazeným adresářem; originál ani adresář nedostanou dodatečná oprávnění. Přijatý čtecí deskriptor už pokrývá čtení dat. [Zdroj XNU](https://github.com/apple-oss-distributions/xnu/blob/main/bsd/vfs/vfs_syscalls.c) vysvětluje, proč `fclonefileat` i tak kontroluje čtení metadat pod identitou příjemce.
+
+Příjemce zkusí `fclonefileat` s `CLONE_NOOWNERCOPY`, bez `CLONE_ACL`; sám určuje výsledný režim a kontroluje zděděná ACL před zveřejněním. Při nepodporovaném klonu se autorizovaný obsah zkopíruje z čtecího deskriptoru. Snímek i jeho dočasné oprávnění zaniknou při úklidu přenosu. Rozdílné svazky nesdílejí bloky. Nejde o hardlinky ani trvalý přístup ke zdroji.
+
+Adresáře představuje manifest relativních položek. Příjemce vytváří vlastní strom, odmítá únik mimo něj, nevstupuje do symbolických odkazů a nic nepřepisuje. Při chybě nebo zrušení uklidí nedokončenou sadu. Až po dokončení se do schránky vloží **místní** URL příjemce. Dokončená sada musí přežít odpojení tak dlouho, jak ji příjemce potřebuje pro vložení; nedokončené přenosy z předchozí aktivace Space se nesmějí dodatečně publikovat.
+
+Při explicitním přetažení se použije stejná operace přenosu. Pokud příjemce zná zvolený cílový adresář, může klon vytvořit přímo tam. Samotné souřadnice ve VNC nedokládají adresář cílového okna Finderu. Při vložení přes schránku provádí poslední operaci Finder; sdílení bloků finální kopie se musí ověřit zvlášť. Pro velké soubory z domény na hostitele použít explicitní přenos místo automatického nahrávání při změně schránky.
+
+## Stav ověření
+
+[`ClipboardPayload`](../Padded/ClipboardPayload.swift) už převádí podporované položky AppKitu na omezený binární payload a zpět. Zachovává pořadí položek a všechny podporované reprezentace; při čtení i příjmu odděluje souborové URL od běžných odkazů. Dosavadní typy zahrnují text, HTML, RTF/RTFD, běžné obrázky, PDF a odkazy. Vlastní typy aplikací vyžadují doplnit pravidlo pro jejich přenos. `bash scripts/check-padded-offline.sh` ověřuje formáty a limity na pojmenovaných schránkách, takže nepřepisuje systémovou schránku.
+
+Offline ověření lze pustit přes `bash scripts/check-padded-domain-agent-files.sh [adresář-na-APFS]`. Dva procesy pod stejným UID si předají čtecí deskriptor syntetického snímku. Test ověří vlastníka a režim, různé inody se shodným `ATTR_CMNEXT_CLONEID` a nezávislé změny obsahu. Nepoužívá schránku ani VNC.
+
+Varianta `bash scripts/check-padded-domain-agent-files.sh --account test` používá stávající živý VNC test a uložené údaje účtu `test`. V jeho grafické relaci spustí jednorázového příjemce. Ověří odlišné UID na obou koncích, nepřístupnost originálu a rozliší úspěšný APFS klon od kopie čtením deskriptoru. Zdroj i socket jsou v dočasném adresáři se zvlášť přiděleným průchodem pro `test`. Oba testovací procesy ověřují kód protistrany pomocí `LOCAL_PEERTOKEN` a porovnávají hash své testovací binárky. Příjemce ověří přístup ke grafické relaci přes `SessionGetInfo`, vypíše jednorázový kód přijatý přes ověřený socket a test hledá stejný kód v obrazu VNC. Jde o pozorování jednoho průchodu, nikoli produkční vazbu nebo souhlas se sdílením. Test nepoužívá skutečnou schránku.
+
+Grafickou cestu klienta lze spustit příkazem `bash scripts/build-padded.sh --test-run`. Ten vytvoří zvláštní `Padded Test.app` a s uloženými testovacími přihlašovacími údaji otevře jedinou doménu `test`. Nepřebírá produkční profily, obnovu otevřených domén ani soubor s otiskem serveru. Po výběru virtuální relace vyžádá 960 × 600 bodů při 2×, při neúplném obrazu zkusí ještě 1080 × 660 bodů při 2×. Úspěšnou velikost ponechá po dobu testu a první snímek nebo chybu hlásí do terminálu. Vstup dál čeká na úplný obraz. Testovací sestavení je určené jen pro připravený účet `test`. Pro následný příkazový test nad stejným buildem použít `PADDED_LIVE_BUILD_DIR="$PWD/.build/padded-adhoc" bash scripts/check-padded-domain-agent-files.sh --account test`.
+
+Při živých pokusech 8.–9. 12. 2026 se testovací VNC klient připojil, ale ani po vyžádání obnovy nedostal úplný snímek. Příjemce se v grafické relaci nespustil.
+
+Dne 9. 12. 2026 potvrdil grafický klient při výchozím rozměru 2940 × 1912 pouze dílčí aktualizace. Volba zlib místo ZRLE na tom nic nezměnila. Výslovný požadavek na konfiguraci virtuálního displeje 1920 × 1200 po připojení jednou přinesl celé plátno v jedné aktualizaci, ale opakovaný start grafického klienta zůstal bez úplného snímku. Test vlastníka dostal úplný snímek a rozpoznal výzvu k zadání hesla v grafické relaci. Ukončil se před vzdáleným vstupem; autenticita VNC protistrany ještě nedokládá, komu patří zobrazená výzva.
+
+Srovnání s [vydáním na GitHubu `50463f7`](https://github.com/iBobik/padded-app/releases/tag/build-50463f7ddae70d5b0bd103e18c917f4224a627d3): obě verze používají stejný patch výběru virtuální relace a příkaz 2 ve verzi 1. Vydání se autentizuje přes ARD typ 30; lokální commit `c86a347` přechází na RSA/SRP typ 33. Domněnka, že problém zavinila změna verze příkazu, proto neplatí. Syntetický test typu 33 ověřuje celou zprávu výběru i odmítnutí relace bez dalšího provozu. Nedokládá, zda se skutečný server po typu 33 připojí ke stejnému stavu grafického přihlášení jako po typu 30. [Pozorování Marionette](https://github.com/TuringSoftware/Marionette/blob/main/Docs/protocol/apple-screen-sharing.md#session-select) popisuje verzi 2 pro založení nové relace; ta není součástí žádné ze srovnávaných verzí Padded.
+
+Po restartu hostitele 12. 12. 2026 vlastník uvedl, že se na účet `test` znovu připojí. Samostatný pokus aktuálním `Padded Test` se zastavil dřív než prosincové pokusy s neúplným obrazem: po přečtení výzvy a odeslání klientského důkazu nedočetl odpověď s důkazem serveru. `M2` se neověřilo a klient nepřešel k výběru relace. Diagnostika nevypisuje obsah autentizačních rámců; výsledek neurčuje, proč odpověď nedorazila.
+
+Při dalším měření 12. 12. zaznamenal `screensharingd` ve 21:26:52 neshodu klientského důkazu SRP a následně prodlevu přibližně 370 sekund. U předchozích pokusů server zaznamenal dvě po sobě jdoucí prodlevy. Samotný timeout klienta tedy nedokazuje nesprávné heslo. V 21:31:05 server ukončil spojení už před úvodní zprávou RFB. `TERMINAL_MAC_VNC_DIAGNOSTICS=1` rozlišuje uzavření, neúplné čtení a vypršení časového limitu. Režim `--test-run --prompt-password` vyžaduje ruční zadání bez automatického načtení uloženého hesla při prázdném poli.
+
+Ve dvou vzorcích při vysokém vytížení serveru v 21:24 bylo vlákno aktualizací obrazu (kodek 16, ZRLE) v `deflate` v 1893 z 2294 a 1775 z 2177 vzorků. Neprokazuje to příčinu odmítnutí přihlášení. Pro srovnání lze sestavit `PADDED_TEST_RAW=1 bash scripts/build-padded.sh --test-run`. Nastavení platí jen pro nově sestaveného testovacího klienta a má vliv až po přihlášení, nikoli na již běžící spojení ostatních klientů.
+
+Samostatný místní test na `26B131` spustil příjemce pod UID účtu `test` přes `su`, bez grafické relace. Mezi UID fungovalo oboustranné ověření kódu protistrany z audit tokenu. Čtecí deskriptor bez ACL pro metadata umožnil kopii bajtů; volání `fclonefileat` vrátilo `EACCES`. Po přidání tří výše uvedených oprávnění jen na snímku klon mezi UID prošel se shodným clone ID. Příjemce nemohl otevřít originál. Výsledný soubor měl vlastníka `test`, režim `0600`, žádný zdrojový ACL a samostatný obsah při zápisu. Test používal syntetický originál v neprůchozím podadresáři, nikoli domovskou složku.
+
+Při záporné zkoušce se příjemce se správným UID, ale jinak podepsanou binárkou odmítl ještě před vytvořením snímku. Tato zkouška dokládá odmítnutí přenosu, ne konkrétní větev odmítnutí při porovnání podpisu.
+
+Produkční agent zatím není nasazen. Zbývá ověřit vazbu agenta na grafickou relaci VNC, identity obou procesů, změny Space během přenosu, chování schránky v AppKitu a clone ID finální kopie Finderu. Živé ověření na účtech vyžaduje výslovný souhlas; viz [kontext projektu](PROJECT_CONTEXT.md).

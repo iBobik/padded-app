@@ -6,6 +6,7 @@ import Vision
 // All recognition is in memory; report only matches for known navigation UI.
 private enum Failure: String, Error {
     case wrongArguments, missingLogin, unexpectedScreen, noFrame, ambiguousControl
+    case guiLoginRequired, spotlightUnavailable, terminalUnavailable
 }
 
 private struct Page {
@@ -40,6 +41,15 @@ private struct Page {
         !boxes(["textedit"]).isEmpty && items.contains { item in
             item.topCandidates(1).first?.string.lowercased().contains(marker) == true
         }
+    }
+
+    var terminalPrompt: Bool {
+        !boxes(["terminal", "terminál"]).isEmpty &&
+        items.contains { $0.topCandidates(1).first?.string.hasSuffix("%") == true }
+    }
+
+    func contains(_ marker: String) -> Bool {
+        items.contains { $0.topCandidates(1).first?.string.contains(marker) == true }
     }
 
     func click(_ names: [String], on connection: Connection) async throws {
@@ -81,10 +91,55 @@ private func checkResolution(_ client: Connection) async throws {
     }
 }
 
+private func type(_ text: String, on connection: Connection) async throws {
+    for byte in text.utf8 {
+        try await connection.input(.key(UInt32(byte), true))
+        try await connection.input(.key(UInt32(byte), false))
+    }
+}
+
+private func checkClone(_ client: Connection, directory: String, hostUID: String, challenge: String) async throws {
+    let first = try await Page(client.firstTestFrame())
+    print("PASS: received a complete VNC frame after requesting a virtual display.")
+    if first.contains("Enter Password") || first.contains("Enter your password") ||
+       first.contains("Zadejte heslo") || first.contains("Zadat heslo") {
+        throw Failure.guiLoginRequired
+    }
+    try await client.input(.shortcut(key: 0x20, modifier: 0xffe7))
+    do {
+        _ = try await waitForPage(client) {
+            $0.contains("Spotlight Search") || $0.contains("Hledání Spotlight") ||
+            $0.contains("Hledat ve Spotlightu")
+        }
+    } catch Failure.unexpectedScreen {
+        throw Failure.spotlightUnavailable
+    }
+    try await type("Terminal", on: client)
+    _ = try await waitForPage(client) { !$0.boxes(["terminal", "terminál"]).isEmpty }
+    print("PASS: found Terminal in Spotlight.")
+    try await client.input(.key(0xff0d, true))
+    try await client.input(.key(0xff0d, false))
+    do { _ = try await waitForPage(client, where: \.terminalPrompt) }
+    catch Failure.unexpectedScreen { throw Failure.terminalUnavailable }
+    // Open a fresh Terminal window instead of typing into an existing command.
+    try await client.input(.shortcut(key: 0x6e, modifier: 0xffe7))
+    _ = try await waitForPage(client, where: \.terminalPrompt)
+    try await type("\(directory)/check receive-gui \(directory)/ipc \(hostUID)", on: client)
+    _ = try await waitForPage(client) { $0.contains("/ipc \(hostUID)") }
+    try await client.input(.key(0xff0d, true))
+    try await client.input(.key(0xff0d, false))
+    _ = try await waitForPage(client) { $0.contains("PADDED GUI \(challenge)") }
+    print("PASS: the authenticated clone receiver displayed the socket challenge in the VNC frame.")
+}
+
 private func check() async throws {
     let args = Array(CommandLine.arguments.dropFirst())
-    guard args.count == 3, args.prefix(2).elementsEqual(["--account", "test"]),
-          ["onboarding", "editor", "resize"].contains(args[2]) else {
+    guard args.starts(with: ["--account", "test"]) else { throw Failure.wrongArguments }
+    let cloneCheck = args.count == 6 && args[2] == "clone" &&
+        args[3].range(of: #"^/Users/Shared/padded-clone\.[A-Za-z0-9]+$"#, options: .regularExpression) != nil &&
+        UInt32(args[4]) == getuid() &&
+        args[5].range(of: #"^[0-9A-F]{8}$"#, options: .regularExpression) != nil
+    guard cloneCheck || (args.count == 3 && ["onboarding", "editor", "resize"].contains(args[2])) else {
         throw Failure.wrongArguments
     }
     func loadPassword() async throws -> String {
@@ -95,6 +150,11 @@ private func check() async throws {
     let resumed = Connection()
     do {
         try await client.open(account: "test", password: loadPassword)
+        if cloneCheck {
+            try await checkClone(client, directory: args[3], hostUID: args[4], challenge: args[5])
+            await client.close()
+            return
+        }
         if args.last == "resize" {
             try await checkResolution(client)
             await client.close()
