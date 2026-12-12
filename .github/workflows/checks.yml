@@ -28,3 +28,13 @@ jobs:
           persist-credentials: false
       - run: bash scripts/build-padded.sh --adhoc
       - run: bash scripts/check-padded-rsa-srp.sh .build/padded-adhoc
+      - name: Package the ad-hoc app for manual testing
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        run: ditto -c -k --sequesterRsrc --keepParent .build/padded-adhoc/Padded.app Padded-adhoc.zip
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        with:
+          name: Padded-adhoc-${{ github.event.pull_request.head.sha }}
+          path: Padded-adhoc.zip
+          if-no-files-found: error
+          retention-days: 7
