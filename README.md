@@ -60,6 +60,17 @@ no project certificate. The dependency archives included in the download let
 the build run without downloading source. The app is built at
 `.build/padded-adhoc/Padded.app`.
 
+## Connecting a domain
+
+Sign in to the domain on the Mac first. Use Fast User Switching to return
+to your main account without logging out of the domain. Open Padded from
+that main desktop. A logged-out domain can lead to a shared login screen,
+so Padded requires a separate, signed-in graphical session for the target.
+
+Padded also rejects nested connections and disconnects if the console or
+session identities change. These local checks cannot verify which desktop
+Screen Sharing actually sends.
+
 ## Local Screen Sharing identity
 
 Padded requires Apple RSA/SRP (RFB security type 33) on `127.0.0.1:5900`.

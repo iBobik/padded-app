@@ -61,6 +61,8 @@ actor Connection {
 
     private var handle: OpaquePointer?
     private var sequence: UInt64 = 0
+    private var sessions: ConsoleSession.Pair?
+    private var nextSessionCheck = ContinuousClock.now
     private var waitingSince: ContinuousClock.Instant?
     private var refreshRequested = false
     private let opening = OpeningCancellation()
@@ -74,7 +76,7 @@ actor Connection {
         try await withTaskCancellationHandler {
             do {
                 try Task.checkCancellation()
-                let key = try await readHostKey()
+                let key = try await readHostKey(account: account)
                 try Task.checkCancellation()
                 let attempt = try trust.begin(fingerprint: Data(SHA256.hash(data: key)))
                 defer { trust.end(attempt) }
@@ -95,8 +97,16 @@ actor Connection {
         }
     }
 
-    private func readHostKey() throws -> Data {
+    private func readHostKey(account: String) throws -> Data {
         guard !opening.isCancelled else { throw CancellationError() }
+        var record = passwd()
+        var result: UnsafeMutablePointer<passwd>?
+        var buffer = [CChar](repeating: 0, count: 16384)
+        let capacity = buffer.count
+        guard !account.utf8.contains(0), (1...63).contains(account.utf8.count),
+              getpwnam_r(account, &record, &buffer, capacity, &result) == 0, result != nil
+        else { throw ViewerError("Místní účet domény se nepodařilo ověřit.") }
+        sessions = try ConsoleSession.current(target: record.pw_uid)
         guard tm_vnc_available() != 0 else { throw ViewerError("Chybí knihovna virtuálních relací.") }
         guard let client = tm_vnc_create("127.0.0.1", 5900, "", "") else {
             throw ViewerError("VNC klienta se nepodařilo vytvořit.")
@@ -113,8 +123,22 @@ actor Connection {
         return Data(der)
     }
 
+    private func checkSessions(force: Bool = true) throws {
+        guard let sessions else { throw ConsoleSession.Failure.changed }
+        guard force || .now >= nextSessionCheck else { return }
+        do {
+            try sessions.check()
+            nextSessionCheck = .now.advanced(by: .milliseconds(250))
+        } catch {
+            // Invalidate queued input, including key releases during close.
+            self.sessions = nil
+            throw error
+        }
+    }
+
     private func authenticate(key: Data, account: String, password: String) throws {
         guard !opening.isCancelled, let handle else { throw CancellationError() }
+        try checkSessions()
         guard !account.isEmpty, account.utf8.count <= 63, password.utf8.count <= 63,
               !account.utf8.contains(0), !password.utf8.contains(0)
         else { throw ViewerError("ARD vyžaduje jméno a heslo do 63 bajtů bez nulového znaku.") }
@@ -128,16 +152,19 @@ actor Connection {
     private func finishOpening() throws {
         guard !opening.isCancelled, let handle else { throw CancellationError() }
         defer { opening.finish() }
+        try checkSessions()
         let raw = UserDefaults.standard.bool(forKey: "useRawFramebuffer")
         let connected = padded_vnc_finish(handle, raw ? 1 : 0)
         guard !opening.isCancelled else { throw CancellationError() }
         guard connected != 0 else { throw ViewerError(String(cString: tm_vnc_error(handle))) }
+        try checkSessions()
     }
 
     enum Update { case unchanged, waiting, frame(CGImage) }
 
     func resize(_ target: WindowResolution, requireFrame: Bool = true) -> ResizeAttempt {
         guard !Task.isCancelled, let handle else { return .failed }
+        do { try checkSessions() } catch { return .failed }
         guard !requireFrame || tm_vnc_sequence(handle) != 0 else { return .notReady }
         let result = padded_resize_display(handle, target.width, target.height, target.pixelWidth, target.pixelHeight)
         if result < 0 {
@@ -175,6 +202,7 @@ actor Connection {
     func poll() throws -> Update {
         guard let client = handle else { throw ViewerError("Odpojeno.") }
         guard tm_vnc_poll(client, 40) >= 0 else { throw ViewerError(String(cString: tm_vnc_error(client))) }
+        try checkSessions(force: false)
         let current = tm_vnc_sequence(client)
         guard current != 0 else {
             sequence = 0
@@ -217,6 +245,7 @@ actor Connection {
 
     func input(_ event: DesktopInput) throws {
         guard let handle else { throw ViewerError("Odpojeno.") }
+        try checkSessions(force: false)
         if case .release = event {
             var ok = true
             for symbol in pressed where tm_vnc_key(handle, symbol, 0) == 0 { ok = false }

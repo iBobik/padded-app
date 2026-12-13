@@ -15,6 +15,9 @@ Uživatel vybere doménu (běžný účet macOS) a otevře její plochu ve vlast
 
 ## Co je skutečně ověřené
 
+- Na `26B131` po ověření přes RSA/SRP výběr relace v1 pro dva odhlášené účty vedl ke stejnému systémovému `loginwindow`. Při připojení k `test` byl na obraze název jiného účtu a výzva k zadání hesla. Experiment s v2 sice vytvořil grafickou relaci, ale nepotvrdil použitelný obraz. Během zkoušek zamrzlo místní GUI a vlastník `/dev/console` neodpovídal relaci označené `OnConsole`. Příčinná souvislost není prokázána.
+- `ConsoleSession` proto vyžaduje spuštění z účtu aktivní konzole a samostatnou již přihlášenou cílovou relaci. Kontroluje i změny identifikátorů obou relací. Odmítnutí rozporného stavu bylo ověřeno na postiženém Macu bez otevření spojení. Ostatní scénáře pokrývají offline testy. Jde o omezení rizika, nikoli ověření identity přijatého obrazu.
+
 - [Záznam ověření nativního rozhraní a C15](../.project/review/wave-3.cycle1.md) dokládá průchod demo aplikací a 44 offline scénářů C15 s 388 kontrolovanými stavy okna. C15 funguje v simulaci; výsledky nejsou měřením na skutečných účtech.
 - Podle [pozorování vlastníka](../.project/build/T016-owner-type-offer.md) na macOS `26B131` server nabídl mimo jiné typ 33. Pozorování skončilo u nabídky: žádný typ nebyl vybrán, přihlašovací údaje nebyly odeslány a režim Standard klienta Apple nebyl vyzkoušen.
 - Navazující živá zkouška na macOS 27.2.1 (`26B131`) použila funkci klienta pro načtení klíče: dvě samostatná spojení na `127.0.0.1:5900` v typu 33 vrátila shodný otisk SHA-256 veřejného RSA klíče. Při dalším měření byl otisk shodný i před restartem služby Screen Sharing a po něm. Zkouška skončila před odesláním jména, použitím hesla a výběrem relace. Restart celého Macu zkoušen nebyl.
