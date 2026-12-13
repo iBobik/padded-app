@@ -1,8 +1,8 @@
 cask "padded" do
-  version "7ffdbb70441fb045f8573d7b115634c1c730221c"
-  sha256 "c6007e42590b6fc30050ec1d7c62bb1c51e8e497a383654dc52f76a25061aeb9"
+  version "8a2e50ee0a11f0388de5deda0c49fb7b54ad4228"
+  sha256 "0300489400c5d6919de3da3245c106f23a43b3992fc20d190dce82236ce6a316"
 
-  url "https://github.com/iBobik/padded-app/releases/download/build-7ffdbb70441fb045f8573d7b115634c1c730221c/Padded-7ffdbb70441fb045f8573d7b115634c1c730221c-arm64.zip"
+  url "https://github.com/iBobik/padded-app/releases/download/build-8a2e50ee0a11f0388de5deda0c49fb7b54ad4228/Padded-8a2e50ee0a11f0388de5deda0c49fb7b54ad4228-arm64.zip"
   name "Padded"
   desc "Open macOS account desktops in separate fullscreen Spaces"
   homepage "https://github.com/iBobik/padded-app"
