@@ -71,12 +71,12 @@ actor Connection {
     nonisolated func cancelOpening() -> Bool { opening.cancel() }
 
     @MainActor
-    func open(account: String, password: () async throws -> String) async throws {
+    func open(account: String, allowLogin: Bool = false, password: () async throws -> String) async throws {
         let trust = ScreenSharingTrust.local
         try await withTaskCancellationHandler {
             do {
                 try Task.checkCancellation()
-                let key = try await readHostKey(account: account)
+                let key = try await readHostKey(account: account, allowLogin: allowLogin)
                 try Task.checkCancellation()
                 let attempt = try trust.begin(fingerprint: Data(SHA256.hash(data: key)))
                 defer { trust.end(attempt) }
@@ -97,7 +97,7 @@ actor Connection {
         }
     }
 
-    private func readHostKey(account: String) throws -> Data {
+    private func readHostKey(account: String, allowLogin: Bool) throws -> Data {
         guard !opening.isCancelled else { throw CancellationError() }
         var record = passwd()
         var result: UnsafeMutablePointer<passwd>?
@@ -106,7 +106,7 @@ actor Connection {
         guard !account.utf8.contains(0), (1...63).contains(account.utf8.count),
               getpwnam_r(account, &record, &buffer, capacity, &result) == 0, result != nil
         else { throw ViewerError("Místní účet domény se nepodařilo ověřit.") }
-        sessions = try ConsoleSession.current(target: record.pw_uid)
+        sessions = try ConsoleSession.current(target: record.pw_uid, allowLogin: allowLogin)
         guard tm_vnc_available() != 0 else { throw ViewerError("Chybí knihovna virtuálních relací.") }
         guard let client = tm_vnc_create("127.0.0.1", 5900, "", "") else {
             throw ViewerError("VNC klienta se nepodařilo vytvořit.")
@@ -143,7 +143,8 @@ actor Connection {
               !account.utf8.contains(0), !password.utf8.contains(0)
         else { throw ViewerError("ARD vyžaduje jméno a heslo do 63 bajtů bez nulového znaku.") }
         let accepted = key.withUnsafeBytes { bytes in
-            padded_vnc_authenticate(handle, bytes.bindMemory(to: UInt8.self).baseAddress, account, password)
+            padded_vnc_authenticate(handle, bytes.bindMemory(to: UInt8.self).baseAddress, account, password,
+                                    sessions?.target == nil ? 1 : 0)
         }
         guard !opening.isCancelled else { throw CancellationError() }
         guard accepted != 0 else { throw ViewerError(String(cString: tm_vnc_error(handle))) }
@@ -154,10 +155,11 @@ actor Connection {
         defer { opening.finish() }
         try checkSessions()
         let raw = UserDefaults.standard.bool(forKey: "useRawFramebuffer")
-        let connected = padded_vnc_finish(handle, raw ? 1 : 0)
+        guard let plan = sessions else { throw ConsoleSession.Failure.changed }
+        let connected = padded_vnc_finish(handle, raw ? 1 : 0, plan.target == nil ? 1 : 0)
         guard !opening.isCancelled else { throw CancellationError() }
         guard connected != 0 else { throw ViewerError(String(cString: tm_vnc_error(handle))) }
-        try checkSessions()
+        sessions = try plan.connected(ConsoleSession.current(target: plan.uid))
     }
 
     enum Update { case unchanged, waiting, frame(CGImage) }
@@ -323,15 +325,18 @@ final class Viewer: ObservableObject {
 
     init(account: String) { self.account = account }
 
-    func connect(password entered: String = "") {
+    @Published private(set) var signedOut = false
+
+    func connect(password entered: String = "", allowLogin: Bool = false) {
         guard !active else { return }
+        signedOut = false
         let user = account.trimmingCharacters(in: .whitespacesAndNewlines)
         let client = Connection()
         connection = client
         active = true
         controlling = false
         pending.removeAll()
-        status = "Připojování účtu \(user)…"
+        status = allowLogin ? "Přihlašuji účet \(user)…" : "Připojování účtu \(user)…"
         let previousClose = closing
         opening = Task {
             defer {
@@ -340,7 +345,7 @@ final class Viewer: ObservableObject {
             await previousClose?.value
             guard connection === client else { return }
             do {
-                try await client.open(account: user) {
+                try await client.open(account: user, allowLogin: allowLogin) {
                     let secret = try await (entered.isEmpty ? LoginStore.load(user) : entered)
                     guard let secret, !secret.isEmpty else {
                         throw ViewerError("Pro tento účet zadej heslo ručně.")
@@ -362,7 +367,10 @@ final class Viewer: ObservableObject {
                 status = "Připojeno jako \(user)." + storageNote
                 receiveFrames(from: client)
             } catch {
-                if connection === client { disconnect(error.localizedDescription) }
+                if connection === client {
+                    if case ConsoleSession.Failure.signedOut = error { signedOut = true }
+                    disconnect(error.localizedDescription)
+                }
             }
         }
     }

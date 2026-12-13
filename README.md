@@ -62,10 +62,11 @@ the build run without downloading source. The app is built at
 
 ## Connecting a domain
 
-Sign in to the domain on the Mac first. Use Fast User Switching to return
-to your main account without logging out of the domain. Open Padded from
-that main desktop. A logged-out domain can lead to a shared login screen,
-so Padded requires a separate, signed-in graphical session for the target.
+Open Padded from the Mac's active local desktop. If the domain is signed
+out, choose **Přihlásit a připojit** to request a new graphical session
+with the saved or entered password. This path is experimental. You can
+also sign in using Fast User Switching and switch back without logging
+out of the domain. Padded reconnects to an existing session as before.
 
 Padded also rejects nested connections and disconnects if the console or
 session identities change. These local checks cannot verify which desktop

@@ -50,7 +50,7 @@ def send_blob(peer, body):
     peer.sendall(struct.pack("!I", len(body)) + body)
 
 
-def select_session(peer, case):
+def select_session(peer, case, openssl, session):
     assert receive(peer, 1) == b"\xc1"
     if case == "no-session-offer":
         peer.sendall(bytes(24))
@@ -63,8 +63,17 @@ def select_session(peer, case):
     name = b"fixture-console\0".ljust(64, b"\0")
     offer = struct.pack("!HII", 1, 5, 0) + name + bytes(8)
     peer.sendall(struct.pack("!H", len(offer)) + offer)
-    # Keep the entire version-1 command identical to the GitHub release.
-    assert receive(peer, 74) == struct.pack("!HHIBB", 72, 1, 0, 2, 0) + name
+    if case == "existing":
+        assert receive(peer, 74) == struct.pack("!HHIBB", 72, 1, 0, 2, 0) + name
+    else:
+        command = receive(peer, 202)
+        assert command[:74] == struct.pack("!HHIBB", 200, 2, 0, 2, 0) + b"Padded".ljust(64, b"\0")
+        key = hashlib.sha256(session).digest()[:16]
+        fields = subprocess.check_output(
+            [openssl, "enc", "-d", "-aes-128-ecb", "-K", key.hex(), "-nopad", "-nosalt"],
+            input=command[74:])
+        assert len(fields) == 128 and fields[:64].split(b"\0")[0] == b"fixture"
+        assert fields[64:].split(b"\0")[0] == b"synthetic-password"
     status = 1 if case == "virtual-denied" else 0
     peer.sendall(struct.pack("!HHI", 80, 1, status) + bytes(74))
     if status:
@@ -132,13 +141,14 @@ def authenticate(peer, openssl, key, public_key, case):
     if case == "wrong-m2":
         assert peer.recv(1) == b"", "ClientInit sent despite invalid M2"
         return "Ověření identity serveru"
-    return select_session(peer, case)
+    return select_session(peer, case, openssl, session)
 
 
 def exercise(client, openssl, key, public_key, case):
     peer, child = socket.socketpair()
     with peer, child, subprocess.Popen(
-        [client, str(child.fileno())], pass_fds=(child.fileno(),), stdout=subprocess.PIPE, text=True,
+        [client, str(child.fileno()), "0" if case == "existing" else "1"],
+        pass_fds=(child.fileno(),), stdout=subprocess.PIPE, text=True,
     ) as process:
         child.close()
         peer.settimeout(8)
@@ -174,10 +184,10 @@ def main():
             stderr=subprocess.DEVNULL, check=True,
         )
         public_key = subprocess.check_output([openssl, "pkey", "-in", str(key), "-pubout", "-outform", "DER"])
-        for case in ("valid", "virtual-denied", "no-session-offer", "wrong-m2", "type-30-only",
+        for case in ("existing", "valid", "virtual-denied", "no-session-offer", "wrong-m2", "type-30-only",
                      "no-banner", "silent-server", "missing-server-proof"):
             exercise(client, openssl, key, public_key, case)
-    print("PASS: type 33, version-1 virtual session selection and denial, wrong M2, and no type-30 fallback")
+    print("PASS: type 33, sealed version-2 virtual session selection and denial, wrong M2, and no type-30 fallback")
 
 
 if __name__ == "__main__":

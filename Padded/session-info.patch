@@ -1,8 +1,20 @@
 --- a/src/libvncclient/rfbclient.c
 +++ b/src/libvncclient/rfbclient.c
-@@ -1089,7 +1089,9 @@
+@@ -1048,3 +1048,7 @@
++static char padded_login_tag;
++static void padded_clear_login(rfbClient *client);
++static rfbBool padded_select_login(rfbClient *client);
+ void terminal_mac_clear_session(rfbClient *client)
+ {
++  padded_clear_login(client);
+   tm_reset_coverage(client);
+@@ -1089,7 +1093,13 @@
    tm_allowed = tm_u32(body + 2);
    if (!(tm_allowed & (1U << 2))) return FALSE;
++  if (rfbClientGetClientData(client, &padded_login_tag)) {
++    tm_stage = 52;
++    if (!padded_select_login(client)) return FALSE;
++  } else {
 -  userLength = length - 10;
 -  if (userLength > 64) return FALSE;
 +  /* The console name is a field, not the entire remainder of SessionInfo. */
@@ -12,10 +24,11 @@
    /* Body size 72, version 1, command 2 (virtual desktop), console username. */
    command[1] = 72; command[3] = 1; command[8] = 2;
    if (userLength) memcpy(command + 10, body + 10, userLength);
-@@ -1097,6 +1099,8 @@
+@@ -1097,6 +1107,9 @@
    command[73] = 0;
 +  tm_stage = 52;
    if (!WriteToRFBServer(client, (char *)command, sizeof(command))) return FALSE;
++  }
 +  tm_stage = 53;
    for (unsigned int pending = 0; pending < 32; pending++) {
      uint32_t status;

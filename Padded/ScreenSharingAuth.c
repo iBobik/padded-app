@@ -268,10 +268,61 @@ done:
 #undef PADDED_HASH
 #undef PADDED_PARTS
 
-int padded_rfb_authenticate(rfbClient *client, const uint8_t *der, const char *username, const char *password)
+// SessionSelect v2, command 2 (Marionette, apple-screen-sharing.md §Session select).
+// The v1 offer names the console user, NOT the requested account. Never replay
+// that name or enter credentials into a graphical login window.
+enum { PADDED_LOGIN_SIZE = 128 };
+
+static void padded_clear_login(rfbClient *client)
+{
+    uint8_t *sealed = rfbClientGetClientData(client, &padded_login_tag);
+    if (!sealed) return;
+    rfbClientSetClientData(client, &padded_login_tag, NULL);
+    OPENSSL_clear_free(sealed, PADDED_LOGIN_SIZE);
+}
+
+static int padded_prepare_login(rfbClient *client, const uint8_t *key,
+                                const char *username, const char *password)
+{
+    uint8_t plain[PADDED_LOGIN_SIZE], final[EVP_MAX_BLOCK_LENGTH];
+    if (rfbClientGetClientData(client, &padded_login_tag)) return 0;
+    uint8_t *sealed = OPENSSL_malloc(sizeof(plain));
+    EVP_CIPHER_CTX *ctx = EVP_CIPHER_CTX_new();
+    int written = 0, tail = 0, ok = 0;
+    if (!sealed || !ctx || RAND_bytes(plain, sizeof(plain)) != 1) goto done;
+    memcpy(plain, username, strlen(username) + 1);
+    memcpy(plain + 64, password, strlen(password) + 1);
+    if (!EVP_EncryptInit_ex(ctx, EVP_aes_128_ecb(), NULL, key, NULL) ||
+        !EVP_CIPHER_CTX_set_padding(ctx, 0) ||
+        !EVP_EncryptUpdate(ctx, sealed, &written, plain, sizeof(plain)) ||
+        written != sizeof(plain) || !EVP_EncryptFinal_ex(ctx, final, &tail) || tail) goto done;
+    rfbClientSetClientData(client, &padded_login_tag, sealed);
+    ok = rfbClientGetClientData(client, &padded_login_tag) == sealed;
+done:
+    OPENSSL_cleanse(plain, sizeof(plain));
+    OPENSSL_cleanse(final, sizeof(final));
+    EVP_CIPHER_CTX_free(ctx);
+    if (!ok) OPENSSL_clear_free(sealed, PADDED_LOGIN_SIZE);
+    return ok;
+}
+
+static rfbBool padded_select_login(rfbClient *client)
+{
+    uint8_t *sealed = rfbClientGetClientData(client, &padded_login_tag);
+    if (!sealed || client->authScheme != PADDED_RSA_SRP) return FALSE;
+    uint8_t command[74 + PADDED_LOGIN_SIZE] = {0, 200, 0, 2, 0, 0, 0, 0, 2, 0};
+    memcpy(command + 10, "Padded", 6);
+    memcpy(command + 74, sealed, PADDED_LOGIN_SIZE);
+    padded_clear_login(client);
+    rfbBool sent = WriteToRFBServer(client, (char *)command, sizeof(command));
+    OPENSSL_cleanse(command, sizeof(command));
+    return sent;
+}
+
+int padded_rfb_authenticate_session(rfbClient *client, const uint8_t *der, const char *username, const char *password, int login)
 {
     padded_auth_error = "Nepodařilo se zahájit přihlášení ke Sdílení obrazovky.";
-    if (!*password || strlen(password) > 63) return 0;
+    if (!*username || strlen(username) > 63 || !*password || strlen(password) > 63) return 0;
     int socket = client->sock;
     uint64_t deadline = tm_monotonic_microseconds() + 5000000;
     uint8_t challenge[1165], m2[64], wrap_key[32], final[98], result[4];
@@ -313,6 +364,9 @@ int padded_rfb_authenticate(rfbClient *client, const uint8_t *der, const char *u
     padded_auth_error = "Nepodařilo se připravit klíč pro vzdálený vstup.";
     // The existing Apple encrypted-input messages use the first 16 bytes.
     if (!tm_store_auth_key(client, wrap_key)) goto done;
+    failure = "virtual login preparation";
+    padded_auth_error = "Nepodařilo se připravit přihlášení do virtuální relace.";
+    if (login && !padded_prepare_login(client, wrap_key, username, password)) goto done;
     client->authScheme = PADDED_RSA_SRP;
     padded_auth_error = NULL;
     ok = 1;

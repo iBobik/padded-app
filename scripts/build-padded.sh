@@ -94,8 +94,8 @@ cat "$root/Padded/WindowDisplay.c" "$root/Padded/ScreenSharingBridge.c" >> "$bri
 echo 'int padded_resize_display(TMVNC *, int, int, int, int);' >> "$bridge/include/CVNCBridge.h"
 cat >> "$bridge/include/CVNCBridge.h" <<'EOF'
 int padded_vnc_read_host_key(TMVNC *, uint8_t *, int (*)(int, void *), void *);
-int padded_vnc_authenticate(TMVNC *, const uint8_t *, const char *, const char *);
-int padded_vnc_finish(TMVNC *, int);
+int padded_vnc_authenticate(TMVNC *, const uint8_t *, const char *, const char *, int);
+int padded_vnc_finish(TMVNC *, int, int);
 EOF
 lib="$source/.build/session-library"
 xcrun clang -O2 -I"$bridge/include" -I"$lib/build/include" -I"$lib/source/include" \

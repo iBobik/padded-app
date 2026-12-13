@@ -200,7 +200,7 @@ struct SessionDesktop: View {
 
     private func reconnect() {
         guard !requiresPassword || !password.isEmpty else { return }
-        viewer.connect(password: password)
+        viewer.connect(password: password, allowLogin: viewer.signedOut)
         password = ""
     }
 
@@ -238,7 +238,7 @@ struct SessionDesktop: View {
                         } else {
                             SecureField(requiresPassword ? "Aktuální heslo" : "Heslo (prázdné = uložené)", text: $password)
                                 .frame(maxWidth: 250).onSubmit(reconnect)
-                            Button("Znovu připojit", action: reconnect)
+                            Button(viewer.signedOut ? "Přihlásit a připojit" : "Znovu připojit", action: reconnect)
                                 .disabled(requiresPassword && password.isEmpty)
                             Button("Přehled domén", action: showDomains)
                         }
