@@ -19,6 +19,73 @@ final class Workspace: NSObject, ObservableObject, NSApplicationDelegate {
     private var windows: [String: DesktopWindowController] = [:]
     private var restorationStarted = false
     private var terminating = false
+    @Published private(set) var pendingAccount: AccountJournal.Record?
+    @Published var accountNotice: String?
+    @Published private(set) var creatingAccount = false
+
+    func refreshPendingAccount() {
+        #if !PADDED_TEST_PLAINTEXT
+        guard !creatingAccount else { return }
+        do { pendingAccount = try AccountJournal().read() }
+        catch { accountNotice = error.localizedDescription }
+        #endif
+    }
+
+    func createDomain(name: String, label: String, tint: DomainColor, secret: String) async throws {
+        #if PADDED_TEST_PLAINTEXT
+        throw DomainAccount.Failure.unavailable
+        #else
+        guard !creatingAccount else { throw AccountJournal.Failure.busy }
+        creatingAccount = true
+        defer { creatingAccount = false }
+        let journal = try AccountJournal()
+        defer { pendingAccount = try? journal.read() }
+        guard try !LoginStore.hasRecord(name), try !LoginStore.hasRecord(name, directory: journal.staging) else {
+            throw AccountJournal.Failure.invalid
+        }
+        let record = AccountJournal.Record(account: name, label: label, color: tint.stored)
+        try journal.begin(record)
+        // The user has also recorded the generated password. On Macs with
+        // no usable Secure Enclave, recovery will require manual entry.
+        do { try LoginStore.save(secret, for: name, directory: journal.staging) }
+        catch { accountNotice = "Heslo nelze bezpečně uložit. Při prvním připojení ho zadej ručně." }
+        let identity = try await Task.detached { try DomainAccount.create(name, password: secret) }.value
+        let confirmed = try journal.confirm(record, identity: identity)
+        try completeAccount(confirmed, journal: journal)
+        #endif
+    }
+
+    #if !PADDED_TEST_PLAINTEXT
+    private func completeAccount(_ record: AccountJournal.Record, journal: AccountJournal) throws {
+        let user = record.account
+        let identity = try record.check(DomainAccount.lookup(user))
+        if profiles.contains(user), defaults.string(forKey: "domainIdentity.\(user)") != identity.uuid {
+            throw DomainAccount.Failure.changed
+        }
+        let stored = try LoginStore.promote(user, from: journal.staging)
+        saveProfile(account: user, label: record.label, tint: DomainColor(stored: record.color), identity: identity)
+        guard defaults.synchronize() else { throw CocoaError(.fileWriteUnknown) }
+        try LoginStore.remove(user, directory: journal.staging)
+        try journal.finish(record)
+        if !stored { accountNotice = "Při připojení zadej poznamenané heslo domény." }
+    }
+    #endif
+
+    func recoverAccount(_ record: AccountJournal.Record, discard: Bool) {
+        #if !PADDED_TEST_PLAINTEXT
+        do {
+            let journal = try AccountJournal()
+            guard try journal.read() == record else { throw AccountJournal.Failure.invalid }
+            if discard {
+                try LoginStore.remove(record.account, directory: journal.staging)
+                try journal.finish(record)
+            } else {
+                try completeAccount(record, journal: journal)
+            }
+            pendingAccount = nil
+        } catch { accountNotice = error.localizedDescription }
+        #endif
+    }
 
     override convenience init() {
         #if PADDED_TEST_APP
@@ -229,6 +296,7 @@ final class Workspace: NSObject, ObservableObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard !creatingAccount else { return .terminateCancel }
         terminating = true
         for viewer in viewers.values { viewer.savePreview() }
         return .terminateNow

@@ -98,6 +98,36 @@ enum LoginStore {
         guard rename(temporaryPath, path.path) == 0 else { throw fileError() }
     }
 
+    // Checks the container only. Does not read the record or prompt Touch ID.
+    static func hasRecord(_ account: String, directory: URL? = nil) throws -> Bool {
+        guard let path = try location(account, directory: directory, create: false) else { return false }
+        var info = stat()
+        if lstat(path.path, &info) != 0 {
+            if errno == ENOENT { return false }
+            throw fileError()
+        }
+        guard info.st_uid == geteuid(), info.st_mode & S_IFMT == S_IFREG,
+              info.st_mode & 0o777 == 0o600, (1...Int64(maxRecordSize)).contains(info.st_size)
+        else { throw Failure.invalidRecord }
+        return true
+    }
+
+    // Both locations use identical account-bound HPKE context. Never replace
+    // another credential while recovering from a crash.
+    static func promote(_ account: String, from staging: URL, to directory: URL? = nil) throws -> Bool {
+        guard try hasRecord(account, directory: staging),
+              let source = try location(account, directory: staging, create: false) else { return false }
+        var info = stat()
+        guard lstat(source.path, &info) == 0,
+              let destination = try location(account, directory: directory, create: true) else { throw Failure.invalidRecord }
+        if link(source.path, destination.path) != 0 {
+            var other = stat()
+            guard errno == EEXIST, lstat(destination.path, &other) == 0,
+                  info.st_dev == other.st_dev, info.st_ino == other.st_ino else { throw Failure.invalidRecord }
+        }
+        return true
+    }
+
     static func remove(_ account: String, directory: URL? = nil) throws {
         guard let path = try location(account, directory: directory, create: false) else { return }
         guard unlink(path.path) == 0 || errno == ENOENT else { throw fileError() }

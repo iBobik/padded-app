@@ -10,7 +10,7 @@ xcrun swiftc -parse-as-library Padded/WindowResolution.swift \
 "$work/resolution"
 
 xcrun swiftc Padded/DesktopSurface.swift Padded/DesktopPreview.swift Padded/DomainBadge.swift \
-  Padded/DomainAccount.swift Tests/PaddedSurface/main.swift -o "$work/surface"
+  Padded/DomainAccount.swift Padded/AccountJournal.swift Tests/PaddedSurface/main.swift -o "$work/surface"
 "$work/surface"
 
 xcrun swiftc -parse-as-library Padded/ScreenSharingTrust.swift \

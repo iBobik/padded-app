@@ -40,6 +40,22 @@ struct Check {
         }
         guard available else { exit(1) }
         print("PASS: first build saved the synthetic credential.")
+        if mode == "mock" {
+            let stage = vault.appending(path: "pending")
+            let destination = vault.appending(path: "final")
+            try LoginStore.save(password, for: account, directory: stage)
+            guard try LoginStore.promote(account, from: stage, to: destination),
+                  try LoginStore.promote(account, from: stage, to: destination) else { exit(1) }
+            try LoginStore.save("other-synthetic", for: account, directory: stage)
+            do {
+                _ = try LoginStore.promote(account, from: stage, to: destination)
+                exit(1)
+            } catch {}
+            try LoginStore.remove(account, directory: stage)
+            guard try LoginStore.hasRecord(account, directory: destination),
+                  try !LoginStore.hasRecord(account, directory: stage) else { exit(1) }
+            print("PASS: idempotent credential promotion, collision refusal and independent staging cleanup.")
+        }
         #else
         if mode == "mock", let state = ProcessInfo.processInfo.environment["PADDED_MOCK_TOUCH_ID"],
            state == "cancelled" || state == "locked" {

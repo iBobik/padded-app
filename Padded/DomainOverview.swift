@@ -40,6 +40,7 @@ struct DomainOverview: View {
     @State private var busy = false
     @State private var accountError: String?
     @State private var confirmingRemoval = false
+    @State private var discardPending = false
     @State private var removalError: String?
     @ObservedObject private var accessibility = AccessibilityPermission.shared
 
@@ -93,24 +94,29 @@ struct DomainOverview: View {
         Task {
             defer { busy = false }
             do {
-                let identity: DomainAccount.Identity
                 if let adoption {
+                    let journal = try AccountJournal()
+                    guard try journal.read() == nil else { throw AccountJournal.Failure.pending }
                     guard try DomainAccount.lookup(name) == adoption else { throw DomainAccount.Failure.changed }
-                    identity = adoption
+                    withExtendedLifetime(journal) {
+                        workspace.saveProfile(account: name, label: display, tint: tint, identity: adoption)
+                    }
                 } else if !generated.isEmpty {
                     guard recorded else { return }
-                    let secret = generated
-                    identity = try await Task.detached { try DomainAccount.create(name, password: secret) }.value
-                    do { try LoginStore.save(secret, for: name) }
-                    catch { removalError = "Účet je vytvořený, ale heslo se nepodařilo uložit. Při připojení ho zadej ručně." }
+                    try await workspace.createDomain(name: name, label: display, tint: tint, secret: generated)
                 } else {
                     adoption = try await Task.detached { try DomainAccount.lookup(name) }.value
                     if adoption == nil { generated = PasswordChange.generate() }
                     return
                 }
-                workspace.saveProfile(account: name, label: display, tint: tint, identity: identity)
                 editing = false
-            } catch { accountError = error.localizedDescription }
+            } catch {
+                workspace.refreshPendingAccount()
+                if workspace.pendingAccount != nil {
+                    workspace.accountNotice = error.localizedDescription
+                    editing = false
+                } else { accountError = error.localizedDescription }
+            }
         }
     }
 
@@ -198,6 +204,28 @@ struct DomainOverview: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            if let record = workspace.pendingAccount {
+                HStack {
+                    VStack(alignment: .leading) {
+                        Text("Nedokončená doména: \(record.account)").font(.headline)
+                        Text(record.verified == nil
+                             ? "Vznik účtu není potvrzen. Zruš rozpracování a přidej doménu znovu. Existující účet můžeš převzít."
+                             : "Dokončení znovu ověří identitu účtu. Heslo se nezmění.")
+                    }
+                    Spacer()
+                    Button("Zrušit rozpracování…") { discardPending = true }
+                    if record.verified != nil {
+                        Button("Dokončit") { workspace.recoverAccount(record, discard: false) }
+                    }
+                }.padding().background(.orange.opacity(0.12))
+            }
+            if let message = workspace.accountNotice {
+                HStack {
+                    Text(message).font(.callout)
+                    Spacer()
+                    Button("Zavřít") { workspace.accountNotice = nil }
+                }.padding(10)
+            }
             if !accessibility.granted {
                 permissionBanner
                 Divider()
@@ -205,6 +233,7 @@ struct DomainOverview: View {
             domainSplit
         }.frame(minWidth: 640, minHeight: 380)
         .onAppear {
+            workspace.refreshPendingAccount()
             accessibility.refresh()
             DispatchQueue.main.async {
                 workspace.restore { openWindow(id: "domains") }
@@ -212,6 +241,13 @@ struct DomainOverview: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             accessibility.refresh()
+            workspace.refreshPendingAccount()
+        }
+        .alert("Zrušit rozpracovanou změnu?", isPresented: $discardPending, presenting: workspace.pendingAccount) { record in
+            Button("Zrušit rozpracování", role: .destructive) { workspace.recoverAccount(record, discard: true) }
+            Button("Ponechat", role: .cancel) {}
+        } message: { _ in
+            Text("Odstraní se pouze záznam operace a dočasná kopie hesla. Případný účet macOS a jeho data zůstanou zachované.")
         }
         .alert("Odebrat doménu z Padded?", isPresented: $confirmingRemoval, presenting: workspace.account) { account in
             Button("Odebrat z Padded", role: .destructive) {

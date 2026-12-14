@@ -211,3 +211,41 @@ for invalid in ["", "-admin", "user\nname", "../test", "foo bar", String(repeati
 }
 try DomainAccount.validate("example.domain-1")
 print("PASS: account name validation without account creation")
+
+func checkAccountRecovery() throws {
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: dir) }
+    let record = AccountJournal.Record(account: "example", label: "Example", color: hue.stored)
+    let identity = DomainAccount.Identity(uid: 508, uuid: UUID().uuidString)
+    do {
+        let journal = try AccountJournal(directory: dir)
+        try journal.begin(record)
+        do {
+            _ = try AccountJournal(directory: dir)
+            preconditionFailure("Accepted two concurrent writers")
+        } catch AccountJournal.Failure.busy {}
+        withExtendedLifetime(journal) {}
+    }
+    do {
+        let journal = try AccountJournal(directory: dir)
+        guard let pending = try journal.read() else { preconditionFailure() }
+        do {
+            _ = try pending.check(identity)
+            preconditionFailure("Recovered a never-verified account")
+        } catch DomainAccount.Failure.changed {}
+        _ = try journal.confirm(pending, identity: identity)
+    }
+    let journal = try AccountJournal(directory: dir)
+    guard let verified = try journal.read(), try verified.check(identity) == identity else { preconditionFailure() }
+    for replacement in [nil, DomainAccount.Identity(uid: 509, uuid: identity.uuid),
+                        DomainAccount.Identity(uid: 508, uuid: UUID().uuidString)] {
+        do {
+            _ = try verified.check(replacement)
+            preconditionFailure("Accepted a replaced account")
+        } catch DomainAccount.Failure.changed {}
+    }
+    try journal.finish(verified)
+    guard try journal.read() == nil else { preconditionFailure() }
+}
+try checkAccountRecovery()
+print("PASS: provisioning lock, recovery before and after confirmation, rejection of changed UID/UUID")

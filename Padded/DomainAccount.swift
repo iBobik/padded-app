@@ -2,7 +2,7 @@ import Foundation
 import OpenDirectory
 
 enum DomainAccount {
-    struct Identity: Equatable {
+    struct Identity: Codable, Equatable {
         let uid: uid_t
         let uuid: String
     }
