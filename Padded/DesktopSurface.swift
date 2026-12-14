@@ -24,6 +24,8 @@ struct DesktopSurface: NSViewRepresentable {
     let send: (DesktopInput) -> Void
     let detach: () -> Void
     var strip: DesktopStrip? = nil
+    var fileDrop: ((NSPasteboard) -> Bool)? = nil
+    var highlightDrop: ((Bool) -> Void)? = nil
 
     func makeNSView(context: Context) -> DesktopViewport { DesktopViewport() }
     static func dismantleNSView(_ viewport: DesktopViewport, coordinator: ()) {
@@ -43,6 +45,8 @@ struct DesktopSurface: NSViewRepresentable {
         viewport.updateGeometry()
         view.send = send
         view.detach = detach
+        view.fileDrop = fileDrop
+        view.highlightDrop = highlightDrop
         view.accessibilityGranted = accessibilityGranted
         if view.enabled != enabled {
             view.enabled = enabled
@@ -135,6 +139,28 @@ final class DesktopViewport: NSScrollView {
 }
 
 final class DesktopView: NSView {
+    var highlightDrop: ((Bool) -> Void)?
+    var fileDrop: ((NSPasteboard) -> Bool)? {
+        didSet {
+            if oldValue == nil && fileDrop != nil { registerForDraggedTypes([.fileURL]) }
+            if oldValue != nil && fileDrop == nil { unregisterDraggedTypes() }
+        }
+    }
+
+    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+        guard fileDrop != nil, sender.draggingSourceOperationMask.contains(.copy),
+              sender.draggingPasteboard.types?.contains(.fileURL) == true else { return [] }
+        highlightDrop?(true)
+        return .copy
+    }
+
+    override func draggingExited(_ sender: NSDraggingInfo?) { highlightDrop?(false) }
+    override func draggingEnded(_ sender: NSDraggingInfo) { highlightDrop?(false) }
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        highlightDrop?(false)
+        guard sender.draggingSourceOperationMask.contains(.copy) else { return false }
+        return fileDrop?(sender.draggingPasteboard) == true
+    }
     weak var strip: DesktopStrip?
     var frameImage: CGImage? { didSet { needsDisplay = true } }
     var fillsViewport = false { didSet { if oldValue != fillsViewport { needsDisplay = true } } }

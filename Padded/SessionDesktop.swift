@@ -212,6 +212,7 @@ struct SessionDesktop: View {
     @State private var fullscreen = false
     @State private var password = ""
     @State private var changingPassword = false
+    @State private var dropping = false
     private var window: NSWindow? { desktopWindow() }
 
     private var controls: some View {
@@ -321,23 +322,29 @@ struct SessionDesktop: View {
         viewer.attach()
     }
 
+    private func liveDesktop(_ image: CGImage) -> some View {
+        let accept: ((NSPasteboard) -> Bool)?
+        if viewer.agentStatus == .connected && !viewer.dropInProgress {
+            accept = { board in viewer.receiveDrop(board) }
+        } else { accept = nil }
+        return GeometryReader { geometry in
+            let strip = viewer.displayStrip
+            let size = CGSize(width: geometry.size.width, height: geometry.size.height + (strip?.bounds.height ?? 0))
+            let target = WindowResolution(size: size, scale: displayScale)
+            DesktopSurface(frame: image, enabled: viewer.controlling, fillsViewport: fullscreen,
+                           accessibilityGranted: accessibility.granted,
+                           send: viewer.enqueue, detach: viewer.detach, strip: strip,
+                           fileDrop: accept, highlightDrop: { dropping = $0 })
+                .task(id: target) { await viewer.resize(to: target) }
+        }
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             ZStack {
                 Color.black
                 if let image = viewer.image {
-                    GeometryReader { geometry in
-                        let strip = viewer.displayStrip
-                        let size = CGSize(width: geometry.size.width,
-                                          height: geometry.size.height + (strip?.bounds.height ?? 0))
-                        let target = WindowResolution(size: size, scale: displayScale)
-                        DesktopSurface(frame: image, enabled: viewer.controlling, fillsViewport: fullscreen,
-                                       accessibilityGranted: accessibility.granted,
-                                       send: viewer.enqueue, detach: viewer.detach, strip: strip)
-                            .task(id: target) {
-                                await viewer.resize(to: target)
-                            }
-                    }
+                    liveDesktop(image)
                 } else {
                     if let preview = viewer.preview {
                         Image(decorative: preview, scale: 1).resizable().interpolation(.high)
@@ -386,8 +393,21 @@ struct SessionDesktop: View {
             if fullscreen && viewer.displayStrip == nil { stripMenu(height: 28) }
         }
         .ignoresSafeArea(.container, edges: fullscreen ? .all : [])
+        .overlay {
+            if dropping && viewer.agentStatus == .connected && viewer.image != nil {
+                RoundedRectangle(cornerRadius: 16).stroke(.white, lineWidth: 3).padding(10)
+                    .background(viewer.tint.color.opacity(0.35))
+                    .overlay {
+                        Label("Zkopírovat do Stažených · \(viewer.displayName)", systemImage: "square.and.arrow.down")
+                            .font(.headline).padding().background(.regularMaterial, in: Capsule())
+                    }.allowsHitTesting(false)
+            }
+        }
         .overlay(alignment: .bottom) {
-            if let message = viewer.pasteError {
+            if viewer.dropInProgress {
+                Label("Kopíruji do Stažených…", systemImage: "arrow.down.doc")
+                    .padding().background(.regularMaterial, in: Capsule()).padding(.bottom, 60)
+            } else if let message = viewer.pasteError {
                 Text(message).foregroundStyle(.white).padding(10)
                     .background(.black.opacity(0.85), in: RoundedRectangle(cornerRadius: 10))
                     .padding(.bottom, 60).allowsHitTesting(false)

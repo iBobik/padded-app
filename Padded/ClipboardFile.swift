@@ -194,6 +194,31 @@ enum ClipboardFiles {
             published = true
         }
 
+        // A drop has a fixed destination controlled by the receiver. Build
+        // the collection privately, then expose it in one exclusive rename.
+        // No guessed Finder paths, clipboard replacement or simulated paste.
+        func deliver(to downloads: URL) throws -> String {
+            let manager = FileManager.default
+            let id = UUID().uuidString
+            let folder = "Padded \(id.prefix(8))"
+            let staging = downloads.appendingPathComponent(".padded-\(id)", isDirectory: true)
+            guard mkdir(staging.path, 0o700) == 0 else { throw Failure.snapshot }
+            defer { try? manager.removeItem(at: staging) }
+            for (index, item) in roots.enumerated() {
+                var target = staging.appendingPathComponent(item.lastPathComponent)
+                // A search result can contain several items of the same name.
+                if manager.fileExists(atPath: target.path) {
+                    let group = staging.appendingPathComponent("Padded-\(id)-\(index)", isDirectory: true)
+                    guard mkdir(group.path, 0o700) == 0 else { throw Failure.snapshot }
+                    target = group.appendingPathComponent(item.lastPathComponent)
+                }
+                try manager.moveItem(at: item, to: target)
+            }
+            let final = downloads.appendingPathComponent(folder, isDirectory: true)
+            guard renamex_np(staging.path, final.path, UInt32(RENAME_EXCL)) == 0 else { throw Failure.snapshot }
+            return folder
+        }
+
         deinit {
             if !published { try? FileManager.default.removeItem(at: directory) }
         }

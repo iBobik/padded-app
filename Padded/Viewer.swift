@@ -348,6 +348,32 @@ final class Viewer: ObservableObject, ClipboardDesktop {
     @Published private(set) var pasteError: String?
     private var queuedPaste: ClipboardPaste?
     private var transferringPaste: Task<Void, Never>?
+    private var dropping: Task<Void, Never>?
+    @Published private(set) var dropInProgress = false
+
+    private var dropVisible: Bool {
+        guard let window = desktopWindow else { return false }
+        return agentStatus == .connected && image != nil && window.isOnActiveSpace &&
+            window.isVisible && !window.isMiniaturized && window.occlusionState.contains(.visible)
+    }
+
+    func receiveDrop(_ board: NSPasteboard) -> Bool {
+        guard dropVisible, let sharing = clipboard, !dropInProgress,
+              let urls = try? ClipboardFiles.selection(board) else { return false }
+        dropInProgress = true
+        dropping = Task {
+            defer {
+                if !Task.isCancelled { dropInProgress = false; dropping = nil }
+            }
+            do {
+                let folder = try await sharing.drop(urls) { self.dropVisible && self.clipboard === sharing }
+                if !Task.isCancelled { reportPasteError(ViewerError("Uloženo v doméně: Stažené → \(folder)")) }
+            } catch {
+                if !Task.isCancelled { reportPasteError(error) }
+            }
+        }
+        return true
+    }
     private var clearPasteError: Task<Void, Never>?
     private var clipboard: ClipboardSharing?
     weak var desktopWindow: NSWindow?
@@ -362,6 +388,9 @@ final class Viewer: ObservableObject, ClipboardDesktop {
     }
 
     private func stopClipboard() {
+        dropping?.cancel()
+        dropping = nil
+        dropInProgress = false
         transferringPaste?.cancel()
         transferringPaste = nil
         clearPasteError?.cancel()

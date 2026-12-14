@@ -6,7 +6,7 @@ final class ClipboardChannel: @unchecked Sendable {
     enum Failure: Error { case transport, identity, protocolError }
     enum Op: UInt8 {
         case hello = 1, ready, baseline, poll, paste, ok, changed, rejected, pause, files
-        case audio, audioUnavailable, fileFailure
+        case audio, audioUnavailable, fileFailure, drop
     }
     struct Packet {
         let op: Op
@@ -118,7 +118,7 @@ final class ClipboardChannel: @unchecked Sendable {
 
     // Version 1: strictly alternating requests and responses with a bounded body.
     func send(_ op: Op, id: UInt32, data body: Data = Data(), snapshot: ClipboardFiles.Snapshot? = nil) throws {
-        guard (op == .files) == (snapshot != nil) else { throw Failure.protocolError }
+        guard (op == .files || op == .drop) == (snapshot != nil) else { throw Failure.protocolError }
         let data = snapshot?.manifest ?? body
         guard data.count <= ClipboardPayload.maxWireBytes else { throw Failure.protocolError }
         var frame = Data([1, op.rawValue])
@@ -138,7 +138,7 @@ final class ClipboardChannel: @unchecked Sendable {
         catch { cancel(); throw error }
     }
 
-    func receive(allowFiles: Bool = false) throws -> Packet {
+    func receive(allowFiles: Bool = false, allowDrop: Bool = false) throws -> Packet {
         func readExactly(_ count: Int) throws -> Data {
             var data = Data(count: count)
             try data.withUnsafeMutableBytes { bytes in
@@ -159,8 +159,8 @@ final class ClipboardChannel: @unchecked Sendable {
         guard header[0] == 1, let op = Op(rawValue: header[1]),
               size <= ClipboardPayload.maxWireBytes else { throw Failure.protocolError }
         var packet = Packet(op: op, id: word(2), data: try readExactly(size))
-        if op == .files {
-            guard allowFiles else { throw Failure.protocolError }
+        if op == .files || op == .drop {
+            guard op == .drop ? allowDrop : allowFiles else { throw Failure.protocolError }
             do { packet.files = try ClipboardFiles.Incoming(manifest: packet.data, socket: fd) }
             catch ClipboardFiles.Failure.snapshot { /* consumed; report a failed copy without disconnecting */ }
         }

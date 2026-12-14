@@ -110,10 +110,17 @@ final class ClipboardReceiver {
         defer { sound.stop() }
         var id = ready.id
         while !Task.isCancelled {
-            let request = try await Task.detached { try socket.receive(allowFiles: true) }.value
+            let request = try await Task.detached { try socket.receive(allowFiles: true, allowDrop: true) }.value
             try Task.checkCancellation()
             id &+= 1
             guard request.id == id, try ConsoleSession.domainPair() == pair else { throw ConsoleSession.Failure.changed }
+            if request.op == .drop {
+                let folder = await Task.detached {
+                    try? request.files?.deliver(to: .downloadsDirectory)
+                }.value
+                try socket.send(folder == nil ? .rejected : .ok, id: id, data: Data((folder ?? "").utf8))
+                continue
+            }
             let response = try service.respond(request)
             if let urls = service.selection {
                 let snapshot = try? await Task.detached {
@@ -320,6 +327,27 @@ final class ClipboardSharing {
         guard !pasting else { throw ClipboardPaste.Failure.busy }
         try pair.check()
         return try ClipboardPaste(board: .general, epoch: activation.epoch)
+    }
+
+    func drop(_ urls: [URL], stillVisible: () -> Bool) async throws -> String {
+        guard let channel, !pasting else { throw ClipboardPaste.Failure.busy }
+        let current = activation.epoch
+        try pair.check()
+        let recipient = pair.uid
+        let preparation = Task.detached { try ClipboardFiles.Snapshot(sources: urls, recipient: recipient) }
+        let snapshot = try await withTaskCancellationHandler {
+            try await preparation.value
+        } onCancel: { preparation.cancel() }
+        try Task.checkCancellation()
+        guard self.channel === channel, activation.epoch == current, stillVisible() else {
+            throw ClipboardPaste.Failure.focus
+        }
+        try pair.check()
+        let reply = try await channel.request(.drop, snapshot: snapshot)
+        guard reply.op == .ok, let name = String(data: reply.data, encoding: .utf8),
+              name.range(of: #"\APadded [A-F0-9]{8}\z"#, options: .regularExpression) != nil
+        else { throw ClipboardFiles.Failure.snapshot }
+        return name
     }
 
     func paste(_ paste: ClipboardPaste) async throws {

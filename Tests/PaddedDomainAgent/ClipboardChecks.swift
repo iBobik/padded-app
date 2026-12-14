@@ -221,6 +221,21 @@ struct ClipboardChecks {
         let second = try Data(contentsOf: urls[1])
         precondition(copy == binary && zero.isEmpty && second == Data("changed".utf8))
         precondition(FileManager.default.fileExists(atPath: urls[0].appendingPathComponent("Podsložka/Prázdná").path))
+        let beforeDrop = destination.changeCount
+        let downloads = directory.appendingPathComponent("Downloads", isDirectory: true)
+        try FileManager.default.createDirectory(at: downloads, withIntermediateDirectories: false)
+        let dropping = Task { try await client.request(.drop, snapshot: outbound) }
+        let drop = try await Task.detached { try server.receive(allowDrop: true) }.value
+        guard drop.op == .drop, let delivery = drop.files else { throw ClipboardFiles.Failure.invalid }
+        let folderName = try delivery.deliver(to: downloads)
+        try server.send(.ok, id: drop.id, data: Data(folderName.utf8))
+        let receipt = try await dropping.value
+        let delivered = downloads.appendingPathComponent(String(decoding: receipt.data, as: UTF8.self))
+        let dropped = try Data(contentsOf: delivered.appendingPathComponent("Projekt/Podsložka/data.bin"))
+        precondition(dropped == binary && destination.changeCount == beforeDrop)
+        let contents = try FileManager.default.contentsOfDirectory(atPath: downloads.path)
+        precondition(contents == [folderName])
+        print("PASS: explicit drop delivers an atomic collection without changing the clipboard")
         for bad in [ClipboardFiles.Entry(parent: nil, name: "../escape", size: 0),
                     .init(parent: 0, name: "cycle", size: nil), .init(parent: nil, name: "..", size: nil),
                     .init(parent: nil, name: "bad\0name", size: 0)] {
