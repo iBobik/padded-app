@@ -73,6 +73,15 @@ struct ClipboardChecks {
 
         let nonce = UUID().uuidString
         let code = try ClipboardChallenge.image(nonce)
+        precondition(code.width == 33 && code.height == 33)
+        for scale in [1, 2] {
+            let frame = CGContext(data: nil, width: 1470 * scale, height: 956 * scale, bitsPerComponent: 8,
+                                  bytesPerRow: 0, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: 0)!
+            frame.interpolationQuality = .none
+            frame.draw(code, in: CGRect(x: 718 * scale, y: 923 * scale, width: 33 * scale, height: 33 * scale))
+            let verified = try ClipboardChallenge.matches(frame.makeImage()!, nonce)
+            precondition(verified, "Top-center challenge not readable at \(scale)×")
+        }
         let matches = try ClipboardChallenge.matches(code, nonce)
         let stale = try ClipboardChallenge.matches(code, UUID().uuidString)
         precondition(matches && !stale)

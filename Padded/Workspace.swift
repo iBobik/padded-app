@@ -179,6 +179,7 @@ final class Workspace: NSObject, ObservableObject, NSApplicationDelegate {
         defaults.removeObject(forKey: "domainIdentity.\(user)")
         defaults.removeObject(forKey: "displayProfile.\(user)")
         defaults.removeObject(forKey: "commandTab.\(user)")
+        defaults.removeObject(forKey: "autoAgent.\(user)")
         viewers.removeValue(forKey: user)
         DesktopPreview.remove(user)
         persistProfiles()

@@ -151,11 +151,12 @@ final class DesktopWindowController: NSObject, NSWindowDelegate {
         panel.acceptsMouseMovedEvents = true
         panel.hidesOnDeactivate = false
         let strip = DesktopStrip(frame: NSRect(origin: .zero, size: area.size))
-        let menu = NSHostingView(rootView: root.stripMenu(height: area.height))
-        menu.safeAreaRegions = []
         let right = screen.auxiliaryTopRightArea
-        menu.frame = NSRect(x: (right?.minX ?? area.maxX - 36) - area.minX,
-                            y: 0, width: 36, height: area.height)
+        let overlap: CGFloat = right == nil ? 0 : 16
+        let menu = NSHostingView(rootView: root.stripMenu(height: area.height, overlap: overlap))
+        menu.safeAreaRegions = []
+        menu.frame = NSRect(x: (right?.minX ?? area.maxX - 36) - area.minX - overlap,
+                            y: 0, width: 36 + overlap, height: area.height)
         strip.addSubview(menu)
         panel.contentView = strip
         cameraPanel = panel
@@ -229,13 +230,8 @@ struct SessionDesktop: View {
                         }
                     }
                 }.font(.caption).frame(height: 32)
-                Menu {
-                    AgentControls(viewer: viewer)
-                } label: {
-                    DomainBadge(name: viewer.displayName, tint: viewer.tint, connected: viewer.agentStatus == .connected)
-                }
-                .fixedSize()
-                .help(viewer.agentStatus.rawValue)
+                SessionMenu(viewer: viewer, desktopWindow: desktopWindow, showDomains: showDomains,
+                            height: 26, overlap: 0, fullscreen: false)
             }
             Button("Celá obrazovka") { window?.toggleFullScreen(nil) }
             Button(action: showDomains) {
@@ -245,43 +241,9 @@ struct SessionDesktop: View {
         }
     }
 
-    fileprivate func stripMenu(height: CGFloat) -> some View {
-        SessionMenu(viewer: viewer, desktopWindow: desktopWindow, showDomains: showDomains, height: height)
-    }
-
-    private struct AgentControls: View {
-        @ObservedObject var viewer: Viewer
-        var body: some View {
-            Section("Doménový agent · \(viewer.account)") {
-                Label(viewer.agentStatus.rawValue, systemImage: viewer.agentStatus == .connected
-                      ? "checkmark.circle.fill" : "exclamationmark.circle")
-                if viewer.agentStatus == .connected {
-                    Toggle("Přehrávat zvuk domény", isOn: $viewer.audioEnabled)
-                } else {
-                    Button("Spustit agenta…") { viewer.launchAgent() }
-                        .disabled(viewer.agentStatus != .disconnected || !viewer.presenting)
-                }
-            }
-            if viewer.image != nil {
-                Menu("Klávesnice") {
-                    Toggle("Přepínat aplikace ⌘Tab v doméně", isOn: $viewer.commandTab)
-                    Text("⌘Mezerník · Spotlight v doméně")
-                    Text("⌃← a ⌃→ · plochy hostitele")
-                    Text("⌘. nebo ⌃⌥Esc · odpoutat vstup")
-                    Text("⌃⌥F · celá obrazovka")
-                }
-                Menu("Informace o obrazu") {
-                    ForEach(viewer.imageDiagnostics) { row in
-                        Text("\(row.title): \(row.value)")
-                    }
-                }
-            }
-            Menu("Rozlišení celé obrazovky") {
-                Picker("Měřítko", selection: $viewer.displayProfile) {
-                    ForEach(DisplayProfile.allCases, id: \.self) { Text($0.title).tag($0) }
-                }.pickerStyle(.inline)
-            }
-        }
+    fileprivate func stripMenu(height: CGFloat, overlap: CGFloat = 0) -> some View {
+        SessionMenu(viewer: viewer, desktopWindow: desktopWindow, showDomains: showDomains,
+                    height: height, overlap: overlap, fullscreen: true)
     }
 
     private struct SessionMenu: View {
@@ -289,32 +251,17 @@ struct SessionDesktop: View {
         let desktopWindow: () -> NSWindow?
         let showDomains: () -> Void
         let height: CGFloat
+        let overlap: CGFloat
+        let fullscreen: Bool
 
         var body: some View {
-            Menu {
-                AgentControls(viewer: viewer)
-                Section {
-                    Button("Ukončit celou obrazovku") { desktopWindow()?.toggleFullScreen(nil) }
-                    Button("Přehled domén", action: showDomains)
-                    Button("Odpojit", role: .destructive) { desktopWindow()?.close() }
+            DomainBadge(name: viewer.displayName, tint: viewer.tint, height: height, overlap: overlap)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+                .overlay {
+                    SessionMenuButton(viewer: viewer, desktopWindow: desktopWindow,
+                                      showDomains: showDomains, fullscreen: fullscreen)
                 }
-            } label: {
-                Image(nsImage: NSImage(size: NSSize(width: 36, height: height)))
-            }
-            .menuStyle(.borderlessButton)
-            .menuIndicator(.hidden)
-            .fixedSize()
-            .accessibilityLabel("Nabídka relace · \(viewer.displayName)")
-            .accessibilityValue(viewer.agentStatus.rawValue)
-            .accessibilityIdentifier("session-menu")
-            .frame(width: 36, height: height)
-            // Native menu labels can discard SwiftUI backgrounds. Paint the
-            // badge above the control, outside both its label and VNC content.
-            .overlay {
-                DomainBadge(name: viewer.displayName, tint: viewer.tint,
-                            connected: viewer.agentStatus == .connected, height: height)
-                    .allowsHitTesting(false).accessibilityHidden(true)
-            }
         }
     }
 

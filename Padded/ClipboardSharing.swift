@@ -3,13 +3,20 @@ import CoreImage
 import Vision
 
 enum ClipboardChallenge {
+    // Keep all UUID bits. Base64 fits version 2 (25 modules) with a
+    // four-module quiet zone on each side inside a 33-point camera strip.
+    private static func payload(_ nonce: String) throws -> String {
+        guard let id = UUID(uuidString: nonce) else { throw ClipboardChannel.Failure.identity }
+        return withUnsafeBytes(of: id.uuid) { Data($0).base64EncodedString() }
+    }
+
     static func image(_ nonce: String) throws -> CGImage {
         guard let qr = CIFilter(name: "CIQRCodeGenerator", parameters: [
-            "inputMessage": Data(nonce.utf8), "inputCorrectionLevel": "M"
+            "inputMessage": Data(try payload(nonce).utf8), "inputCorrectionLevel": "L"
         ])?.outputImage else { throw ClipboardChannel.Failure.identity }
-        let area = qr.extent.insetBy(dx: -4, dy: -4)
+        // Core Image already includes one white module.
+        let area = qr.extent.insetBy(dx: -3, dy: -3)
         let padded = qr.composited(over: CIImage(color: .white).cropped(to: area))
-            .transformed(by: CGAffineTransform(scaleX: 6, y: 6))
         guard let image = CIContext().createCGImage(padded, from: padded.extent) else {
             throw ClipboardChannel.Failure.identity
         }
@@ -17,10 +24,20 @@ enum ClipboardChallenge {
     }
 
     static func matches(_ frame: CGImage, _ nonce: String) throws -> Bool {
+        let expected = try payload(nonce)
+        let width = min(frame.width, 160), height = min(frame.height, 112)
+        let region = CGRect(x: (frame.width - width) / 2, y: 0, width: width, height: height)
+        guard let crop = frame.cropping(to: region),
+              let context = CGContext(data: nil, width: width * 6, height: height * 6, bitsPerComponent: 8,
+                                      bytesPerRow: 0, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: 0)
+        else { return false }
+        context.interpolationQuality = .none
+        context.draw(crop, in: CGRect(x: 0, y: 0, width: width * 6, height: height * 6))
+        guard let enlarged = context.makeImage() else { return false }
         let request = VNDetectBarcodesRequest()
         request.symbologies = [.qr]
-        try VNImageRequestHandler(cgImage: frame).perform([request])
-        return request.results?.contains { $0.payloadStringValue == nonce } == true
+        try VNImageRequestHandler(cgImage: enlarged).perform([request])
+        return request.results?.contains { $0.payloadStringValue == expected } == true
     }
 }
 
@@ -80,6 +97,19 @@ final class DomainClipboard {
 
 @MainActor
 final class ClipboardReceiver {
+    private final class ChallengePanel: NSPanel {
+        override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
+    }
+
+    private final class ChallengeView: NSView {
+        var code: CGImage?
+        override func draw(_ dirtyRect: NSRect) {
+            guard let code, let context = NSGraphicsContext.current?.cgContext else { return }
+            context.interpolationQuality = .none
+            context.draw(code, in: bounds)
+        }
+    }
+
     func serve(_ pair: ConsoleSession.Pair) async throws {
         let listener = Task.detached { try ClipboardChannel.open(pair, listening: true) }
         let socket = try await withTaskCancellationHandler {
@@ -90,12 +120,20 @@ final class ClipboardReceiver {
         guard try ConsoleSession.domainPair() == pair else { throw ConsoleSession.Failure.changed }
         let nonce = UUID().uuidString
         let code = try ClipboardChallenge.image(nonce)
-        let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: code.width, height: code.height),
-                            styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        panel.level = .statusBar
+        guard let screen = NSScreen.screens.first else { throw ClipboardChannel.Failure.identity }
+        let rect = NSRect(x: floor(screen.frame.midX - CGFloat(code.width) / 2),
+                          y: screen.frame.maxY - CGFloat(code.height),
+                          width: CGFloat(code.width), height: CGFloat(code.height))
+        let panel = ChallengePanel(contentRect: rect, styleMask: [.borderless, .nonactivatingPanel],
+                                   backing: .buffered, defer: false)
+        panel.level = .popUpMenu
+        panel.hasShadow = false
+        panel.ignoresMouseEvents = true
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-        panel.contentView = NSImageView(image: NSImage(cgImage: code, size: panel.frame.size))
-        panel.center()
+        let view = ChallengeView(frame: NSRect(origin: .zero, size: rect.size))
+        view.code = code
+        panel.contentView = view
+        panel.setFrame(rect, display: true)
         panel.orderFrontRegardless()
         defer { panel.orderOut(nil) }
         try socket.send(.hello, id: 0, data: Data(nonce.utf8))

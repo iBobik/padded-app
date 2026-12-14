@@ -223,6 +223,11 @@ for light in [false, true] {
         let image = NSBitmapImageRep(cgImage: ImageRenderer(content: badge).cgImage!)
         let pixel = image.colorAt(x: 4, y: 7)!.usingColorSpace(.sRGB)!
         precondition(pixel.alphaComponent > 0.99 && pixel.redComponent > pixel.greenComponent + 0.25)
+        let tab = DomainBadge(name: "Test", tint: restored, height: 33, overlap: 16)
+        let rendered = NSBitmapImageRep(cgImage: ImageRenderer(content: tab).cgImage!)
+        precondition(rendered.pixelsWide == 52 && rendered.pixelsHigh == 33)
+        precondition(rendered.colorAt(x: 0, y: 32)!.alphaComponent > 0.99)
+        precondition(rendered.colorAt(x: 51, y: 32)!.alphaComponent < 0.1)
     }
 }
 print("PASS: dark and light domain badge colors render, survive storage and preserve second-letter case")

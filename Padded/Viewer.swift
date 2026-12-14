@@ -406,6 +406,11 @@ final class Viewer: ObservableObject, ClipboardDesktop {
         showNotice(message)
     }
     private var agentLaunch: Task<Void, Never>?
+    private var attemptedAgent = false
+    var autoAgent: Bool {
+        get { UserDefaults.standard.object(forKey: "autoAgent.\(account)") as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: "autoAgent.\(account)") }
+    }
     @Published var displayStrip: DesktopStrip?
     @Published private(set) var notice: String?
     private var queuedPaste: ClipboardPaste?
@@ -472,15 +477,24 @@ final class Viewer: ObservableObject, ClipboardDesktop {
     }
 
     func agentStatusChanged(_ status: AgentStatus) {
-        if status == .disconnected { audioEnabled = false }
+        if status == .disconnected && audioEnabled { audioEnabled = false }
         // A missing socket during the authorization dialog is expected.
-        if status == .disconnected && agentLaunch != nil { agentStatus = .launching; return }
-        agentStatus = status
+        let next: AgentStatus = status == .disconnected && agentLaunch != nil ? .launching : status
+        if agentStatus != next { agentStatus = next }
+        if status == .connected { attemptedAgent = true }
+        #if !PADDED_TEST_APP && !PADDED_LIVE_INPUT_CHECK
+        // Let the socket probe find an already running agent first. Never
+        // repeat a cancelled authorization prompt on the next polling tick.
+        if next == .disconnected, !attemptedAgent, autoAgent, clipboardFocused {
+            launchAgent()
+        }
+        #endif
     }
 
     func launchAgent() {
         guard presenting, agentLaunch == nil, agentStatus == .disconnected,
               let client = connection, image != nil else { return }
+        attemptedAgent = true
         agentStatus = .launching
         agentLaunch = Task {
             defer {
@@ -563,6 +577,7 @@ final class Viewer: ObservableObject, ClipboardDesktop {
         started = .now
         activity = FrameActivity()
         phase = .connecting
+        attemptedAgent = false
         signedOut = false
         needsPassword = false
         let user = account.trimmingCharacters(in: .whitespacesAndNewlines)

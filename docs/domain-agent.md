@@ -77,6 +77,10 @@ Při záporné zkoušce se příjemce se správným UID, ale jinak podepsanou bi
 
 ## Lokální verze 14. 12. 2026
 
+Po zobrazení a zaměření plochy klient nejprve hledá běžícího agenta. Pokud není připojený, výchozí volba **Spouštět agenta po připojení** umožní jeden pokus o spuštění za spojení. macOS může vyžádat oprávnění správce. Po zrušení zůstává ruční spuštění v nabídce domény. Nastavení se ukládá zvlášť pro každý účet.
+
+Ověřovací QR má 33 × 33 bodů uprostřed horní hrany virtuální plochy. Na displeji s výřezem o výšce 33 bodů při odpovídajícím fullscreen rozlišení vychází pod kameru. V okně nebo bez výřezu může být krátce vidět. Offline test čte výzvu ze syntetických snímků při 1× a 2×, nikoliv z živé relace.
+
 Vlastník potvrdil v dřívějším Preview obousměrný text a soubor PNG z hostitele do Finderu domény. Novější přenos více souborů a adresářů v obou směrech prošel offline přes pojmenované schránky a `socketpair`. Zbývá ověřit dokončení ve Finderu mezi dvěma účty a clone ID finální kopie.
 
 Přetažení z Finderu hostitele na plochu s ověřeným agentem ukáže cílovou doménu a složku Stažené. Agent předá celou kolekci do nové podsložky `Padded XXXXXXXX` výhradním přejmenováním. Cílem není okno pod ukazatelem. Test ověřuje obsah kolekce a nezměněnou schránku. Změna Space zruší čekající požadavek; již odeslaný přenos se může dokončit.

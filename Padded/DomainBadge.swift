@@ -82,8 +82,8 @@ struct DomainPalette: View {
 struct DomainBadge: View {
     let name: String
     let tint: DomainColor
-    var connected: Bool?
     var height: CGFloat = 26
+    var overlap: CGFloat = 0
 
     var initials: String { String(name.prefix(1)).uppercased() + String(name.dropFirst().prefix(1)) }
 
@@ -93,13 +93,9 @@ struct DomainBadge: View {
             .lineLimit(1).minimumScaleFactor(0.6)
             .foregroundStyle(tint.light ? Color.black : Color.white)
             .frame(width: 36, height: height)
-            .background(tint.color, in: UnevenRoundedRectangle(bottomLeadingRadius: 9, bottomTrailingRadius: 9))
-            .overlay(alignment: .topTrailing) {
-                if let connected {
-                    Circle().fill(connected ? Color.green : Color.orange)
-                        .frame(width: 6, height: 6).padding(2)
-                }
-            }
+            .padding(.leading, overlap)
+            .background(tint.color, in: UnevenRoundedRectangle(
+                bottomLeadingRadius: overlap > 0 ? 0 : 9, bottomTrailingRadius: 9))
             .accessibilityLabel(name)
     }
 }
