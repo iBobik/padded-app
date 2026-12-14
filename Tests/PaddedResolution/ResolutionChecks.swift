@@ -17,6 +17,7 @@ struct ResolutionChecks {
         let retina = WindowResolution(size: CGSize(width: 3008, height: 1692), scale: 2)!
         precondition(WindowResolution.supportsPixels(width: Int(retina.pixelWidth), height: Int(retina.pixelHeight)))
         precondition(retina.pixelWidth > retina.width && retina.pixelWidth < 6016)
+        precondition(retina.limited && !standard.limited && !exact.limited)
         precondition(abs(CGFloat(retina.pixelWidth) / CGFloat(retina.pixelHeight) - 16.0 / 9) < 0.001)
         precondition(WindowResolution(size: CGSize(width: 4097, height: 4096), scale: 1) == nil)
         precondition(WindowResolution(size: CGSize(width: 8193, height: 100), scale: 1) == nil)
@@ -61,5 +62,15 @@ struct ResolutionChecks {
         }.value
         precondition(cancelled == nil && sends == 1)
         print("PASS: resolution limits, proportional fallback, bounded retry and cancellation")
+        var activity = FrameActivity()
+        activity.record(frame: false, elapsed: .seconds(2))
+        precondition(activity.firstFrame == nil && activity.updatesPerSecond == nil)
+        activity.record(frame: true, elapsed: .seconds(3))
+        activity.record(frame: true, elapsed: .milliseconds(3500))
+        activity.record(frame: false, elapsed: .seconds(4))
+        precondition(activity.firstFrame == .seconds(3) && activity.updatesPerSecond == 2)
+        activity.record(frame: false, elapsed: .seconds(6))
+        precondition(activity.updatesPerSecond == 0)
+        print("PASS: connection-to-first-frame timing and completed updates, including an idle display")
     }
 }

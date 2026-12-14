@@ -70,6 +70,7 @@ actor Connection {
     private var nextSessionCheck = ContinuousClock.now
     private var waitingSince: ContinuousClock.Instant?
     private var refreshRequested = false
+    private(set) var requestedRaw = false
     private let opening = OpeningCancellation()
 
     @discardableResult
@@ -161,6 +162,7 @@ actor Connection {
         defer { opening.finish() }
         try checkSessions()
         let raw = UserDefaults.standard.bool(forKey: "useRawFramebuffer")
+        requestedRaw = raw
         guard let plan = sessions else { throw ConsoleSession.Failure.changed }
         let connected = padded_vnc_finish(handle, raw ? 1 : 0, plan.target == nil ? 1 : 0)
         guard !opening.isCancelled else { throw CancellationError() }
@@ -307,9 +309,27 @@ actor Connection {
 
 @MainActor
 final class Viewer: ObservableObject, ClipboardDesktop {
+    enum Phase: String {
+        case ready = "Připraveno k připojení"
+        case connecting = "Připojuji…"
+        case waiting = "Čekám na úplný obraz…"
+        case connected = "Připojeno"
+        case signedOut = "Účet je odhlášený"
+        case password = "Je potřeba heslo"
+        case disconnected = "Spojení přerušeno"
+    }
+
+    // Keep the overview responsive without observing every framebuffer.
+    var onPhase: ((Phase) -> Void)?
+    private(set) var phase: Phase = .ready {
+        didSet { if phase != oldValue { onPhase?(phase) } }
+    }
     enum ResolutionStatus { case sending, sent, failed }
 
     let account: String
+    private(set) var requestedRaw = false
+    private(set) var activity = FrameActivity()
+    private var started = ContinuousClock.now
     @Published private(set) var resolutionRequest: (target: WindowResolution, status: ResolutionStatus)?
 
     func resize(to target: WindowResolution?) async {
@@ -485,6 +505,9 @@ final class Viewer: ObservableObject, ClipboardDesktop {
 
     func connect(password entered: String = "", allowLogin: Bool = false) {
         guard !active else { return }
+        started = .now
+        activity = FrameActivity()
+        phase = .connecting
         signedOut = false
         needsPassword = false
         let user = account.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -515,11 +538,15 @@ final class Viewer: ObservableObject, ClipboardDesktop {
                     return secret
                 }
                 guard connection === client else { return }
+                requestedRaw = await client.requestedRaw
+                guard connection === client else { return }
                 #if PADDED_TEST_APP
                 let initialFrame = try await client.firstTestFrame()
                 guard connection === client else { return }
                 NSLog("Padded Test: first VNC frame %d × %d", initialFrame.width, initialFrame.height)
                 image = initialFrame
+                phase = .connected
+                activity.record(frame: true, elapsed: started.duration(to: .now))
                 #endif
                 var storageNote = ""
                 if !entered.isEmpty {
@@ -530,6 +557,7 @@ final class Viewer: ObservableObject, ClipboardDesktop {
                     }
                 }
                 status = "Připojeno jako \(user)." + storageNote
+                if image == nil { phase = .waiting }
                 receiveFrames(from: client)
             } catch {
                 if connection === client {
@@ -585,10 +613,15 @@ final class Viewer: ObservableObject, ClipboardDesktop {
                     }
                     let update = try await client.poll()
                     guard connection === client else { return }
+                    let newFrame: Bool
+                    if case .frame = update { newFrame = true } else { newFrame = false }
+                    activity.record(frame: newFrame, elapsed: started.duration(to: .now))
                     switch update {
                     case .unchanged: break
-                    case .waiting: if image != nil { savePreview(); detach(); image = nil }
+                    case .waiting:
+                        if image != nil { savePreview(); detach(); image = nil; phase = .waiting }
                     case .frame(let frame):
+                        if phase != .connected { phase = .connected }
                         #if PADDED_TEST_APP
                         if image == nil { NSLog("Padded Test: first VNC frame %d × %d", frame.width, frame.height) }
                         #endif
@@ -665,6 +698,7 @@ final class Viewer: ObservableObject, ClipboardDesktop {
         // A retry need not wait for that attempt's TCP connect to unwind.
         if mustFinishClosing { closing = cleanup }
         active = false
+        phase = needsPassword ? .password : (signedOut ? .signedOut : .disconnected)
     }
 }
 

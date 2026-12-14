@@ -2,6 +2,7 @@ import Foundation
 
 struct WindowResolution: Equatable {
     let width, height, pixelWidth, pixelHeight: Int32
+    let limited: Bool
 
     // Keep these in sync with the C bridge's framebuffer and resize limits.
     private static let maxDimension = 8192
@@ -23,7 +24,8 @@ struct WindowResolution: Equatable {
 
         let maxDimension = CGFloat(Self.maxDimension)
         let boundedScale = min(scale, maxDimension / size.width, maxDimension / size.height,
-                               (CGFloat(Self.maxPixels) / (size.width * size.height)).squareRoot())
+                                (CGFloat(Self.maxPixels) / (size.width * size.height)).squareRoot())
+        limited = boundedScale < scale
         let preferredWidth = max(Int(width), Int((size.width * boundedScale).rounded()))
         let preferredHeight = max(Int(height), Int((size.height * boundedScale).rounded()))
         if Self.supportsPixels(width: preferredWidth, height: preferredHeight) {
@@ -37,6 +39,27 @@ struct WindowResolution: Equatable {
             pixelWidth = fits ? Int32(fittedWidth) : width
             pixelHeight = fits ? Int32(fittedHeight) : height
         }
+    }
+}
+
+// Count completed framebuffer changes, not panel refreshes. An unchanged
+// desktop can legitimately have zero updates in a measurement interval.
+struct FrameActivity {
+    private var start: Duration?
+    private var count = 0
+    private(set) var updatesPerSecond: Int?
+    private(set) var firstFrame: Duration?
+
+    mutating func record(frame: Bool, elapsed: Duration) {
+        if frame && firstFrame == nil { firstFrame = elapsed }
+        guard let firstFrame else { return }
+        let duration = elapsed - (start ?? firstFrame)
+        if frame { count += 1 }
+        guard duration >= .seconds(1) else { return }
+        let seconds = Double(duration.components.seconds) + Double(duration.components.attoseconds) / 1e18
+        updatesPerSecond = Int((Double(count) / seconds).rounded())
+        count = 0
+        start = elapsed
     }
 }
 

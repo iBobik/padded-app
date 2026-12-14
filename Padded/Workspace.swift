@@ -16,6 +16,7 @@ final class Workspace: NSObject, ObservableObject, NSApplicationDelegate {
     @Published private(set) var focusedViewer: Viewer?
     private let defaults: UserDefaults
     private var viewers: [String: Viewer] = [:]
+    @Published private var phases: [String: Viewer.Phase] = [:]
     private var windows: [String: DesktopWindowController] = [:]
     private var restorationStarted = false
     private var terminating = false
@@ -184,6 +185,23 @@ final class Workspace: NSObject, ObservableObject, NSApplicationDelegate {
 
     func isOpen(_ user: String) -> Bool { openDesktops.contains { $0.account == user } }
 
+    func viewer(for account: String) -> Viewer? { viewers[account] }
+
+    func phase(for account: String) -> Viewer.Phase? { phases[account] }
+
+    func resumeSelected() {
+        guard let desktop = windows[account], let viewer = viewers[account],
+              !viewer.active, !viewer.needsPassword else { return }
+        desktop.bringToFront()
+        viewer.connect(allowLogin: viewer.signedOut)
+    }
+
+    func pinAccount(_ user: String, identity: DomainAccount.Identity) throws {
+        guard profiles.contains(user), !isOpen(user), defaults.string(forKey: "domainIdentity.\(user)") == nil,
+              try DomainAccount.lookup(user) == identity else { throw DomainAccount.Failure.changed }
+        defaults.set(identity.uuid, forKey: "domainIdentity.\(user)")
+    }
+
     func showSelected(fullscreen: Bool, showDomains: @escaping () -> Void) {
         let user = account
         guard profiles.contains(user) else { return }
@@ -255,6 +273,8 @@ final class Workspace: NSObject, ObservableObject, NSApplicationDelegate {
     @discardableResult
     private func open(_ user: String, connect: Bool, showDomains: @escaping () -> Void) -> DesktopWindowController {
         let viewer = viewers[user] ?? Viewer(account: user)
+        phases[user] = viewer.phase
+        viewer.onPhase = { [weak self] phase in self?.phases[user] = phase }
         viewer.displayName = displayName(for: user)
         viewer.tint = tint(for: user)
         viewers[user] = viewer
@@ -282,6 +302,8 @@ final class Workspace: NSObject, ObservableObject, NSApplicationDelegate {
         window.onClose = { [weak self, weak viewer] in
             guard let self else { return }
             if self.focusedViewer === viewer { self.focusedViewer = nil }
+            viewer?.onPhase = nil
+            self.phases.removeValue(forKey: user)
             self.windows.removeValue(forKey: user)
             self.forgetDesktop(user)
         }

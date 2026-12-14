@@ -38,6 +38,8 @@ final class ScreenSharingTrust {
 
     init(location: @escaping () throws -> URL) { self.location = location }
 
+    func hasStoredKey() throws -> Bool { try read(location()) != nil }
+
     func begin(fingerprint: Data) throws -> Attempt {
         guard fingerprint.count == 32 else { throw Failure.invalidPin }
         if let saved = try read(location()) {

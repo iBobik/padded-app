@@ -262,6 +262,13 @@ struct SessionDesktop: View {
                         .disabled(viewer.agentStatus != .disconnected || viewer.image == nil)
                 }
             }
+            if viewer.image != nil {
+                Menu("Informace o obrazu") {
+                    ForEach(viewer.imageDiagnostics) { row in
+                        Text("\(row.title): \(row.value)")
+                    }
+                }
+            }
         }
     }
 

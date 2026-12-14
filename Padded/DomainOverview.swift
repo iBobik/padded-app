@@ -41,6 +41,7 @@ struct DomainOverview: View {
     @State private var accountError: String?
     @State private var confirmingRemoval = false
     @State private var discardPending = false
+    @State private var diagnostics = false
     @State private var removalError: String?
     @ObservedObject private var accessibility = AccessibilityPermission.shared
 
@@ -149,8 +150,12 @@ struct DomainOverview: View {
                 )) { account in
                     HStack {
                         DomainBadge(name: workspace.displayName(for: account), tint: workspace.tint(for: account))
-                        Text(workspace.displayName(for: account))
-                        if workspace.isOpen(account) { Image(systemName: "macwindow") }
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(workspace.displayName(for: account)).lineLimit(1)
+                            if let phase = workspace.phase(for: account) {
+                                Text(phase.rawValue).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                            }
+                        }
                     }.tag(account)
                 }
                 Button { editor(existing: false) } label: { Label("Přidat doménu", systemImage: "plus") }
@@ -175,16 +180,27 @@ struct DomainOverview: View {
                         Text(removalError).font(.callout).foregroundStyle(.red)
                     }
                     LabeledContent("Účet macOS") { Text(workspace.account).accessibilityIdentifier("profile-account") }
-                    LabeledContent("Sdílení obrazovky", value: "127.0.0.1:5900")
+                    HStack {
+                        Text("Sdílení obrazovky · 127.0.0.1:5900").foregroundStyle(.secondary)
+                        Spacer()
+                        Button("Diagnostika…") { diagnostics = true }
+                    }
                     Divider()
                     if !isOpen {
                         Toggle("Otevírat plochu na celé obrazovce", isOn: $fullscreen)
                     }
                     HStack {
-                        Button(isOpen ? "Zobrazit otevřenou relaci" : "Otevřít plochu", action: openDesktop)
-                            .buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
+                        let phase = workspace.phase(for: workspace.account)
+                        if phase == .disconnected || phase == .ready || phase == .signedOut {
+                            Button(phase == .signedOut ? "Přihlásit a připojit" : "Znovu připojit") {
+                                workspace.resumeSelected()
+                            }.buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
+                        } else {
+                            Button(isOpen ? "Zobrazit plochu" : "Otevřít plochu", action: openDesktop)
+                                .buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
+                        }
                         if isOpen {
-                            Button("Odpojit") { workspace.close(workspace.account) }
+                            Button(phase == .connected ? "Odpojit" : "Zavřít plochu") { workspace.close(workspace.account) }
                                 .help("Zavřít plochu a odpojit klienta. Účet se neodhlásí.")
                         }
                     }
@@ -257,6 +273,9 @@ struct DomainOverview: View {
             Button("Zrušit", role: .cancel) {}
         } message: { account in
             Text("Doména „\(workspace.displayName(for: account))“ a uložené heslo zmizí z Padded. Účet macOS a jeho soubory zůstanou zachované.")
+        }
+        .sheet(isPresented: $diagnostics) {
+            DomainDiagnostics(account: workspace.account, workspace: workspace)
         }
         .sheet(isPresented: $editing, onDismiss: { generated = "" }) {
             VStack(alignment: .leading, spacing: 14) {
