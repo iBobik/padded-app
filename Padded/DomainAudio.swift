@@ -64,23 +64,40 @@ final class AudioSamples: NSObject, SCStreamOutput, SCStreamDelegate, @unchecked
 
 @MainActor
 final class DomainAudio {
-    private var capture: SCStream?
     private var samples: AudioSamples?
-    private var startup: Task<Void, Never>?
+    private var capture: Task<Void, Never>?
+
+    static func allowed(_ pid: pid_t, running: Set<pid_t>, agent: pid_t, uid: uid_t,
+                        owner: (pid_t) -> uid_t?) -> Bool {
+        pid > 0 && pid != agent && running.contains(pid) && owner(pid) == uid
+    }
+
+    private static func owner(_ pid: pid_t) -> uid_t? {
+        var info = proc_bsdinfo()
+        let size = Int32(MemoryLayout<proc_bsdinfo>.size)
+        guard proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, size) == size else { return nil }
+        return info.pbi_uid
+    }
+
+    private static func filter(_ running: Set<pid_t>) async throws -> SCContentFilter {
+        let content = try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: false)
+        try Task.checkCancellation()
+        let apps = content.applications.filter {
+            allowed($0.processID, running: running, agent: getpid(), uid: geteuid(), owner: owner)
+        }
+        guard let display = content.displays.first, !apps.isEmpty else { throw ConsoleSession.Failure.unavailable }
+        return SCContentFilter(display: display, including: apps, exceptingWindows: [])
+    }
 
     func read() -> Data? {
         if let samples { return samples.take() }
         let output = AudioSamples()
         samples = output
         // A system permission prompt must not stall clipboard replies.
-        startup = Task {
+        capture = Task {
             do {
-                let content = try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: false)
-                try Task.checkCancellation()
-                let local = Set(NSWorkspace.shared.runningApplications.map(\.processIdentifier))
-                let apps = content.applications.filter { local.contains($0.processID) && $0.processID != getpid() }
-                guard let display = content.displays.first, !apps.isEmpty else { output.fail(); return }
-                let filter = SCContentFilter(display: display, including: apps, exceptingWindows: [])
+                var running = Set(NSWorkspace.shared.runningApplications.map(\.processIdentifier))
+                let filter = try await Self.filter(running)
                 let config = SCStreamConfiguration()
                 config.capturesAudio = true
                 config.excludesCurrentProcessAudio = true
@@ -93,18 +110,26 @@ final class DomainAudio {
                 try stream.addStreamOutput(output, type: .audio,
                                            sampleHandlerQueue: DispatchQueue(label: "cz.poboril.padded.audio"))
                 try await stream.startCapture()
-                if Task.isCancelled { try? await stream.stopCapture() }
-                else { capture = stream }
+                do {
+                    while !Task.isCancelled {
+                        try await Task.sleep(for: .seconds(2))
+                        let current = Set(NSWorkspace.shared.runningApplications.map(\.processIdentifier))
+                        guard current != running else { continue }
+                        try await stream.updateContentFilter(Self.filter(current))
+                        running = current
+                    }
+                } catch {
+                    if !Task.isCancelled { output.fail() }
+                }
+                try? await stream.stopCapture()
             } catch { output.fail() }
         }
         return Data()
     }
 
     func stop() {
-        startup?.cancel()
-        startup = nil
+        capture?.cancel()
         samples = nil
-        if let capture { Task { try? await capture.stopCapture() } }
         capture = nil
     }
 }

@@ -139,6 +139,11 @@ struct ClipboardChecks {
         print("PASS: socket framing and rejection of unrelated acknowledgement")
 
         let sound = AudioSamples()
+        func eligible(_ pid: pid_t, _ owner: uid_t?) -> Bool {
+            DomainAudio.allowed(pid, running: [101, 102, 103], agent: 102, uid: 501, owner: { _ in owner })
+        }
+        precondition(eligible(101, 501) && !eligible(102, 501) && !eligible(103, 502))
+        precondition(!eligible(104, 501) && !eligible(101, nil))
         let stereo: [Float] = [0.25, -0.5, 0.75, -1.5]
         let samples = stereo.withUnsafeBytes { Data($0) }
         let limit = AudioSamples.maxFrames * AudioSamples.bytesPerFrame
