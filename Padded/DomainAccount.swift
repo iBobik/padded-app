@@ -5,6 +5,10 @@ enum DomainAccount {
     struct Identity: Codable, Equatable {
         let uid: uid_t
         let uuid: String
+
+        func verify(_ current: Identity?) throws {
+            guard self == current else { throw Failure.changed }
+        }
     }
 
     enum Failure: LocalizedError {
@@ -25,6 +29,17 @@ enum DomainAccount {
     }
 
     static func lookup(_ name: String) throws -> Identity? {
+        try localRecord(name)?.identity
+    }
+
+    static func checkedIdentity(_ name: String) throws -> Identity {
+        guard let identity = try lookup(name) else { throw Failure.changed }
+        if let pinned = UserDefaults.standard.string(forKey: "domainIdentity.\(name)"),
+           pinned != identity.uuid { throw Failure.changed }
+        return identity
+    }
+
+    static func localRecord(_ name: String) throws -> (record: ODRecord, identity: Identity)? {
         try validate(name)
         var pwd = passwd(), result: UnsafeMutablePointer<passwd>?
         var buffer = [CChar](repeating: 0, count: 16384)
@@ -46,7 +61,7 @@ enum DomainAccount {
               ids.first == String(pwd.pw_uid),
               let values = try record.values(forAttribute: kODAttributeTypeGUID) as? [String],
               let uuid = values.first, UUID(uuidString: uuid) != nil else { throw Failure.unavailable }
-        return Identity(uid: pwd.pw_uid, uuid: uuid)
+        return (record, Identity(uid: pwd.pw_uid, uuid: uuid))
     }
 
     // sysadminctl's interactive mode handles administrator authorization.

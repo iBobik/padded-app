@@ -77,19 +77,21 @@ actor Connection {
     nonisolated func cancelOpening() -> Bool { opening.cancel() }
 
     @MainActor
-    func open(account: String, allowLogin: Bool = false, password: () async throws -> String) async throws {
+    func open(account: String, identity: DomainAccount.Identity? = nil, allowLogin: Bool = false,
+              password: () async throws -> String) async throws {
         let trust = ScreenSharingTrust.local
         try await withTaskCancellationHandler {
             do {
                 try Task.checkCancellation()
-                let key = try await readHostKey(account: account, allowLogin: allowLogin)
+                let target = try identity ?? DomainAccount.checkedIdentity(account)
+                let key = try await readHostKey(uid: target.uid, allowLogin: allowLogin)
                 try Task.checkCancellation()
                 let attempt = try trust.begin(fingerprint: Data(SHA256.hash(data: key)))
                 defer { trust.end(attempt) }
                 let secret = try await password()
                 try Task.checkCancellation()
                 try trust.check(attempt)
-                try await authenticate(key: key, account: account, password: secret)
+                try await authenticate(key: key, account: account, target: target, password: secret)
                 try Task.checkCancellation()
                 try trust.confirm(attempt)
                 try await finishOpening()
@@ -103,16 +105,9 @@ actor Connection {
         }
     }
 
-    private func readHostKey(account: String, allowLogin: Bool) throws -> Data {
+    private func readHostKey(uid: uid_t, allowLogin: Bool) throws -> Data {
         guard !opening.isCancelled else { throw CancellationError() }
-        var record = passwd()
-        var result: UnsafeMutablePointer<passwd>?
-        var buffer = [CChar](repeating: 0, count: 16384)
-        let capacity = buffer.count
-        guard !account.utf8.contains(0), (1...63).contains(account.utf8.count),
-              getpwnam_r(account, &record, &buffer, capacity, &result) == 0, result != nil
-        else { throw ViewerError("Místní účet domény se nepodařilo ověřit.") }
-        sessions = try ConsoleSession.current(target: record.pw_uid, allowLogin: allowLogin)
+        sessions = try ConsoleSession.current(target: uid, allowLogin: allowLogin)
         guard tm_vnc_available() != 0 else { throw ViewerError("Chybí knihovna virtuálních relací.") }
         guard let client = tm_vnc_create("127.0.0.1", 5900, "", "") else {
             throw ViewerError("VNC klienta se nepodařilo vytvořit.")
@@ -142,8 +137,10 @@ actor Connection {
         }
     }
 
-    private func authenticate(key: Data, account: String, password: String) throws {
+    private func authenticate(key: Data, account: String, target: DomainAccount.Identity, password: String) throws {
         guard !opening.isCancelled, let handle else { throw CancellationError() }
+        // The account may have changed while Touch ID was on screen.
+        try target.verify(DomainAccount.checkedIdentity(account))
         try checkSessions()
         guard !account.isEmpty, account.utf8.count <= 63, password.utf8.count <= 63,
               !account.utf8.contains(0), !password.utf8.contains(0)
@@ -452,10 +449,14 @@ final class Viewer: ObservableObject, ClipboardDesktop {
         controlling && clipboardActive && NSApp.isActive && desktopWindow?.isKeyWindow == true
     }
 
-    private func stopClipboard() {
+    func cancelDrop() {
         dropping?.cancel()
         dropping = nil
         dropInProgress = false
+    }
+
+    private func stopClipboard() {
+        cancelDrop()
         transferringPaste?.cancel()
         transferringPaste = nil
         clearNotice?.cancel()
@@ -555,6 +556,7 @@ final class Viewer: ObservableObject, ClipboardDesktop {
 
     @Published private(set) var signedOut = false
     @Published private(set) var needsPassword = false
+    private(set) var loginIdentity: DomainAccount.Identity?
 
     func connect(password entered: String = "", allowLogin: Bool = false) {
         guard !active else { return }
@@ -578,9 +580,10 @@ final class Viewer: ObservableObject, ClipboardDesktop {
             await previousClose?.value
             guard connection === client else { return }
             do {
-                if let uuid = UserDefaults.standard.string(forKey: "domainIdentity.\(user)"),
-                   try DomainAccount.lookup(user)?.uuid != uuid { throw DomainAccount.Failure.changed }
-                try await client.open(account: user, allowLogin: allowLogin) {
+                let target = try DomainAccount.checkedIdentity(user)
+                try loginIdentity?.verify(target)
+                loginIdentity = target
+                try await client.open(account: user, identity: target, allowLogin: allowLogin) {
                     if !entered.isEmpty { return entered }
                     let stored: String?
                     do { stored = try await LoginStore.load(user) }
@@ -603,6 +606,7 @@ final class Viewer: ObservableObject, ClipboardDesktop {
                 #endif
                 var storageNote = ""
                 if !entered.isEmpty {
+                    try target.verify(DomainAccount.checkedIdentity(user))
                     do { try LoginStore.save(entered, for: user) }
                     catch {
                         storageNote = " Heslo nebylo uloženo: \(error.localizedDescription)"

@@ -18,8 +18,9 @@ final class AccountJournal {
         }
 
         func check(_ actual: DomainAccount.Identity?) throws -> DomainAccount.Identity {
-            guard let actual, verified == actual else { throw DomainAccount.Failure.changed }
-            return actual
+            guard let verified else { throw DomainAccount.Failure.changed }
+            try verified.verify(actual)
+            return verified
         }
     }
 

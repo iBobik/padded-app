@@ -120,7 +120,8 @@ struct DomainDiagnostics: View {
         guard let viewer = workspace.viewer(for: account), viewer.active else {
             return [.init("Spojení", "Odpojeno · dostupnost služby se ověří při připojení")]
         }
-        var rows = [DiagnosticRow("Spojení", viewer.image == nil ? "Čekám na obraz" : "Připojeno přes RSA/SRP", .note)]
+        var rows = [DiagnosticRow("Spojení", viewer.presenting ? "Připojeno přes RSA/SRP" : viewer.phase.rawValue)]
+        rows.append(.init("Profil celé obrazovky", viewer.displayProfile.title))
         rows += viewer.imageDiagnostics
         rows.append(.init("Doménový agent", viewer.agentStatus.rawValue,
                           viewer.agentStatus == .connected ? .ok : .note))

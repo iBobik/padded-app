@@ -3,6 +3,7 @@ import OpenDirectory
 
 struct PasswordChange: View {
     let account: String
+    let identity: DomainAccount.Identity
     let changed: (String) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var current = ""
@@ -19,17 +20,13 @@ struct PasswordChange: View {
         return String(characters.shuffled())
     }
 
-    private nonisolated static func change(_ account: String, current: String, new: String) throws {
-        let node = try ODNode(session: ODSession.default(), type: ODNodeType(kODNodeTypeLocalNodes))
-        let record = try node.record(withRecordType: kODRecordTypeUsers, name: account,
-                                     attributes: [kODAttributeTypeUniqueID])
-        guard record.recordName == account, !current.isEmpty, !current.utf8.contains(0),
-              let ids = try record.values(forAttribute: kODAttributeTypeUniqueID) as? [String],
-              let first = ids.first, let uid = uid_t(first), uid >= 501 else {
-            throw ConsoleSession.Failure.unavailable
-        }
-        _ = try ConsoleSession.current(target: uid, allowLogin: true)
-        try record.changePassword(current, toPassword: new)
+    private nonisolated static func change(_ account: String, identity: DomainAccount.Identity,
+                                           current: String, new: String) throws {
+        guard !current.isEmpty, !current.utf8.contains(0),
+              let local = try DomainAccount.localRecord(account) else { throw DomainAccount.Failure.changed }
+        try identity.verify(local.identity)
+        _ = try ConsoleSession.current(target: identity.uid, allowLogin: true)
+        try local.record.changePassword(current, toPassword: new)
     }
 
     var body: some View {
@@ -46,11 +43,11 @@ struct PasswordChange: View {
                 Spacer()
                 Button("Nastavit heslo a připojit") {
                     busy = true
-                    let user = account, old = current, new = generated
+                    let user = account, old = current, new = generated, target = identity
                     current = ""
                     Task {
                         do {
-                            try await Task.detached { try Self.change(user, current: old, new: new) }.value
+                            try await Task.detached { try Self.change(user, identity: target, current: old, new: new) }.value
                             dismiss()
                             changed(new)
                         } catch { failed = true; busy = false }

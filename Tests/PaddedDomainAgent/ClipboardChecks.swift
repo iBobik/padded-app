@@ -126,9 +126,20 @@ struct ClipboardChecks {
         var fds = [Int32](repeating: -1, count: 2)
         precondition(socketpair(AF_UNIX, SOCK_STREAM, 0, &fds) == 0)
         let client = try ClipboardChannel(fds[0]), server = try ClipboardChannel(fds[1])
+        let blocking = Task { try await client.request(.poll) }
+        let waiting = try await Task.detached { try server.receive() }.value
+        let stalePaste = Task { try await client.request(.paste, data: Data([0])) }
+        await Task.yield()
+        stalePaste.cancel()
+        try server.send(.ok, id: waiting.id)
+        _ = try await blocking.value
+        do {
+            _ = try await stalePaste.value
+            preconditionFailure("A cancelled paste reached the agent")
+        } catch is CancellationError {}
         let responder = Task.detached {
             let request = try server.receive()
-            precondition(request.op == .paste && request.data == change.1)
+            precondition(request.id == waiting.id + 1 && request.op == .paste && request.data == change.1)
             try server.send(.ok, id: request.id + 1)
         }
         do {

@@ -168,15 +168,22 @@ final class ClipboardChannel: @unchecked Sendable {
     }
 
     func request(_ op: Op, data: Data = Data(), snapshot: ClipboardFiles.Snapshot? = nil) async throws -> Packet {
-        try await Task.detached { [self] in
+        try Task.checkCancellation()
+        let transaction = Task.detached { [self] in
             try lock.withLock {
                 defer { withExtendedLifetime(snapshot) {} }
+                // A poll or large transfer may have held the lock across a
+                // Space change. Once sent, always drain the matching reply.
+                try Task.checkCancellation()
                 sequence &+= 1
                 try send(op, id: sequence, data: data, snapshot: snapshot)
                 let reply = try receive(allowFiles: op == .poll)
                 guard reply.id == sequence else { throw Failure.protocolError }
                 return reply
             }
-        }.value
+        }
+        return try await withTaskCancellationHandler {
+            try await transaction.value
+        } onCancel: { transaction.cancel() }
     }
 }

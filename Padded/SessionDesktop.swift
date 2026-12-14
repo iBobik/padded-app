@@ -276,6 +276,11 @@ struct SessionDesktop: View {
                     }
                 }
             }
+            Menu("Rozlišení celé obrazovky") {
+                Picker("Měřítko", selection: $viewer.displayProfile) {
+                    ForEach(DisplayProfile.allCases, id: \.self) { Text($0.title).tag($0) }
+                }.pickerStyle(.inline)
+            }
         }
     }
 
@@ -288,11 +293,6 @@ struct SessionDesktop: View {
         var body: some View {
             Menu {
                 AgentControls(viewer: viewer)
-                Menu("Rozlišení celé obrazovky") {
-                    Picker("Měřítko", selection: $viewer.displayProfile) {
-                        ForEach(DisplayProfile.allCases, id: \.self) { Text($0.title).tag($0) }
-                    }.pickerStyle(.inline)
-                }
                 Section {
                     Button("Ukončit celou obrazovku") { desktopWindow()?.toggleFullScreen(nil) }
                     Button("Přehled domén", action: showDomains)
@@ -407,8 +407,10 @@ struct SessionDesktop: View {
             }
         }.frame(minWidth: 640, minHeight: 380)
         .sheet(isPresented: $changingPassword) {
-            PasswordChange(account: viewer.account) { secret in
-                viewer.connect(password: secret, allowLogin: viewer.signedOut)
+            if let identity = viewer.loginIdentity {
+                PasswordChange(account: viewer.account, identity: identity) { secret in
+                    viewer.connect(password: secret, allowLogin: viewer.signedOut)
+                }
             }
         }
         .overlay(alignment: .topTrailing) {
@@ -426,7 +428,7 @@ struct SessionDesktop: View {
             }
         }
         .overlay(alignment: .bottom) {
-            if viewer.presenting && !viewer.controlling && !dropping && !viewer.dropInProgress {
+            if viewer.presenting && !viewer.controlling && !dropping && !viewer.dropInProgress && viewer.notice == nil {
                 HStack {
                     Text("Vstup je odpoutaný")
                     Button("Převzít vstup") {
@@ -484,6 +486,8 @@ struct SessionDesktop: View {
             viewer.detach()
         }
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.activeSpaceDidChangeNotification)) { _ in
+            dropping = false
+            viewer.cancelDrop()
             viewer.detach()
             updateInputCapture()
             DispatchQueue.main.async { updateInputCapture() }
