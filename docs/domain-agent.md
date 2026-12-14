@@ -29,7 +29,7 @@ Přenáší se uspořádaný seznam položek, každá s podporovanými reprezent
 
 ## Soubory a adresáře
 
-Přenos souborů má vlastní povolení. Přes hranici účtů je to kopie. Odesílatel otevírá pouze soubory z konkrétního výběru pod svými oprávněními a vytvoří soukromý snímek (ideálně APFS klon). Unix socket přes `SCM_RIGHTS` předává pouze čtecí deskriptory těchto snímků, ne originál, cestu do cizího home ani adresářový deskriptor. Obsah a popis celé sady patří ke stejnému požadavku.
+Po připojení agenta nevyžadují soubory další přepínač. Z hostitele je vyžádá až ⌘V v zaměřené ploše. Opačným směrem se automaticky přenese nový výběr Finderu v aktivním Space. Přes hranici účtů je to kopie. Odesílatel otevírá pouze soubory z konkrétního výběru pod svými oprávněními a vytvoří soukromý snímek (ideálně APFS klon). Unix socket přes `SCM_RIGHTS` předává pouze čtecí deskriptory těchto snímků, ne originál, cestu do cizího home ani adresářový deskriptor. Obsah a popis celé sady patří ke stejnému požadavku.
 
 Příjemce vytváří položky s novými jmény ve svém soukromém adresáři. Pro klon mezi účty přidělí odesílatel právě ověřenému UID pouze `ACL_READ_ATTRIBUTES`, `ACL_READ_EXTATTRIBUTES` a `ACL_READ_SECURITY` **na dočasném snímku**. Snímek zůstane za soukromým nadřazeným adresářem; originál ani adresář nedostanou dodatečná oprávnění. Přijatý čtecí deskriptor už pokrývá čtení dat. [Zdroj XNU](https://github.com/apple-oss-distributions/xnu/blob/main/bsd/vfs/vfs_syscalls.c) vysvětluje, proč `fclonefileat` i tak kontroluje čtení metadat pod identitou příjemce.
 
@@ -37,7 +37,7 @@ Příjemce zkusí `fclonefileat` s `CLONE_NOOWNERCOPY`, bez `CLONE_ACL`; sám ur
 
 Adresáře představuje manifest relativních položek. Příjemce vytváří vlastní strom, odmítá únik mimo něj, nevstupuje do symbolických odkazů a nic nepřepisuje. Při chybě nebo zrušení uklidí nedokončenou sadu. Až po dokončení se do schránky vloží **místní** URL příjemce. Dokončená sada musí přežít odpojení tak dlouho, jak ji příjemce potřebuje pro vložení; nedokončené přenosy z předchozí aktivace Space se nesmějí dodatečně publikovat.
 
-Při explicitním přetažení se použije stejná operace přenosu. Pokud příjemce zná zvolený cílový adresář, může klon vytvořit přímo tam. Samotné souřadnice ve VNC nedokládají adresář cílového okna Finderu. Při vložení přes schránku provádí poslední operaci Finder; sdílení bloků finální kopie se musí ověřit zvlášť. Pro velké soubory z domény na hostitele použít explicitní přenos místo automatického nahrávání při změně schránky.
+Limity jedné sady: 10 000 položek, 64 úrovní, 16 GiB. Typ obsahu souboru se nevyhodnocuje. Symbolické odkazy a speciální soubory se odmítají. Při vložení přes schránku provádí poslední operaci Finder; sdílení bloků finální kopie se musí ověřit zvlášť. Přetažení není implementované.
 
 ## Stav ověření
 
@@ -45,7 +45,7 @@ Zámek v soukromém dočasném adresáři domény omezuje agenta na jednu instan
 
 `ClipboardChannel` ověřuje UID, auditní relaci a CDHash protistrany. Socket v `/Users/Shared` má ACL pro připojení hostitele a po navázání se odstraní. `ClipboardSharing` ověřuje náhodný QR kód v obrazu konkrétního spojení VNC. Hostitelská schránka se čte jen na ⌘V.
 
-Vlastník potvrdil obousměrný přenos textu. Při pokusu vložit PNG soubor z Finderu zaznamenal výpadek VNC a textovou cestu místo obrázku. Ukončení agenta po ztrátě spojení je očekávané chování; pád procesu není doložen. Nová volba **Povolit vkládání PNG souborů** je samostatný souhlas platný do odpojení. Podporuje jeden místní PNG soubor do 128 MiB z hostitele do domény. Přenáší se pouze název a čtecí deskriptor snímku. Cílem je soukromá dočasná složka domény, jejíž URL musí zůstat dostupná i po ukončení agenta. Offline test na pojmenovaných schránkách se stejným UID ověřuje přenos přes socket, nikoli konečnou kopii ve Finderu.
+Vlastník potvrdil obousměrný přenos textu a vložení PNG souboru z hostitele do domény v předchozí verzi. Nový obousměrný přenos souborů a adresářů ověřuje test na pojmenovaných schránkách se stejným UID, včetně prázdných složek, více položek a odmítnutí úniku z cílového adresáře. Živé vložení ve Finderu mezi účty vyžaduje samostatné ověření.
 
 Offline testy používají pojmenované schránky, syntetický QR kód a `socketpair`. Nevypovídají o skutečné dostupnosti schránky mezi účty ani čitelnosti QR kódu v reálném VNC obrazu. Samostatný automaticky registrovaný agent zůstává navazujícím krokem.
 

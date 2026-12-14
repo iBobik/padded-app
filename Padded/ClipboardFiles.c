@@ -49,17 +49,10 @@ int padded_receive_file(int socket) {
     return file;
 }
 
-static int valid_file(int fd, struct stat *info) {
-    unsigned char signature[8];
-    return fstat(fd, info) == 0 && S_ISREG(info->st_mode) &&
-        info->st_size >= 8 && info->st_size <= 128 * 1024 * 1024 &&
-        pread(fd, signature, sizeof(signature), 0) == sizeof(signature) &&
-        memcmp(signature, "\x89PNG\r\n\x1a\n", 8) == 0;
-}
-
-static int copy_private(int source, int directory, const char *name) {
+static int copy_private(int source, int directory, const char *name, off_t size) {
     struct stat input, output;
-    if (!valid_file(source, &input)) return -1;
+    if (!*name || strchr(name, '/') || !strcmp(name, ".") || !strcmp(name, "..") ||
+        fstat(source, &input) != 0 || !S_ISREG(input.st_mode) || input.st_size != size || size < 0) return -1;
     int cloned = fclonefileat(source, directory, name, CLONE_NOOWNERCOPY) == 0;
     int file = openat(directory, name, O_CLOEXEC | O_NOFOLLOW | O_RDONLY |
                       (cloned ? 0 : O_CREAT | O_EXCL), 0600);
@@ -79,7 +72,7 @@ static int copy_private(int source, int directory, const char *name) {
         close(writer);
         if (offset != input.st_size) goto fail;
     }
-    if (fchmod(file, 0600) < 0 || !valid_file(file, &output) || output.st_uid != geteuid() ||
+    if (fchmod(file, 0600) < 0 || fstat(file, &output) != 0 || !S_ISREG(output.st_mode) || output.st_uid != geteuid() ||
         output.st_size != input.st_size || (output.st_mode & 07777) != 0600) goto fail;
     acl_t acl = acl_get_fd_np(file, ACL_TYPE_EXTENDED);
     if (acl) {
@@ -95,12 +88,9 @@ fail:
     return -1;
 }
 
-int padded_make_snapshot(const char *source, const char *directory, uid_t recipient) {
-    int original = open(source, O_RDONLY | O_NONBLOCK | O_CLOEXEC | O_NOFOLLOW);
-    if (original < 0) return -1;
+int padded_make_snapshot(int original, const char *directory, const char *name, uid_t recipient, off_t size) {
     int dir = open(directory, O_DIRECTORY | O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
-    int snapshot = dir < 0 ? -1 : copy_private(original, dir, "snapshot");
-    close(original);
+    int snapshot = dir < 0 ? -1 : copy_private(original, dir, name, size);
     if (dir >= 0) close(dir);
     if (snapshot < 0) return -1;
     // Permission to inspect metadata is needed for cross-UID APFS cloning.
@@ -120,18 +110,10 @@ int padded_make_snapshot(const char *source, const char *directory, uid_t recipi
     return snapshot;
 }
 
-int padded_copy_snapshot(int snapshot, const char *directory, const char *name) {
-    if (!*name || strchr(name, '/') || !strcmp(name, ".") || !strcmp(name, "..")) return 0;
-    // ImageIO may identify even a truncated stream by its header. A PNG
-    // ends in a zero-length IEND chunk with a fixed CRC.
-    unsigned char end[12];
-    struct stat info;
-    if (!valid_file(snapshot, &info) || info.st_size < 45 ||
-        pread(snapshot, end, sizeof(end), info.st_size - sizeof(end)) != sizeof(end) ||
-        memcmp(end, "\0\0\0\0IEND\xae\x42\x60\x82", sizeof(end)) != 0) return 0;
+int padded_copy_snapshot(int snapshot, const char *directory, const char *name, off_t size) {
     int dir = open(directory, O_DIRECTORY | O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
     if (dir < 0) return 0;
-    int file = copy_private(snapshot, dir, name);
+    int file = copy_private(snapshot, dir, name, size);
     close(dir);
     if (file < 0) return 0;
     close(file);

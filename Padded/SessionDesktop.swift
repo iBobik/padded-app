@@ -256,7 +256,6 @@ struct SessionDesktop: View {
                       ? "checkmark.circle.fill" : "exclamationmark.circle")
                 if viewer.agentStatus == .connected {
                     Toggle("Přehrávat zvuk domény", isOn: $viewer.audioEnabled)
-                    Toggle("Povolit vkládání PNG souborů", isOn: $viewer.allowPNG)
                 } else {
                     Button("Spustit agenta…") { viewer.launchAgent() }
                         .disabled(viewer.agentStatus != .disconnected || viewer.image == nil)
@@ -280,16 +279,22 @@ struct SessionDesktop: View {
                     Button("Odpojit", role: .destructive) { desktopWindow()?.close() }
                 }
             } label: {
-                DomainBadge(name: viewer.displayName, tint: viewer.tint,
-                            connected: viewer.agentStatus == .connected, height: height)
+                Image(nsImage: NSImage(size: NSSize(width: 36, height: height)))
             }
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
             .fixedSize()
-            .accessibilityLabel("Nabídka relace")
+            .accessibilityLabel("Nabídka relace · \(viewer.displayName)")
             .accessibilityValue(viewer.agentStatus.rawValue)
             .accessibilityIdentifier("session-menu")
             .frame(width: 36, height: height)
+            // Native menu labels can discard SwiftUI backgrounds. Paint the
+            // badge above the control, outside both its label and VNC content.
+            .overlay {
+                DomainBadge(name: viewer.displayName, tint: viewer.tint,
+                            connected: viewer.agentStatus == .connected, height: height)
+                    .allowsHitTesting(false).accessibilityHidden(true)
+            }
         }
     }
 

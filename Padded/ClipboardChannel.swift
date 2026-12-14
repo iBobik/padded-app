@@ -5,14 +5,14 @@ import Security
 final class ClipboardChannel: @unchecked Sendable {
     enum Failure: Error { case transport, identity, protocolError }
     enum Op: UInt8 {
-        case hello = 1, ready, baseline, poll, paste, ok, changed, rejected, pause, pastePNG
-        case audio, audioUnavailable
+        case hello = 1, ready, baseline, poll, paste, ok, changed, rejected, pause, files
+        case audio, audioUnavailable, fileFailure
     }
     struct Packet {
         let op: Op
         let id: UInt32
         let data: Data
-        var file: FileHandle? = nil
+        var files: ClipboardFiles.Incoming? = nil
     }
 
     private let fd: Int32
@@ -117,7 +117,9 @@ final class ClipboardChannel: @unchecked Sendable {
     }
 
     // Version 1: strictly alternating requests and responses with a bounded body.
-    func send(_ op: Op, id: UInt32, data: Data = Data()) throws {
+    func send(_ op: Op, id: UInt32, data body: Data = Data(), snapshot: ClipboardFiles.Snapshot? = nil) throws {
+        guard (op == .files) == (snapshot != nil) else { throw Failure.protocolError }
+        let data = snapshot?.manifest ?? body
         guard data.count <= ClipboardPayload.maxWireBytes else { throw Failure.protocolError }
         var frame = Data([1, op.rawValue])
         for value in [id, UInt32(data.count)] {
@@ -132,9 +134,11 @@ final class ClipboardChannel: @unchecked Sendable {
                 offset += n
             }
         }
+        do { try snapshot?.send(to: fd) }
+        catch { cancel(); throw error }
     }
 
-    func receive() throws -> Packet {
+    func receive(allowFiles: Bool = false) throws -> Packet {
         func readExactly(_ count: Int) throws -> Data {
             var data = Data(count: count)
             try data.withUnsafeMutableBytes { bytes in
@@ -155,27 +159,21 @@ final class ClipboardChannel: @unchecked Sendable {
         guard header[0] == 1, let op = Op(rawValue: header[1]),
               size <= ClipboardPayload.maxWireBytes else { throw Failure.protocolError }
         var packet = Packet(op: op, id: word(2), data: try readExactly(size))
-        if op == .pastePNG {
-            guard size <= 255 else { throw Failure.protocolError }
-            let file = padded_receive_file(fd)
-            guard file >= 0 else { throw Failure.protocolError }
-            packet.file = FileHandle(fileDescriptor: file, closeOnDealloc: true)
+        if op == .files {
+            guard allowFiles else { throw Failure.protocolError }
+            do { packet.files = try ClipboardFiles.Incoming(manifest: packet.data, socket: fd) }
+            catch ClipboardFiles.Failure.snapshot { /* consumed; report a failed copy without disconnecting */ }
         }
         return packet
     }
 
-    func request(_ op: Op, data: Data = Data(), snapshot: ClipboardFile? = nil) async throws -> Packet {
+    func request(_ op: Op, data: Data = Data(), snapshot: ClipboardFiles.Snapshot? = nil) async throws -> Packet {
         try await Task.detached { [self] in
             try lock.withLock {
                 defer { withExtendedLifetime(snapshot) {} }
                 sequence &+= 1
-                guard (op == .pastePNG) == (snapshot != nil) else { throw Failure.protocolError }
-                try send(op, id: sequence, data: snapshot.map { Data($0.name.utf8) } ?? data)
-                if let snapshot, padded_send_file(fd, snapshot.reader.fileDescriptor) == 0 {
-                    cancel()
-                    throw Failure.transport
-                }
-                let reply = try receive()
+                try send(op, id: sequence, data: data, snapshot: snapshot)
+                let reply = try receive(allowFiles: op == .poll)
                 guard reply.id == sequence else { throw Failure.protocolError }
                 return reply
             }

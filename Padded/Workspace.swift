@@ -11,7 +11,6 @@ final class Workspace: NSObject, ObservableObject, NSApplicationDelegate {
     @Published private(set) var account: String
     @Published private(set) var profiles: [String]
     @Published private(set) var labels: [String: String]
-    @Published private var accountFullNames: [String: String]
     @Published private var colors: [String: String]
     @Published private var openDesktops: [OpenDesktop]
     @Published private(set) var focusedViewer: Viewer?
@@ -52,9 +51,15 @@ final class Workspace: NSObject, ObservableObject, NSApplicationDelegate {
         self.profiles = profiles
         let selected = defaults.string(forKey: "lastAccount") ?? ""
         account = profiles.contains(selected) ? selected : profiles.first ?? ""
-        labels = defaults.dictionary(forKey: "accountLabels") as? [String: String] ?? [:]
+        // Migrate old display names once. After adoption the host owns the
+        // badge: edits to a domain's directory record must not rename it.
+        var savedLabels = defaults.dictionary(forKey: "accountLabels") as? [String: String] ?? [:]
+        for user in profiles where savedLabels[user] == nil {
+            savedLabels[user] = Self.localFullName(for: user) ?? user
+        }
+        labels = savedLabels
+        defaults.set(savedLabels, forKey: "accountLabels")
         colors = defaults.dictionary(forKey: "domainColors") as? [String: String] ?? [:]
-        accountFullNames = profiles.reduce(into: [:]) { $0[$1] = Self.localFullName(for: $1) }
         var seen = Set<String>()
         let saved = defaults.data(forKey: "openDesktops")
             .flatMap { try? JSONDecoder().decode([OpenDesktop].self, from: $0) } ?? []
@@ -69,15 +74,15 @@ final class Workspace: NSObject, ObservableObject, NSApplicationDelegate {
     }
 
     func tint(for user: String) -> DomainColor {
-        colors[user].flatMap(DomainColor.init(rawValue:)) ?? .blue
+        colors[user].map(DomainColor.init(stored:)) ?? .blue
     }
 
-    func saveProfile(account user: String, label: String, tint: DomainColor) {
+    func saveProfile(account user: String, label: String, tint: DomainColor, identity: DomainAccount.Identity? = nil) {
+        if let identity { defaults.set(identity.uuid, forKey: "domainIdentity.\(user)") }
         if !profiles.contains(user) { profiles.append(user); profiles.sort() }
-        labels[user] = label.isEmpty ? nil : label
-        colors[user] = tint.rawValue
+        labels[user] = label.isEmpty ? user : label
+        colors[user] = tint.stored
         viewers[user]?.tint = tint
-        accountFullNames[user] = Self.localFullName(for: user)
         windows[user]?.rename(displayName(for: user))
         viewers[user]?.displayName = displayName(for: user)
         persistProfiles()
@@ -85,11 +90,7 @@ final class Workspace: NSObject, ObservableObject, NSApplicationDelegate {
     }
 
     func displayName(for user: String) -> String {
-        accountFullNames[user] ?? labels[user] ?? user
-    }
-
-    func fullName(for user: String) -> String? {
-        accountFullNames[user] ?? Self.localFullName(for: user)
+        labels[user] ?? user
     }
 
     private static func localFullName(for user: String) -> String? {
@@ -107,9 +108,9 @@ final class Workspace: NSObject, ObservableObject, NSApplicationDelegate {
         profiles.removeAll { $0 == user }
         labels.removeValue(forKey: user)
         colors.removeValue(forKey: user)
+        defaults.removeObject(forKey: "domainIdentity.\(user)")
         viewers.removeValue(forKey: user)
         DesktopPreview.remove(user)
-        accountFullNames.removeValue(forKey: user)
         persistProfiles()
         if account == user { select(profiles.first ?? "") }
     }
@@ -231,16 +232,6 @@ final class Workspace: NSObject, ObservableObject, NSApplicationDelegate {
         terminating = true
         for viewer in viewers.values { viewer.savePreview() }
         return .terminateNow
-    }
-
-    func applicationDidBecomeActive(_ notification: Notification) {
-        let names = profiles.reduce(into: [String: String]()) { $0[$1] = Self.localFullName(for: $1) }
-        guard names != accountFullNames else { return }
-        accountFullNames = names
-        for (user, window) in windows {
-            window.rename(displayName(for: user))
-            viewers[user]?.displayName = displayName(for: user)
-        }
     }
 
     private func forgetDesktop(_ user: String) {

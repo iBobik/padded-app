@@ -332,7 +332,9 @@ final class Viewer: ObservableObject, ClipboardDesktop {
     @Published var active = false
     @Published private(set) var controlling = false
     @Published private(set) var agentStatus = AgentStatus.disconnected
-    @Published var allowPNG = false
+    func fileCopyFailed() {
+        reportPasteError(ViewerError("Soubory z domény nelze zkopírovat. Zkontroluj výběr, oprávnění a volné místo."))
+    }
     @Published var audioEnabled = false {
         didSet { if !audioEnabled { clipboard?.stopAudio() } }
     }
@@ -370,13 +372,12 @@ final class Viewer: ObservableObject, ClipboardDesktop {
         agentLaunch?.cancel()
         agentLaunch = nil
         agentStatus = .disconnected
-        allowPNG = false
         audioEnabled = false
         pending.removeAll { if case .paste = $0 { return true }; return false }
     }
 
     func agentStatusChanged(_ status: AgentStatus) {
-        if status == .disconnected { allowPNG = false; audioEnabled = false }
+        if status == .disconnected { audioEnabled = false }
         // A missing socket during the authorization dialog is expected.
         if status == .disconnected && agentLaunch != nil { agentStatus = .launching; return }
         agentStatus = status
@@ -413,7 +414,7 @@ final class Viewer: ObservableObject, ClipboardDesktop {
         clearPasteError?.cancel()
         switch error {
         case ClipboardPayload.Failure.empty: pasteError = "Schránka je prázdná nebo macOS nepovolil její čtení."
-        case ClipboardPayload.Failure.filesRequireSeparateTransfer: pasteError = "Vkládání souborů zatím není podporované."
+        case ClipboardPayload.Failure.filesRequireSeparateTransfer: pasteError = "Vyber místní soubory ve Finderu."
         case ClipboardPayload.Failure.tooLarge: pasteError = "Obsah schránky je příliš velký."
         case ClipboardPayload.Failure.changed: pasteError = "Obsah schránky se během čtení změnil."
         case is ClipboardPayload.Failure: pasteError = "Tento formát schránky nelze přenést."
@@ -472,6 +473,8 @@ final class Viewer: ObservableObject, ClipboardDesktop {
             await previousClose?.value
             guard connection === client else { return }
             do {
+                if let uuid = UserDefaults.standard.string(forKey: "domainIdentity.\(user)"),
+                   try DomainAccount.lookup(user)?.uuid != uuid { throw DomainAccount.Failure.changed }
                 try await client.open(account: user, allowLogin: allowLogin) {
                     if !entered.isEmpty { return entered }
                     let stored: String?
@@ -581,7 +584,7 @@ final class Viewer: ObservableObject, ClipboardDesktop {
             do {
                 guard agentStatus == .connected, let clipboard else { throw ClipboardPaste.Failure.disconnected }
                 guard queuedPaste == nil, transferringPaste == nil else { throw ClipboardPaste.Failure.busy }
-                queuedPaste = try clipboard.capturePaste(allowPNG: allowPNG)
+                queuedPaste = try clipboard.capturePaste()
                 pasteError = nil
             } catch {
                 reportPasteError(error)

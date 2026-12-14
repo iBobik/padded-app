@@ -1,79 +1,201 @@
 import AppKit
-import ImageIO
 
-// Unlike an image representation, a Finder selection is a file reference.
-// Only its basename and a read-only private snapshot cross the socket.
-final class ClipboardFile: Sendable {
+// The wire tree contains basenames and earlier parent indices, never paths
+// for the other account to open. Only regular files receive descriptors.
+enum ClipboardFiles {
     enum Failure: LocalizedError {
-        case permission, selection, snapshot, invalid
+        case selection, snapshot, limit, invalid
         var errorDescription: String? {
             switch self {
-            case .permission: "V nabídce domény povol vkládání PNG souborů a zopakuj ⌘V."
-            case .selection: "Z Finderu lze zatím vložit jeden místní soubor PNG."
-            case .snapshot: "Nelze připravit PNG. Zkontroluj oprávnění a velikost (nejvýše 128 MiB)."
-            case .invalid: "Obrázek PNG je neplatný nebo neúplný."
+            case .selection: "Vyber místní soubory nebo složky bez symbolických odkazů."
+            case .snapshot: "Soubor nelze zkopírovat. Zkontroluj oprávnění a volné místo."
+            case .limit: "Výběr překročil limit 10 000 položek, 64 úrovní nebo 16 GiB."
+            case .invalid: "Neplatný seznam přenášených souborů."
             }
         }
     }
 
-    let name: String
-    let reader: FileHandle
-    private let directory: URL
+    struct Entry: Codable, Sendable {
+        let parent: Int?
+        let name: String
+        let size: Int64? // nil is a directory, including an empty one
+    }
 
-    static func validName(_ name: String) -> Bool {
-        name.utf8.count <= 255 && !name.isEmpty && !name.hasPrefix(".") &&
-        !name.contains("/") && !name.contains(":") && !name.utf8.contains(0) &&
-        (name as NSString).pathExtension.lowercased() == "png"
+    private struct Budget {
+        var remaining: Int64 = 16 << 30
+        var depths: [Int?] = []
+
+        mutating func check(_ entry: Entry) throws {
+            guard depths.count < 10_000 else { throw Failure.limit }
+            guard validName(entry.name) else { throw Failure.invalid }
+            var depth = 1
+            if let parent = entry.parent {
+                guard depths.indices.contains(parent), let level = depths[parent] else { throw Failure.invalid }
+                depth = level + 1
+            }
+            guard depth <= 64 else { throw Failure.limit }
+            if let size = entry.size {
+                guard size >= 0, size <= remaining else { throw Failure.limit }
+                remaining -= size
+                depths.append(nil)
+            } else { depths.append(depth) }
+        }
+    }
+
+    private static func validName(_ name: String) -> Bool {
+        !name.isEmpty && name != "." && name != ".." && name.utf8.count <= 1024 &&
+            !name.contains("/") && !name.utf8.contains(0)
     }
 
     @MainActor
-    static func selection(_ board: NSPasteboard, allowed: Bool) throws -> URL? {
+    static func selection(_ board: NSPasteboard) throws -> [URL]? {
         let generation = board.changeCount
         guard let items = board.pasteboardItems, items.contains(where: { $0.types.contains(.fileURL) }) else {
             return nil
         }
-        guard allowed else { throw Failure.permission }
-        guard items.count == 1, let text = items[0].string(forType: .fileURL),
-              let url = URL(string: text), url.isFileURL, (url.host ?? "").isEmpty || url.host == "localhost",
-              url.path.hasPrefix("/"), !url.path.utf8.contains(0), validName(url.lastPathComponent),
-              board.changeCount == generation else { throw Failure.selection }
-        return url
+        guard items.count <= 10_000 else { throw Failure.limit }
+        let result = try items.map { item in
+            guard let text = item.string(forType: .fileURL), let url = URL(string: text), url.isFileURL,
+                  (url.host ?? "").isEmpty || url.host == "localhost", url.path.hasPrefix("/"),
+                  !url.path.utf8.contains(0), validName(url.lastPathComponent) else { throw Failure.selection }
+            return url
+        }
+        guard board.changeCount == generation else { throw ClipboardPayload.Failure.changed }
+        return result
     }
 
     private static func stagingDirectory() throws -> URL {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("Padded-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: false,
-                                                attributes: [.posixPermissions: 0o700])
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("Padded-\(UUID())", isDirectory: true)
+        guard mkdir(url.path, 0o700) == 0 else { throw Failure.snapshot }
         return url
     }
 
-    init(source: URL, recipient: uid_t) throws {
-        guard source.isFileURL, Self.validName(source.lastPathComponent) else { throw Failure.selection }
-        name = source.lastPathComponent
-        directory = try Self.stagingDirectory()
-        let fd = padded_make_snapshot(source.path, directory.path, recipient)
-        guard fd >= 0 else {
-            try? FileManager.default.removeItem(at: directory)
-            throw Failure.snapshot
+    final class Snapshot: Sendable {
+        let entries: [Entry]
+        let manifest: Data
+        private let directory: URL
+
+        init(sources: [URL], recipient: uid_t) throws {
+            guard !sources.isEmpty else { throw Failure.selection }
+            let root = try stagingDirectory()
+            var tree = [Entry](), budget = Budget()
+            func visit(_ parentFD: Int32, _ path: String, _ name: String, _ parent: Int?) throws {
+                try Task.checkCancellation()
+                let fd = openat(parentFD, path, O_RDONLY | O_NONBLOCK | O_CLOEXEC | O_NOFOLLOW)
+                guard fd >= 0 else { throw Failure.selection }
+                defer { close(fd) }
+                var info = stat()
+                guard fstat(fd, &info) == 0 else { throw Failure.snapshot }
+                let type = info.st_mode & S_IFMT
+                guard type == S_IFREG || type == S_IFDIR else { throw Failure.selection }
+                let index = tree.count
+                let entry = Entry(parent: parent, name: name, size: type == S_IFREG ? info.st_size : nil)
+                try budget.check(entry)
+                tree.append(entry)
+                if let size = entry.size {
+                    let copy = padded_make_snapshot(fd, root.path, String(index), recipient, size)
+                    guard copy >= 0 else { throw Failure.snapshot }
+                    close(copy)
+                    return
+                }
+                // Anchor recursion to the opened directory, even if an entry
+                // is replaced by a symlink during enumeration.
+                let duplicate = fcntl(fd, F_DUPFD_CLOEXEC, 0)
+                guard duplicate >= 0 else { throw Failure.snapshot }
+                guard let dir = fdopendir(duplicate) else { close(duplicate); throw Failure.snapshot }
+                defer { closedir(dir) }
+                while true {
+                    errno = 0
+                    guard let next = readdir(dir) else {
+                        if errno != 0 { throw Failure.snapshot }
+                        break
+                    }
+                    guard let child = withUnsafeBytes(of: next.pointee.d_name, {
+                        String(validating: $0.prefix(Int(next.pointee.d_namlen)), as: UTF8.self)
+                    }) else { throw Failure.selection }
+                    if child == "." || child == ".." { continue }
+                    try visit(fd, child, child, index)
+                }
+            }
+            do {
+                for source in sources {
+                    guard source.isFileURL, validName(source.lastPathComponent) else { throw Failure.selection }
+                    try visit(AT_FDCWD, source.path, source.lastPathComponent, nil)
+                }
+                manifest = try JSONEncoder().encode(tree)
+                guard manifest.count <= ClipboardPayload.maxWireBytes else { throw Failure.limit }
+                directory = root
+                entries = tree
+            } catch {
+                try? FileManager.default.removeItem(at: root)
+                throw error
+            }
         }
-        reader = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+
+        func send(to socket: Int32) throws {
+            for index in entries.indices where entries[index].size != nil {
+                let fd = open(directory.appendingPathComponent(String(index)).path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC)
+                guard fd >= 0 else { throw Failure.snapshot }
+                defer { close(fd) }
+                guard padded_send_file(socket, fd) != 0 else { throw ClipboardChannel.Failure.transport }
+            }
+        }
+
+        deinit { try? FileManager.default.removeItem(at: directory) }
     }
 
-    deinit { try? FileManager.default.removeItem(at: directory) }
+    final class Incoming: Sendable {
+        private let directory: URL
+        let roots: [URL]
+        @MainActor private var published = false
 
-    static func materialize(name: String, reader: FileHandle) throws -> URL {
-        guard validName(name) else { throw Failure.selection }
-        let directory = try stagingDirectory()
-        let file = directory.appendingPathComponent(name)
-        guard padded_copy_snapshot(reader.fileDescriptor, directory.path, name) != 0,
-              let image = CGImageSourceCreateWithURL(file as CFURL, nil),
-              CGImageSourceGetType(image) as String? == "public.png",
-              CGImageSourceGetCount(image) > 0, CGImageSourceGetStatus(image) == .statusComplete,
-              CGImageSourceCopyPropertiesAtIndex(image, 0, nil) != nil,
-              CGImageSourceGetStatusAtIndex(image, 0) == .statusComplete else {
-            try? FileManager.default.removeItem(at: directory)
-            throw Failure.invalid
+        static func validate(_ entries: [Entry]) throws {
+            guard !entries.isEmpty else { throw Failure.invalid }
+            var budget = Budget()
+            for entry in entries { try budget.check(entry) }
         }
-        return file
+
+        init(manifest: Data, socket: Int32) throws {
+            let tree = try JSONDecoder().decode([Entry].self, from: manifest)
+            try Self.validate(tree)
+            let root = try stagingDirectory()
+            var paths = [URL](), top = [URL]()
+            var failed = false
+            do {
+                for (index, entry) in tree.enumerated() {
+                    // Separate top-level containers also handle selections
+                    // with identical basenames from different folders.
+                    let parent = entry.parent.map { paths[$0] } ?? root.appendingPathComponent(String(index))
+                    if entry.parent == nil && mkdir(parent.path, 0o700) != 0 { failed = true }
+                    let url = parent.appendingPathComponent(entry.name, isDirectory: entry.size == nil)
+                    if entry.parent == nil { top.append(url) }
+                    paths.append(url)
+                    if let size = entry.size {
+                        let fd = padded_receive_file(socket)
+                        guard fd >= 0 else { throw ClipboardChannel.Failure.transport }
+                        defer { close(fd) }
+                        if !failed && padded_copy_snapshot(fd, parent.path, entry.name, size) == 0 { failed = true }
+                    } else if !failed && mkdir(url.path, 0o700) != 0 { failed = true }
+                }
+                // Consume every descriptor even when the destination is full,
+                // so the next clipboard message remains correctly framed.
+                guard !failed else { throw Failure.snapshot }
+                roots = top
+                directory = root
+            } catch {
+                try? FileManager.default.removeItem(at: root)
+                throw error
+            }
+        }
+
+        @MainActor func publish(to board: NSPasteboard) throws {
+            board.prepareForNewContents(with: .currentHostOnly)
+            guard board.writeObjects(roots.map { $0 as NSURL }) else { throw ClipboardPayload.Failure.writeFailed }
+            published = true
+        }
+
+        deinit {
+            if !published { try? FileManager.default.removeItem(at: directory) }
+        }
     }
 }

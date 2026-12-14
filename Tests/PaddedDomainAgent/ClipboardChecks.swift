@@ -175,44 +175,68 @@ struct ClipboardChecks {
         try png.write(to: original)
         source.clearContents()
         precondition(source.writeObjects([original as NSURL]))
-        do {
-            _ = try ClipboardPaste(board: source, epoch: 1)
-            preconditionFailure("Finder selection accepted without separate permission")
-        } catch ClipboardFile.Failure.permission {}
-        let selection = try ClipboardPaste(board: source, epoch: 1, allowPNG: true)
-        precondition(selection.data.isEmpty && selection.file != nil)
-        let snapshot = try ClipboardFile(source: selection.file!, recipient: geteuid())
+        let selection = try ClipboardPaste(board: source, epoch: 1)
+        precondition(selection.data.isEmpty && selection.files?.count == 1)
+        let snapshot = try ClipboardFiles.Snapshot(sources: selection.files!, recipient: geteuid())
         try Data("changed".utf8).write(to: original)
-        let transfer = Task { try await client.request(.pastePNG, snapshot: snapshot) }
-        let packet = try await Task.detached { try server.receive() }.value
-        precondition(packet.op == .pastePNG && String(decoding: packet.data, as: UTF8.self) == original.lastPathComponent)
+        let transfer = Task { try await client.request(.files, snapshot: snapshot) }
+        let packet = try await Task.detached { try server.receive(allowFiles: true) }.value
+        precondition(packet.op == .files && !String(decoding: packet.data, as: UTF8.self).contains(directory.path))
         let response = try service.respond(packet)
         try server.send(response.0, id: packet.id)
         let ack = try await transfer.value
         precondition(ack.op == .ok)
         guard let localURL = destination.pasteboardItems?.first?.string(forType: .fileURL),
-              let result = URL(string: localURL) else { throw ClipboardFile.Failure.invalid }
+              let result = URL(string: localURL) else { throw ClipboardFiles.Failure.invalid }
         precondition(result != original && result.lastPathComponent == original.lastPathComponent)
-        defer { try? FileManager.default.removeItem(at: result.deletingLastPathComponent()) }
+        defer { try? FileManager.default.removeItem(at: result.deletingLastPathComponent().deletingLastPathComponent()) }
         let actual = try Data(contentsOf: result)
         precondition(actual == png)
         let noEcho = try message(.poll)
         precondition(noEcho.0 == .ok)
-        let beforeInvalid = destination.changeCount
-        let traversal = try service.respond(.init(op: .pastePNG, id: 8, data: Data("../escape.png".utf8), file: packet.file))
-        precondition(traversal.0 == .rejected && destination.changeCount == beforeInvalid)
-        try Data(png.prefix(12)).write(to: original)
-        let truncated = try ClipboardFile(source: original, recipient: geteuid())
-        let rejected = try service.respond(.init(op: .pastePNG, id: 9, data: Data("bad.png".utf8), file: truncated.reader))
-        precondition(rejected.0 == .rejected && destination.changeCount == beforeInvalid)
+        let folder = directory.appendingPathComponent("Projekt", isDirectory: true)
+        let empty = folder.appendingPathComponent("Podsložka/Prázdná", isDirectory: true)
+        try FileManager.default.createDirectory(at: empty, withIntermediateDirectories: true)
+        let binary = Data((0..<256).map(UInt8.init))
+        try binary.write(to: folder.appendingPathComponent("Podsložka/data.bin"))
+        try Data().write(to: folder.appendingPathComponent(".hidden"))
+        destination.clearContents()
+        precondition(destination.writeObjects([folder as NSURL, original as NSURL]))
+        let changedFiles = try message(.poll)
+        precondition(changedFiles.0 == .files && service.selection?.count == 2)
+        let outbound = try ClipboardFiles.Snapshot(sources: service.selection!, recipient: geteuid())
+        let reply = Task.detached {
+            let poll = try server.receive()
+            try server.send(.files, id: poll.id, snapshot: outbound)
+        }
+        let incoming = try await client.request(.poll)
+        try await reply.value
+        guard let received = incoming.files else { throw ClipboardFiles.Failure.invalid }
+        try received.publish(to: source)
+        let urls = try ClipboardFiles.selection(source)!
+        defer { try? FileManager.default.removeItem(at: urls[0].deletingLastPathComponent().deletingLastPathComponent()) }
+        precondition(urls.map(\.lastPathComponent) == ["Projekt", original.lastPathComponent])
+        let copy = try Data(contentsOf: urls[0].appendingPathComponent("Podsložka/data.bin"))
+        let zero = try Data(contentsOf: urls[0].appendingPathComponent(".hidden"))
+        let second = try Data(contentsOf: urls[1])
+        precondition(copy == binary && zero.isEmpty && second == Data("changed".utf8))
+        precondition(FileManager.default.fileExists(atPath: urls[0].appendingPathComponent("Podsložka/Prázdná").path))
+        for bad in [ClipboardFiles.Entry(parent: nil, name: "../escape", size: 0),
+                    .init(parent: 0, name: "cycle", size: nil), .init(parent: nil, name: "..", size: nil),
+                    .init(parent: nil, name: "bad\0name", size: 0)] {
+            do {
+                try ClipboardFiles.Incoming.validate([bad])
+                preconditionFailure("Accepted an invalid tree")
+            } catch ClipboardFiles.Failure.invalid {}
+        }
         let textAfter = try message(.paste, payload.encode())
         precondition(textAfter.0 == .ok && destination.string(forType: .string) == "Příliš žluťoučký 🦜")
-        let symlink = directory.appendingPathComponent("link.png")
+        let symlink = folder.appendingPathComponent("link.png")
         try FileManager.default.createSymbolicLink(at: symlink, withDestinationURL: result)
         do {
-            _ = try ClipboardFile(source: symlink, recipient: geteuid())
+            _ = try ClipboardFiles.Snapshot(sources: [folder], recipient: geteuid())
             preconditionFailure("Followed a symlink")
-        } catch ClipboardFile.Failure.snapshot {}
-        print("PASS: Finder PNG selection, permission, descriptor snapshot, local URL, traversal/symlink rejection, text after truncated PNG")
+        } catch ClipboardFiles.Failure.selection {}
+        print("PASS: two-way Finder snapshots, mixed selection, nested/empty folders, binary and hidden files, no echo, traversal/symlink rejection")
     }
 }

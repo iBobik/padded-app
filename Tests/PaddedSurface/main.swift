@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 
 // Exercise the real responder without a VNC connection or account credentials.
 final class FocusedTestWindow: NSWindow {
@@ -189,3 +190,24 @@ precondition(DesktopPreview.load(fixture)?.width == 64 && DesktopPreview.load(fi
 DesktopPreview.remove(fixture)
 precondition(DesktopPreview.load(fixture) == nil)
 print("PASS: bounded desktop preview persists per profile and is removable")
+
+var hue = DomainColor(stored: "Červená")
+for light in [false, true] {
+    hue.select(0.0, light: light)
+    let restored = DomainColor(stored: hue.stored)
+    precondition(restored == hue)
+    let badge = DomainBadge(name: "žlutá", tint: restored, height: 33)
+    precondition(badge.initials == "Žl" && DomainBadge(name: "AI", tint: hue).initials == "AI")
+    MainActor.assumeIsolated {
+        let image = NSBitmapImageRep(cgImage: ImageRenderer(content: badge).cgImage!)
+        let pixel = image.colorAt(x: 4, y: 7)!.usingColorSpace(.sRGB)!
+        precondition(pixel.alphaComponent > 0.99 && pixel.redComponent > pixel.greenComponent + 0.25)
+    }
+}
+print("PASS: dark and light domain badge colors render, survive storage and preserve second-letter case")
+for invalid in ["", "-admin", "user\nname", "../test", "foo bar", String(repeating: "a", count: 64)] {
+    do { try DomainAccount.validate(invalid); preconditionFailure("Accepted an invalid account name") }
+    catch DomainAccount.Failure.invalid {}
+}
+try DomainAccount.validate("example.domain-1")
+print("PASS: account name validation without account creation")

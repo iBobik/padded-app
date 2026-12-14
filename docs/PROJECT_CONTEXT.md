@@ -31,6 +31,10 @@ Uživatel vybere doménu (běžný účet macOS) a otevře její plochu ve vlast
 
 ## Co zůstává otevřené
 
+**Přidat doménu** rozliší nový a existující místní účet. Převzetí uživatel potvrzuje; Padded zaznamená UUID účtu a před připojením ho znovu ověří. Pro nový standardní účet Padded předá náhodné heslo přes soukromou rouru a terminál programu `sysadminctl interactive`, po vytvoření ho ověří přes Open Directory. Administrátorské ověření obsluhuje macOS. Ověřená je pouze validace jmen a simulovaná výzva, skutečné založení účtu, přístup ke Sdílení obrazovky a první přihlášení zbývá ověřit. Odebrání z Padded nemaže účet ani domovskou složku.
+
+Barvu a název ikony ukládá klient na hostiteli. Změny popisku se nepřebírají z obrazu ani ze zpráv agenta. Překryv je důvěryhodný jen za předpokladu, že doména nemůže přepisovat hostitelskou aplikaci ani její nastavení.
+
 Lokální změny rozhraní: barva profilu a první dva znaky zobrazovaného jména označují doménu. Při výpadku obrazu se zobrazí rozmazaný náhled (nejvýše 64 px na delší straně), uložený v uživatelské cache. Náhled se nepoužívá jako živý snímek. Test pokrývá uložení, oddělení profilů a odstranění.
 
 Ruční zadání hesla se nabízí při chybějícím či nedostupném záznamu nebo uzavření spojení při čekání na důkaz SRP (samo o sobě nedokazuje špatné heslo). Změna hesla používá Open Directory a vyžaduje současné heslo účtu. Není to administrátorský reset. Živá změna hesla nebyla testována.

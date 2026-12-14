@@ -29,6 +29,7 @@ final class DomainClipboard {
     private let board: NSPasteboard
     private let finderActive: () -> Bool
     private var generation: Int?
+    private(set) var selection: [URL]?
 
     init(_ board: NSPasteboard, finderActive: @escaping () -> Bool = { false }) {
         self.board = board
@@ -36,6 +37,7 @@ final class DomainClipboard {
     }
 
     func respond(_ packet: ClipboardChannel.Packet) throws -> (ClipboardChannel.Op, Data) {
+        selection = nil
         switch packet.op {
         case .pause:
             generation = nil
@@ -45,22 +47,21 @@ final class DomainClipboard {
             guard let generation else { throw ClipboardChannel.Failure.protocolError }
             if board.changeCount != generation {
                 self.generation = board.changeCount
-                do { return (.changed, try ClipboardPayload(reading: board).encode()) }
+                do {
+                    if let urls = try ClipboardFiles.selection(board) {
+                        selection = urls
+                        return (.files, Data())
+                    }
+                    return (.changed, try ClipboardPayload(reading: board).encode())
+                }
+                catch is ClipboardFiles.Failure { return (.fileFailure, Data()) }
                 catch { return (.rejected, Data()) }
             }
-        case .pastePNG:
-            guard generation != nil, let reader = packet.file,
-                  let name = String(data: packet.data, encoding: .utf8) else {
-                throw ClipboardChannel.Failure.protocolError
-            }
+        case .files:
+            guard generation != nil else { throw ClipboardChannel.Failure.protocolError }
+            guard let files = packet.files else { return (.rejected, Data()) }
             do {
-                let url = try ClipboardFile.materialize(name: name, reader: reader)
-                board.prepareForNewContents(with: .currentHostOnly)
-                guard board.writeObjects([url as NSURL]) else {
-                    try? FileManager.default.removeItem(at: url.deletingLastPathComponent())
-                    throw ClipboardPayload.Failure.writeFailed
-                }
-                // Finder resolves the URL asynchronously, even after disconnect.
+                try files.publish(to: board)
                 generation = board.changeCount
             } catch { return (.rejected, Data()) }
         case .paste:
@@ -109,11 +110,21 @@ final class ClipboardReceiver {
         defer { sound.stop() }
         var id = ready.id
         while !Task.isCancelled {
-            let request = try await Task.detached { try socket.receive() }.value
+            let request = try await Task.detached { try socket.receive(allowFiles: true) }.value
             try Task.checkCancellation()
             id &+= 1
             guard request.id == id, try ConsoleSession.domainPair() == pair else { throw ConsoleSession.Failure.changed }
             let response = try service.respond(request)
+            if let urls = service.selection {
+                let snapshot = try? await Task.detached {
+                    try ClipboardFiles.Snapshot(sources: urls, recipient: pair.host.uid)
+                }.value
+                guard try ConsoleSession.domainPair() == pair else { throw ConsoleSession.Failure.changed }
+                try await Task.detached {
+                    try socket.send(snapshot == nil ? .fileFailure : .files, id: request.id, snapshot: snapshot)
+                }.value
+                continue
+            }
             let op: ClipboardChannel.Op, data: Data
             if request.op == .poll && request.data == Data([1]) && response.0 == .ok {
                 if let pcm = sound.read() { (op, data) = (.audio, pcm) }
@@ -133,7 +144,7 @@ protocol ClipboardDesktop: AnyObject {
     var image: CGImage? { get }
     var clipboardActive: Bool { get }
     var clipboardFocused: Bool { get }
-    var allowPNG: Bool { get }
+    func fileCopyFailed()
     var audioEnabled: Bool { get }
     func audioFailed(_ message: String)
     func agentStatusChanged(_ status: AgentStatus)
@@ -171,13 +182,13 @@ struct ClipboardActivation {
 struct ClipboardPaste {
     let epoch: UInt64
     let data: Data
-    let file: URL?
+    let files: [URL]?
 
     @MainActor
-    init(board: NSPasteboard, epoch: UInt64, allowPNG: Bool = false) throws {
+    init(board: NSPasteboard, epoch: UInt64) throws {
         self.epoch = epoch
-        file = try ClipboardFile.selection(board, allowed: allowPNG)
-        data = file == nil ? try ClipboardPayload(reading: board).encode() : Data()
+        files = try ClipboardFiles.selection(board)
+        data = files == nil ? try ClipboardPayload(reading: board).encode() : Data()
     }
 
     enum Failure: LocalizedError {
@@ -280,6 +291,14 @@ final class ClipboardSharing {
                             activation.confirmBaseline(current, focused: viewer?.clipboardActive == true)
                             viewer?.agentStatusChanged(.connected)
                         }
+                    case .fileFailure where poll:
+                        viewer?.fileCopyFailed()
+                    case .files where poll:
+                        try pair.check()
+                        if let files = reply.files {
+                            do { try files.publish(to: .general) }
+                            catch { viewer?.fileCopyFailed() }
+                        } else { viewer?.fileCopyFailed() }
                     case .changed where poll:
                         let payload = try ClipboardPayload(decoding: reply.data)
                         try pair.check()
@@ -295,12 +314,12 @@ final class ClipboardSharing {
         }
     }
 
-    func capturePaste(allowPNG: Bool) throws -> ClipboardPaste {
+    func capturePaste() throws -> ClipboardPaste {
         guard viewer?.clipboardFocused == true else { throw ClipboardPaste.Failure.focus }
         guard channel != nil else { throw ClipboardPaste.Failure.disconnected }
         guard !pasting else { throw ClipboardPaste.Failure.busy }
         try pair.check()
-        return try ClipboardPaste(board: .general, epoch: activation.epoch, allowPNG: allowPNG)
+        return try ClipboardPaste(board: .general, epoch: activation.epoch)
     }
 
     func paste(_ paste: ClipboardPaste) async throws {
@@ -314,21 +333,22 @@ final class ClipboardSharing {
         guard activation.accepts(paste.epoch, focused: viewer?.clipboardFocused == true) else {
             throw ClipboardPaste.Failure.focus
         }
-        let snapshot: ClipboardFile?
-        if let source = paste.file {
-            guard viewer?.allowPNG == true else { throw ClipboardFile.Failure.permission }
+        let snapshot: ClipboardFiles.Snapshot?
+        if let sources = paste.files {
             let recipient = pair.uid
-            snapshot = try await Task.detached { try ClipboardFile(source: source, recipient: recipient) }.value
+            let preparation = Task.detached { try ClipboardFiles.Snapshot(sources: sources, recipient: recipient) }
+            snapshot = try await withTaskCancellationHandler {
+                try await preparation.value
+            } onCancel: { preparation.cancel() }
         } else { snapshot = nil }
         try Task.checkCancellation()
-        if snapshot != nil && viewer?.allowPNG != true { throw ClipboardFile.Failure.permission }
         guard activation.accepts(paste.epoch, focused: viewer?.clipboardFocused == true) else {
             throw ClipboardPaste.Failure.focus
         }
         pasting = true
         defer { pasting = false }
         try pair.check()
-        guard try await channel.request(snapshot == nil ? .paste : .pastePNG,
+        guard try await channel.request(snapshot == nil ? .paste : .files,
                                         data: paste.data, snapshot: snapshot).op == .ok else {
             throw ClipboardPaste.Failure.rejected
         }

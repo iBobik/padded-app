@@ -34,6 +34,11 @@ struct DomainOverview: View {
     @State private var user = ""
     @State private var label = ""
     @State private var tint = DomainColor.blue
+    @State private var adoption: DomainAccount.Identity?
+    @State private var generated = ""
+    @State private var recorded = false
+    @State private var busy = false
+    @State private var accountError: String?
     @State private var confirmingRemoval = false
     @State private var removalError: String?
     @ObservedObject private var accessibility = AccessibilityPermission.shared
@@ -43,6 +48,11 @@ struct DomainOverview: View {
         user = existing ? workspace.account : ""
         label = existing ? workspace.labels[user] ?? "" : ""
         tint = workspace.tint(for: user)
+        adoption = nil
+        generated = ""
+        recorded = false
+        accountError = nil
+        removalError = nil
         editing = true
     }
 
@@ -55,7 +65,7 @@ struct DomainOverview: View {
     }
 
     private var duplicateProfile: Bool {
-        !existing && workspace.profiles.contains(profileAccount)
+        !existing && workspace.profiles.contains { $0.caseInsensitiveCompare(profileAccount) == .orderedSame }
     }
 
     private var canSaveProfile: Bool {
@@ -63,10 +73,45 @@ struct DomainOverview: View {
         return !duplicateProfile && !account.isEmpty && account.utf8.count <= 63 && !account.utf8.contains(0)
     }
 
+    private var actionName: String {
+        if existing { return "Uložit změny" }
+        if adoption != nil { return "Převzít účet" }
+        return generated.isEmpty ? "Pokračovat" : "Vytvořit doménu"
+    }
+
     private func saveProfile() {
-        guard editing, canSaveProfile else { return }
-        workspace.saveProfile(account: profileAccount, label: label.trimmingCharacters(in: .whitespacesAndNewlines), tint: tint)
-        editing = false
+        guard editing, canSaveProfile, !busy else { return }
+        let name = profileAccount
+        let display = label.trimmingCharacters(in: .whitespacesAndNewlines)
+        accountError = nil
+        if existing {
+            workspace.saveProfile(account: name, label: display, tint: tint)
+            editing = false
+            return
+        }
+        busy = true
+        Task {
+            defer { busy = false }
+            do {
+                let identity: DomainAccount.Identity
+                if let adoption {
+                    guard try DomainAccount.lookup(name) == adoption else { throw DomainAccount.Failure.changed }
+                    identity = adoption
+                } else if !generated.isEmpty {
+                    guard recorded else { return }
+                    let secret = generated
+                    identity = try await Task.detached { try DomainAccount.create(name, password: secret) }.value
+                    do { try LoginStore.save(secret, for: name) }
+                    catch { removalError = "Účet je vytvořený, ale heslo se nepodařilo uložit. Při připojení ho zadej ručně." }
+                } else {
+                    adoption = try await Task.detached { try DomainAccount.lookup(name) }.value
+                    if adoption == nil { generated = PasswordChange.generate() }
+                    return
+                }
+                workspace.saveProfile(account: name, label: display, tint: tint, identity: identity)
+                editing = false
+            } catch { accountError = error.localizedDescription }
+        }
     }
 
     private var permissionBanner: some View {
@@ -102,7 +147,7 @@ struct DomainOverview: View {
                         if workspace.isOpen(account) { Image(systemName: "macwindow") }
                     }.tag(account)
                 }
-                Button { editor(existing: false) } label: { Label("Přidat profil", systemImage: "plus") }
+                Button { editor(existing: false) } label: { Label("Přidat doménu", systemImage: "plus") }
                     .padding([.leading, .bottom])
             }.frame(minWidth: 180, idealWidth: 220, maxWidth: 320)
 
@@ -113,8 +158,8 @@ struct DomainOverview: View {
                     HStack {
                         Text(workspace.displayName(for: workspace.account)).font(.largeTitle.bold())
                         Spacer()
-                        Button("Upravit profil") { editor(existing: true) }
-                        Button("Odstranit profil", role: .destructive) {
+                        Button("Upravit doménu") { editor(existing: true) }
+                        Button("Odebrat z Padded", role: .destructive) {
                             removalError = nil
                             confirmingRemoval = true
                         }
@@ -138,9 +183,9 @@ struct DomainOverview: View {
                         }
                     }
                 } else {
-                    Text("Připojení k existujícímu účtu").font(.title.bold())
-                    Text("Přidej místní profil s krátkým jménem účtu, který má povolené Sdílení obrazovky.")
-                    Button("Přidat první profil") { editor(existing: false) }.buttonStyle(.borderedProminent)
+                    Text("První doména").font(.title.bold())
+                    Text("Vytvoř novou doménu nebo převezmi existující účet na tomto Macu.")
+                    Button("Přidat doménu") { editor(existing: false) }.buttonStyle(.borderedProminent)
                 }
                 Spacer()
                 #if PADDED_TEST_PLAINTEXT
@@ -168,41 +213,43 @@ struct DomainOverview: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             accessibility.refresh()
         }
-        .onChange(of: workspace.account) { _, _ in removalError = nil }
-        .alert("Odstranit profil?", isPresented: $confirmingRemoval, presenting: workspace.account) { account in
-            Button("Odstranit profil", role: .destructive) {
+        .alert("Odebrat doménu z Padded?", isPresented: $confirmingRemoval, presenting: workspace.account) { account in
+            Button("Odebrat z Padded", role: .destructive) {
                 do { try workspace.removeProfile(account) }
-                catch { removalError = "Uložené heslo se nepodařilo odstranit. Profil zůstal uložený. \(error.localizedDescription)" }
+                catch { removalError = "Doménu se nepodařilo odebrat. \(error.localizedDescription)" }
             }
             Button("Zrušit", role: .cancel) {}
         } message: { account in
-            Text("Profil „\(workspace.displayName(for: account))“ a jeho uložené heslo zmizí z Padded. Účet macOS zůstane zachován.")
+            Text("Doména „\(workspace.displayName(for: account))“ a uložené heslo zmizí z Padded. Účet macOS a jeho soubory zůstanou zachované.")
         }
-        .sheet(isPresented: $editing) {
+        .sheet(isPresented: $editing, onDismiss: { generated = "" }) {
             VStack(alignment: .leading, spacing: 14) {
-                Text(existing ? "Upravit profil" : "Přidat profil").font(.title2.bold())
-                Text("Profil odkazuje na existující účet na tomto Macu.").foregroundStyle(.secondary)
-                Group {
-                    TextField("Krátké jméno účtu", text: $user).disabled(existing)
-                    if let fullName = workspace.fullName(for: profileAccount) {
-                        LabeledContent("Zobrazovaný název", value: fullName)
-                    } else {
-                        TextField("Náhradní popisek (volitelný)", text: $label)
-                    }
-                }.onSubmit(saveProfile)
-                LabeledContent("Barva domény") {
-                    DomainBadge(name: workspace.fullName(for: profileAccount) ?? (label.isEmpty ? profileAccount : label), tint: tint)
-                    Picker("Barva", selection: $tint) {
-                        ForEach(DomainColor.allCases, id: \.self) { Text($0.rawValue) }
-                    }.labelsHidden().frame(width: 135)
+                Text(existing ? "Upravit doménu" : "Přidat doménu").font(.title2.bold())
+                TextField("Krátké jméno účtu", text: $user)
+                    .disabled(existing || adoption != nil || !generated.isEmpty)
+                TextField("Název domény (volitelný)", text: $label)
+                let preview = label.trimmingCharacters(in: .whitespacesAndNewlines)
+                DomainPalette(tint: $tint, name: preview.isEmpty ? profileAccount : preview)
+                if let adoption {
+                    Text("Účet \(profileAccount) (UID \(adoption.uid)) už existuje. Převzít ho jako doménu bez změny hesla a souborů?")
+                } else if !generated.isEmpty {
+                    Text("macOS vytvoří standardní účet \(profileAccount). Nové heslo:")
+                    Text(generated).font(.system(.title3, design: .monospaced))
+                    Toggle("Heslo mám bezpečně poznamenané.", isOn: $recorded)
+                } else if !existing {
+                    Text("Padded ověří jméno a nabídne vytvoření nebo převzetí účtu.").foregroundStyle(.secondary)
                 }
-                if duplicateProfile { Text("Profil tohoto účtu už existuje.").foregroundStyle(.red) }
+                if duplicateProfile { Text("Tuto doménu už máš v Padded.").foregroundStyle(.red) }
+                if let accountError { Text(accountError).foregroundStyle(.red) }
                 HStack {
+                    if busy { ProgressView().controlSize(.small) }
                     Spacer()
                     Button("Zrušit") { editing = false }.keyboardShortcut(.cancelAction)
-                    Button("Uložit profil", action: saveProfile).disabled(!canSaveProfile)
+                    Button(actionName, action: saveProfile)
+                        .disabled(!canSaveProfile || (!generated.isEmpty && !recorded))
+                        .buttonStyle(.borderedProminent)
                 }
-            }.textFieldStyle(.roundedBorder).padding(24).frame(width: 420)
+            }.disabled(busy).interactiveDismissDisabled(busy).textFieldStyle(.roundedBorder).padding(24).frame(width: 460)
         }
     }
 }
