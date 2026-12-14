@@ -1,8 +1,35 @@
 import Foundation
 
+enum DisplayProfile: String, CaseIterable {
+    case native, standard, double
+
+    var title: String {
+        switch self {
+        case .native: "Podle displeje"
+        case .standard: "Úsporný · 1×"
+        case .double: "HiDPI · 2×"
+        }
+    }
+
+    func scale(backing: CGFloat, fullscreen: Bool) -> CGFloat {
+        guard fullscreen else { return backing }
+        switch self {
+        case .native: return backing
+        case .standard: return 1
+        case .double: return 2
+        }
+    }
+}
+
 struct WindowResolution: Equatable {
     let width, height, pixelWidth, pixelHeight: Int32
     let limited: Bool
+    enum Presentation { case wait, match, fallback }
+
+    func presentation(width: Int, height: Int, failed: Bool, expired: Bool) -> Presentation {
+        if width == pixelWidth && height == pixelHeight { return .match }
+        return failed || expired ? .fallback : .wait
+    }
 
     // Keep these in sync with the C bridge's framebuffer and resize limits.
     private static let maxDimension = 8192

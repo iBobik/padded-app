@@ -177,6 +177,7 @@ final class Workspace: NSObject, ObservableObject, NSApplicationDelegate {
         labels.removeValue(forKey: user)
         colors.removeValue(forKey: user)
         defaults.removeObject(forKey: "domainIdentity.\(user)")
+        defaults.removeObject(forKey: "displayProfile.\(user)")
         viewers.removeValue(forKey: user)
         DesktopPreview.remove(user)
         persistProfiles()

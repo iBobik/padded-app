@@ -5,8 +5,16 @@ struct ResolutionChecks {
     @MainActor
     static func main() async {
         let standard = WindowResolution(size: CGSize(width: 960, height: 640), scale: 2)!
+        precondition(DisplayProfile.standard.scale(backing: 2, fullscreen: true) == 1)
+        precondition(DisplayProfile.standard.scale(backing: 2, fullscreen: false) == 2)
+        precondition(DisplayProfile.native.scale(backing: 2, fullscreen: true) == 2)
+        precondition(DisplayProfile.double.scale(backing: 1, fullscreen: true) == 2)
         precondition(standard.width == 960 && standard.height == 640)
         precondition(standard.pixelWidth == 1920 && standard.pixelHeight == 1280)
+        precondition(standard.presentation(width: 960, height: 640, failed: false, expired: false) == .wait)
+        precondition(standard.presentation(width: 1920, height: 1280, failed: false, expired: true) == .match)
+        precondition(standard.presentation(width: 960, height: 640, failed: true, expired: false) == .fallback)
+        precondition(standard.presentation(width: 960, height: 640, failed: false, expired: true) == .fallback)
 
         let exact = WindowResolution(size: CGSize(width: 2048, height: 2048), scale: 2)!
         precondition(exact.pixelWidth == 4096 && exact.pixelHeight == 4096)

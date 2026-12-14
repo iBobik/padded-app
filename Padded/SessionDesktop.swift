@@ -259,7 +259,7 @@ struct SessionDesktop: View {
                     Toggle("Přehrávat zvuk domény", isOn: $viewer.audioEnabled)
                 } else {
                     Button("Spustit agenta…") { viewer.launchAgent() }
-                        .disabled(viewer.agentStatus != .disconnected || viewer.image == nil)
+                        .disabled(viewer.agentStatus != .disconnected || !viewer.presenting)
                 }
             }
             if viewer.image != nil {
@@ -281,6 +281,11 @@ struct SessionDesktop: View {
         var body: some View {
             Menu {
                 AgentControls(viewer: viewer)
+                Menu("Rozlišení celé obrazovky") {
+                    Picker("Měřítko", selection: $viewer.displayProfile) {
+                        ForEach(DisplayProfile.allCases, id: \.self) { Text($0.title).tag($0) }
+                    }.pickerStyle(.inline)
+                }
                 Section {
                     Button("Ukončit celou obrazovku") { desktopWindow()?.toggleFullScreen(nil) }
                     Button("Přehled domén", action: showDomains)
@@ -322,7 +327,7 @@ struct SessionDesktop: View {
 
     private func updateInputCapture() {
         guard NSApp.isActive, let window, window.isKeyWindow, window.isOnActiveSpace,
-              viewer.image != nil else {
+              viewer.presenting else {
             viewer.detach()
             return
         }
@@ -334,23 +339,26 @@ struct SessionDesktop: View {
         if viewer.agentStatus == .connected && !viewer.dropInProgress {
             accept = { board in viewer.receiveDrop(board) }
         } else { accept = nil }
-        return GeometryReader { geometry in
-            let strip = viewer.displayStrip
-            let size = CGSize(width: geometry.size.width, height: geometry.size.height + (strip?.bounds.height ?? 0))
-            let target = WindowResolution(size: size, scale: displayScale)
-            DesktopSurface(frame: image, enabled: viewer.controlling, fillsViewport: fullscreen,
-                           accessibilityGranted: accessibility.granted,
-                           send: viewer.enqueue, detach: viewer.detach, strip: strip,
-                           fileDrop: accept, highlightDrop: { dropping = $0 })
-                .task(id: target) { await viewer.resize(to: target) }
-        }
+        return DesktopSurface(frame: image, enabled: viewer.controlling, fillsViewport: fullscreen,
+                              accessibilityGranted: accessibility.granted,
+                              send: viewer.enqueue, detach: viewer.detach, strip: viewer.displayStrip,
+                              fileDrop: accept, highlightDrop: { dropping = $0 })
     }
 
     var body: some View {
         VStack(spacing: 0) {
             ZStack {
                 Color.black
-                if let image = viewer.image {
+                if viewer.image != nil {
+                    GeometryReader { geometry in
+                        let size = CGSize(width: geometry.size.width,
+                                          height: geometry.size.height + (viewer.displayStrip?.bounds.height ?? 0))
+                        let scale = viewer.displayProfile.scale(backing: displayScale, fullscreen: fullscreen)
+                        let target = WindowResolution(size: size, scale: scale)
+                        Color.clear.task(id: target) { await viewer.resize(to: target) }
+                    }.allowsHitTesting(false)
+                }
+                if viewer.presenting, let image = viewer.image {
                     liveDesktop(image)
                 } else {
                     if let preview = viewer.preview {
@@ -362,7 +370,7 @@ struct SessionDesktop: View {
                         Text(viewer.displayName).font(.title.bold())
                         Text(viewer.status)
                         if viewer.active {
-                            Text("Čekám na úplný snímek…")
+                            Text(viewer.image == nil ? "Čekám na úplný snímek…" : "Nastavuji rozlišení…")
                             Button("Zrušit připojení") { window?.close() }
                         } else {
                             if requiresPassword {
@@ -388,7 +396,7 @@ struct SessionDesktop: View {
                     Text(viewer.account).font(.headline)
                     Spacer()
                     controls
-                }.padding(10)
+                }.frame(height: 32).padding(10)
             }
         }.frame(minWidth: 640, minHeight: 380)
         .sheet(isPresented: $changingPassword) {
@@ -414,7 +422,7 @@ struct SessionDesktop: View {
             if viewer.dropInProgress {
                 Label("Kopíruji do Stažených…", systemImage: "arrow.down.doc")
                     .padding().background(.regularMaterial, in: Capsule()).padding(.bottom, 60)
-            } else if let message = viewer.pasteError {
+            } else if let message = viewer.notice {
                 Text(message).foregroundStyle(.white).padding(10)
                     .background(.black.opacity(0.85), in: RoundedRectangle(cornerRadius: 10))
                     .padding(.bottom, 60).allowsHitTesting(false)
@@ -426,7 +434,10 @@ struct SessionDesktop: View {
                 updateInputCapture()
             }
         }
-        .onChange(of: viewer.image != nil) { _, _ in updateInputCapture() }
+        .onChange(of: viewer.presenting) { _, _ in
+            dropping = false
+            updateInputCapture()
+        }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didEnterFullScreenNotification)) { note in
             if note.object as? NSWindow === window {
                 fullscreen = true

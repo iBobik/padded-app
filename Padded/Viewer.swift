@@ -330,22 +330,64 @@ final class Viewer: ObservableObject, ClipboardDesktop {
     private(set) var requestedRaw = false
     private(set) var activity = FrameActivity()
     private var started = ContinuousClock.now
+    @Published private(set) var presenting = false
+    @Published var displayProfile: DisplayProfile {
+        didSet { UserDefaults.standard.set(displayProfile.rawValue, forKey: "displayProfile.\(account)") }
+    }
     @Published private(set) var resolutionRequest: (target: WindowResolution, status: ResolutionStatus)?
 
     func resize(to target: WindowResolution?) async {
         #if !PADDED_TEST_APP
         guard !Task.isCancelled else { return }
-        resolutionRequest = nil
-        guard let target, let client = connection, image != nil else { return }
+        guard let client = connection, image != nil else { return }
+        guard let target else {
+            resolutionRequest = nil
+            presentFrame(warning: "Rozměry displeje nepodporujeme. Zobrazuji přijatý obraz.")
+            return
+        }
         do { try await Task.sleep(for: .milliseconds(400)) } catch { return }
         guard !Task.isCancelled, connection === client, image != nil else { return }
-        resolutionRequest = (target, .sending)
-        guard let result = await ResizeAttempt.sendWithRetry(send: {
-            guard self.connection === client, self.image != nil else { return nil }
-            return await client.resize(target)
-        }), !Task.isCancelled, connection === client, image != nil else { return }
-        resolutionRequest = (target, result == .sent ? .sent : .failed)
+        // A resize can temporarily clear the framebuffer. Reappearing with
+        // the same target must not trigger an endless sequence of resizes.
+        if resolutionRequest?.target != target || resolutionRequest?.status != .sent {
+            resolutionRequest = (target, .sending)
+            guard let result = await ResizeAttempt.sendWithRetry(send: {
+                guard self.connection === client, self.image != nil else { return nil }
+                let result = await client.resize(target)
+                // The first reply can clear the framebuffer and cancel the
+                // SwiftUI task before sendWithRetry returns. Remember a sent
+                // request even in that case, but never for another session.
+                if result == .sent, self.connection === client, self.resolutionRequest?.target == target {
+                    self.resolutionRequest = (target, .sent)
+                }
+                return result
+            }), connection === client, !Task.isCancelled else { return }
+            if result != .sent { resolutionRequest = (target, .failed) }
+        }
+        let deadline = ContinuousClock.now.advanced(by: .seconds(2))
+        while !Task.isCancelled, connection === client, let frame = image {
+            switch target.presentation(width: frame.width, height: frame.height,
+                                       failed: resolutionRequest?.status == .failed, expired: .now >= deadline) {
+            case .match:
+                presentFrame(warning: target.limited ? "Limit přenosu: \(frame.width) × \(frame.height) px." : nil)
+                return
+            case .fallback:
+                presentFrame(warning: "Požadováno \(target.pixelWidth) × \(target.pixelHeight) px, přijato \(frame.width) × \(frame.height) px.")
+                return
+            case .wait: break
+            }
+            do { try await Task.sleep(for: .milliseconds(40)) } catch { return }
+        }
         #endif
+    }
+
+    private func presentFrame(warning: String?) {
+        guard image != nil, connection != nil else { return }
+        if !presenting {
+            phase = .connected
+            presenting = true
+        }
+        if let warning { showNotice(warning) }
     }
     @Published var status = "Cíl: 127.0.0.1:5900"
     @Published var image: CGImage?
@@ -353,7 +395,7 @@ final class Viewer: ObservableObject, ClipboardDesktop {
     @Published private(set) var controlling = false
     @Published private(set) var agentStatus = AgentStatus.disconnected
     func fileCopyFailed() {
-        reportPasteError(ViewerError("Soubory z domény nelze zkopírovat. Zkontroluj výběr, oprávnění a volné místo."))
+        showNotice("Soubory z domény nelze zkopírovat. Zkontroluj výběr, oprávnění a volné místo.")
     }
     @Published var audioEnabled = false {
         didSet { if !audioEnabled { clipboard?.stopAudio() } }
@@ -361,11 +403,11 @@ final class Viewer: ObservableObject, ClipboardDesktop {
 
     func audioFailed(_ message: String) {
         audioEnabled = false
-        reportPasteError(ViewerError(message))
+        showNotice(message)
     }
     private var agentLaunch: Task<Void, Never>?
     @Published var displayStrip: DesktopStrip?
-    @Published private(set) var pasteError: String?
+    @Published private(set) var notice: String?
     private var queuedPaste: ClipboardPaste?
     private var transferringPaste: Task<Void, Never>?
     private var dropping: Task<Void, Never>?
@@ -373,7 +415,7 @@ final class Viewer: ObservableObject, ClipboardDesktop {
 
     private var dropVisible: Bool {
         guard let window = desktopWindow else { return false }
-        return agentStatus == .connected && image != nil && window.isOnActiveSpace &&
+        return agentStatus == .connected && presenting && image != nil && window.isOnActiveSpace &&
             window.isVisible && !window.isMiniaturized && window.occlusionState.contains(.visible)
     }
 
@@ -387,18 +429,18 @@ final class Viewer: ObservableObject, ClipboardDesktop {
             }
             do {
                 let folder = try await sharing.drop(urls) { self.dropVisible && self.clipboard === sharing }
-                if !Task.isCancelled { reportPasteError(ViewerError("Uloženo v doméně: Stažené → \(folder)")) }
+                if !Task.isCancelled { showNotice("Uloženo v doméně: Stažené → \(folder)") }
             } catch {
                 if !Task.isCancelled { reportPasteError(error) }
             }
         }
         return true
     }
-    private var clearPasteError: Task<Void, Never>?
+    private var clearNotice: Task<Void, Never>?
     private var clipboard: ClipboardSharing?
     weak var desktopWindow: NSWindow?
     var clipboardActive: Bool {
-        guard image != nil, let window = desktopWindow, window.isVisible, !window.isMiniaturized,
+        guard presenting, image != nil, let window = desktopWindow, window.isVisible, !window.isMiniaturized,
               window.isOnActiveSpace, window.occlusionState.contains(.visible) else { return false }
         // Several windowed domains may share a Space. Only the key one wins.
         return window.styleMask.contains(.fullScreen) || (NSApp.isActive && window.isKeyWindow)
@@ -413,8 +455,8 @@ final class Viewer: ObservableObject, ClipboardDesktop {
         dropInProgress = false
         transferringPaste?.cancel()
         transferringPaste = nil
-        clearPasteError?.cancel()
-        pasteError = nil
+        clearNotice?.cancel()
+        notice = nil
         queuedPaste = nil
         clipboard?.stop()
         clipboard = nil
@@ -433,7 +475,7 @@ final class Viewer: ObservableObject, ClipboardDesktop {
     }
 
     func launchAgent() {
-        guard agentLaunch == nil, agentStatus == .disconnected,
+        guard presenting, agentLaunch == nil, agentStatus == .disconnected,
               let client = connection, image != nil else { return }
         agentStatus = .launching
         agentLaunch = Task {
@@ -460,21 +502,26 @@ final class Viewer: ObservableObject, ClipboardDesktop {
         }
     }
     private func reportPasteError(_ error: Error) {
-        clearPasteError?.cancel()
-        switch error {
-        case ClipboardPayload.Failure.empty: pasteError = "Schránka je prázdná nebo macOS nepovolil její čtení."
-        case ClipboardPayload.Failure.filesRequireSeparateTransfer: pasteError = "Vyber místní soubory ve Finderu."
-        case ClipboardPayload.Failure.tooLarge: pasteError = "Obsah schránky je příliš velký."
-        case ClipboardPayload.Failure.changed: pasteError = "Obsah schránky se během čtení změnil."
-        case is ClipboardPayload.Failure: pasteError = "Tento formát schránky nelze přenést."
+        let message = switch error {
+        case ClipboardPayload.Failure.empty: "Schránka je prázdná nebo macOS nepovolil její čtení."
+        case ClipboardPayload.Failure.filesRequireSeparateTransfer: "Vyber místní soubory ve Finderu."
+        case ClipboardPayload.Failure.tooLarge: "Obsah schránky je příliš velký."
+        case ClipboardPayload.Failure.changed: "Obsah schránky se během čtení změnil."
+        case is ClipboardPayload.Failure: "Tento formát schránky nelze přenést."
         case ClipboardPaste.Failure.disconnected:
-            pasteError = "Schránka není propojená. V nabídce domény \(account) zvol Spustit agenta."
-        case is ClipboardChannel.Failure: pasteError = "Spojení se schránkou domény selhalo."
-        default: pasteError = error.localizedDescription
+            "Schránka není propojená. V nabídce domény \(account) zvol Spustit agenta."
+        case is ClipboardChannel.Failure: "Spojení se schránkou domény selhalo."
+        default: error.localizedDescription
         }
-        clearPasteError = Task { [weak self] in
+        showNotice(message)
+    }
+
+    private func showNotice(_ message: String) {
+        clearNotice?.cancel()
+        notice = message
+        clearNotice = Task { [weak self] in
             do { try await Task.sleep(for: .seconds(5)) } catch { return }
-            self?.pasteError = nil
+            self?.notice = nil
         }
     }
     private var pending: [DesktopInput] = []
@@ -489,6 +536,8 @@ final class Viewer: ObservableObject, ClipboardDesktop {
 
     init(account: String) {
         self.account = account
+        displayProfile = UserDefaults.standard.string(forKey: "displayProfile.\(account)")
+            .flatMap(DisplayProfile.init(rawValue:)) ?? .native
         displayName = account
         preview = DesktopPreview.load(account)
     }
@@ -545,7 +594,7 @@ final class Viewer: ObservableObject, ClipboardDesktop {
                 guard connection === client else { return }
                 NSLog("Padded Test: first VNC frame %d × %d", initialFrame.width, initialFrame.height)
                 image = initialFrame
-                phase = .connected
+                presentFrame(warning: nil)
                 activity.record(frame: true, elapsed: started.duration(to: .now))
                 #endif
                 var storageNote = ""
@@ -553,7 +602,7 @@ final class Viewer: ObservableObject, ClipboardDesktop {
                     do { try LoginStore.save(entered, for: user) }
                     catch {
                         storageNote = " Heslo nebylo uloženo: \(error.localizedDescription)"
-                        reportPasteError(ViewerError(storageNote))
+                        showNotice(storageNote)
                     }
                 }
                 status = "Připojeno jako \(user)." + storageNote
@@ -619,13 +668,21 @@ final class Viewer: ObservableObject, ClipboardDesktop {
                     switch update {
                     case .unchanged: break
                     case .waiting:
-                        if image != nil { savePreview(); detach(); image = nil; phase = .waiting }
+                        if image != nil {
+                            savePreview()
+                            detach()
+                            image = nil
+                            presenting = false
+                            phase = .waiting
+                        }
                     case .frame(let frame):
-                        if phase != .connected { phase = .connected }
                         #if PADDED_TEST_APP
                         if image == nil { NSLog("Padded Test: first VNC frame %d × %d", frame.width, frame.height) }
                         #endif
                         image = frame
+                        #if PADDED_TEST_APP
+                        presentFrame(warning: nil)
+                        #endif
                         if .now >= nextPreview { savePreview() }
                         if clipboard == nil {
                             let pair = try await client.clipboardPair()
@@ -647,7 +704,7 @@ final class Viewer: ObservableObject, ClipboardDesktop {
                 guard agentStatus == .connected, let clipboard else { throw ClipboardPaste.Failure.disconnected }
                 guard queuedPaste == nil, transferringPaste == nil else { throw ClipboardPaste.Failure.busy }
                 queuedPaste = try clipboard.capturePaste()
-                pasteError = nil
+                notice = nil
             } catch {
                 reportPasteError(error)
                 return
@@ -663,7 +720,7 @@ final class Viewer: ObservableObject, ClipboardDesktop {
     }
 
     func attach() {
-        guard !controlling, image != nil else { return }
+        guard !controlling, presenting, image != nil else { return }
         controlling = true
     }
 
@@ -692,6 +749,7 @@ final class Viewer: ObservableObject, ClipboardDesktop {
         pending.removeAll()
         savePreview()
         image = nil
+        presenting = false
         status = message
         let cleanup = Task { await previous.close() }
         // An attempt cancelled before the handshake cannot authenticate.
