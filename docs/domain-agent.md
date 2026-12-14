@@ -75,4 +75,10 @@ Samostatný místní test na `26B131` spustil příjemce pod UID účtu `test` p
 
 Při záporné zkoušce se příjemce se správným UID, ale jinak podepsanou binárkou odmítl ještě před vytvořením snímku. Tato zkouška dokládá odmítnutí přenosu, ne konkrétní větev odmítnutí při porovnání podpisu.
 
-Produkční agent zatím není nasazen. Zbývá ověřit vazbu agenta na grafickou relaci VNC, identity obou procesů, změny Space během přenosu, chování schránky v AppKitu a clone ID finální kopie Finderu. Živé ověření na účtech vyžaduje výslovný souhlas; viz [kontext projektu](PROJECT_CONTEXT.md).
+## Lokální verze 14. 12. 2026
+
+Vlastník potvrdil v dřívějším Preview obousměrný text a soubor PNG z hostitele do Finderu domény. Novější přenos více souborů a adresářů v obou směrech prošel offline přes pojmenované schránky a `socketpair`. Zbývá ověřit dokončení ve Finderu mezi dvěma účty a clone ID finální kopie.
+
+Přetažení z Finderu hostitele na plochu s ověřeným agentem ukáže cílovou doménu a složku Stažené. Agent předá celou kolekci do nové podsložky `Padded XXXXXXXX` výhradním přejmenováním. Cílem není okno pod ukazatelem. Test ověřuje obsah kolekce a nezměněnou schránku. Změna Space zruší čekající požadavek; již odeslaný přenos se může dokončit.
+
+Volitelný zvuk používá ScreenCaptureKit a přenáší stereo PCM 48 kHz. Agent vybírá běžící aplikace své relace s odpovídajícím UID, vynechá sebe a při změně seznamu upraví filtr. Offline testy ověřují pravidla výběru, frontu a přenos syntetických vzorků. Oprávnění, slyšitelnost a izolace mezi účty vyžadují živou zkoušku z fyzické konzole se souhlasem vlastníka; viz [kontext projektu](PROJECT_CONTEXT.md).

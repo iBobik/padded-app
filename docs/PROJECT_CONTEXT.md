@@ -29,6 +29,13 @@ Uživatel vybere doménu (běžný účet macOS) a otevře její plochu ve vlast
 - Stejný test v režimu `mock` prošel bez registrovaného otisku: druhý podepsaný build přečetl smyšlené heslo po simulovaném schválení, odmítl simulované zrušení, zamčení i čtení bez interakce a pak položku odstranil. Mock nahrazuje správu klíče a Touch ID jen v testovacích binárkách; šifrování hesla a souborové úložiště používají běžný `LoginStore`.
 - [Screen Sharing na `26B131`: klient, server a meze důkazů](apple-screen-sharing-26B131.md) shrnuje identitu komponent, privátní API, implementace RSA/SRP, výběr relace a návrh měření obrazu, vstupu a kontinuity A. Rozlišuje místní pozorování od kódu třetích stran a návrhu testu.
 
+## Lokální sestavení po `17d454a`
+
+- **Diagnostika…** v přehledu ověřuje místní záznam účtu a stav relace bez připojení. Uložený otisk či existence šifrovaného souboru nejsou důkazem aktuální dostupnosti serveru nebo platnosti hesla. Export používá předem definované položky bez jmen účtů a bez obsahu plochy.
+- **Rozlišení celé obrazovky** se ukládá pro každou doménu. Při prvním úplném snímku klient vyžádá cílové rozlišení; po odeslání čeká na shodu nejvýše dvě sekundy, pokud má úplný obraz. Odlišné rozměry oznámí. **Informace o obrazu** rozlišují požadované a přijaté pixely. Počet změn za sekundu může na nehybné ploše klesnout na nulu.
+- **Klávesnice** umožňuje ponechat ⌘Tab hostiteli. ⌃←/→ slouží hostiteli, ⌘. nebo ⌃⌥Esc uvolní vstup. Testy pokrývají směrování událostí a uvolnění fokusu, nikoliv skutečný souběh se systémovými zkratkami macOS.
+- Rozpracované vytvoření účtu má záznam v `Application Support/Padded/Provisioning`. **Dokončit** vyžaduje předchozí ověření a shodu UID i UUID. Zrušení rozpracování nemaže účet. Testy simulují přerušení před a po ověření, kolizi a opakované převzetí šifrovaného záznamu. Klient znovu kontroluje identitu i po čekání na heslo a před jeho změnou.
+
 ## Co zůstává otevřené
 
 **Přidat doménu** rozliší nový a existující místní účet. Převzetí uživatel potvrzuje; Padded zaznamená UUID účtu a před připojením ho znovu ověří. Pro nový standardní účet Padded předá náhodné heslo přes soukromou rouru a terminál programu `sysadminctl interactive`, po vytvoření ho ověří přes Open Directory. Administrátorské ověření obsluhuje macOS. Ověřená je pouze validace jmen a simulovaná výzva, skutečné založení účtu, přístup ke Sdílení obrazovky a první přihlášení zbývá ověřit. Odebrání z Padded nemaže účet ani domovskou složku.
