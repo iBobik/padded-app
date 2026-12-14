@@ -111,6 +111,27 @@ window.makeFirstResponder(nil)
 precondition(detached)
 print("PASS: letterbox, drag/release outside image, Czech keysym, Command+Q, Command+Space, loss of focus")
 
+precondition(DesktopShortcut.route(code: 123, flags: .maskControl, commandTab: true) == nil)
+precondition(DesktopShortcut.route(code: 124, flags: .maskControl, commandTab: true) == nil)
+precondition(DesktopShortcut.route(code: 48, flags: .maskCommand, commandTab: false) == nil)
+precondition(DesktopShortcut.route(code: 49, flags: [.maskCommand, .maskAlternate], commandTab: true) == nil)
+guard case .shortcut(0xff09, 0xffe7)? = DesktopShortcut.route(code: 48, flags: [.maskCommand, .maskShift], commandTab: true),
+      case .shortcut(0x20, 0xffe7)? = DesktopShortcut.route(code: 49, flags: .maskCommand, commandTab: false) else {
+    preconditionFailure("Targeted shortcuts were not routed")
+}
+surface.enabled = true
+surface.captureFocus()
+for down in [true, false] {
+    let event = NSEvent.keyEvent(with: down ? .keyDown : .keyUp, location: .zero, modifierFlags: .function,
+                                 timestamp: 0, windowNumber: window.windowNumber, context: nil,
+                                 characters: "\u{f70f}", charactersIgnoringModifiers: "\u{f70f}",
+                                 isARepeat: false, keyCode: 111)!
+    if down { surface.keyDown(with: event) } else { surface.keyUp(with: event) }
+}
+precondition(keys.suffix(2).elementsEqual([(0xffc9, true), (0xffc9, false)], by: ==))
+window.makeFirstResponder(nil)
+print("PASS: host Space navigation, selectable Command-Tab, targeted Spotlight and remote F12")
+
 let viewport = DesktopViewport(frame: window.contentView!.bounds)
 window.contentView = viewport
 let large = CGContext(data: nil, width: 1600, height: 1200, bitsPerComponent: 8,

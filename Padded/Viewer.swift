@@ -334,6 +334,9 @@ final class Viewer: ObservableObject, ClipboardDesktop {
     @Published var displayProfile: DisplayProfile {
         didSet { UserDefaults.standard.set(displayProfile.rawValue, forKey: "displayProfile.\(account)") }
     }
+    @Published var commandTab: Bool {
+        didSet { UserDefaults.standard.set(commandTab, forKey: "commandTab.\(account)") }
+    }
     @Published private(set) var resolutionRequest: (target: WindowResolution, status: ResolutionStatus)?
 
     func resize(to target: WindowResolution?) async {
@@ -536,6 +539,7 @@ final class Viewer: ObservableObject, ClipboardDesktop {
 
     init(account: String) {
         self.account = account
+        commandTab = UserDefaults.standard.object(forKey: "commandTab.\(account)") as? Bool ?? true
         displayProfile = UserDefaults.standard.string(forKey: "displayProfile.\(account)")
             .flatMap(DisplayProfile.init(rawValue:)) ?? .native
         displayName = account

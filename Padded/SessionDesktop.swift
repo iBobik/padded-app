@@ -263,6 +263,13 @@ struct SessionDesktop: View {
                 }
             }
             if viewer.image != nil {
+                Menu("Klávesnice") {
+                    Toggle("Přepínat aplikace ⌘Tab v doméně", isOn: $viewer.commandTab)
+                    Text("⌘Mezerník · Spotlight v doméně")
+                    Text("⌃← a ⌃→ · plochy hostitele")
+                    Text("⌘. nebo ⌃⌥Esc · odpoutat vstup")
+                    Text("⌃⌥F · celá obrazovka")
+                }
                 Menu("Informace o obrazu") {
                     ForEach(viewer.imageDiagnostics) { row in
                         Text("\(row.title): \(row.value)")
@@ -342,7 +349,7 @@ struct SessionDesktop: View {
         return DesktopSurface(frame: image, enabled: viewer.controlling, fillsViewport: fullscreen,
                               accessibilityGranted: accessibility.granted,
                               send: viewer.enqueue, detach: viewer.detach, strip: viewer.displayStrip,
-                              fileDrop: accept, highlightDrop: { dropping = $0 })
+                              fileDrop: accept, highlightDrop: { dropping = $0 }, commandTab: viewer.commandTab)
     }
 
     var body: some View {
@@ -419,7 +426,16 @@ struct SessionDesktop: View {
             }
         }
         .overlay(alignment: .bottom) {
-            if viewer.dropInProgress {
+            if viewer.presenting && !viewer.controlling && !dropping && !viewer.dropInProgress {
+                HStack {
+                    Text("Vstup je odpoutaný")
+                    Button("Převzít vstup") {
+                        window?.makeKeyAndOrderFront(nil)
+                        updateInputCapture()
+                    }
+                    Button("Přehled domén", action: showDomains)
+                }.padding(12).background(.regularMaterial, in: Capsule()).padding(.bottom, 30)
+            } else if viewer.dropInProgress {
                 Label("Kopíruji do Stažených…", systemImage: "arrow.down.doc")
                     .padding().background(.regularMaterial, in: Capsule()).padding(.bottom, 60)
             } else if let message = viewer.notice {
@@ -437,6 +453,9 @@ struct SessionDesktop: View {
         .onChange(of: viewer.presenting) { _, _ in
             dropping = false
             updateInputCapture()
+        }
+        .onChange(of: accessibility.granted) { old, granted in
+            if old && !granted { viewer.detach() }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didEnterFullScreenNotification)) { note in
             if note.object as? NSWindow === window {
