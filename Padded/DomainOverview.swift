@@ -33,6 +33,7 @@ struct DomainOverview: View {
     @State private var existing = false
     @State private var user = ""
     @State private var label = ""
+    @State private var tint = DomainColor.blue
     @State private var confirmingRemoval = false
     @State private var removalError: String?
     @ObservedObject private var accessibility = AccessibilityPermission.shared
@@ -41,6 +42,7 @@ struct DomainOverview: View {
         self.existing = existing
         user = existing ? workspace.account : ""
         label = existing ? workspace.labels[user] ?? "" : ""
+        tint = workspace.tint(for: user)
         editing = true
     }
 
@@ -63,7 +65,7 @@ struct DomainOverview: View {
 
     private func saveProfile() {
         guard editing, canSaveProfile else { return }
-        workspace.saveProfile(account: profileAccount, label: label.trimmingCharacters(in: .whitespacesAndNewlines))
+        workspace.saveProfile(account: profileAccount, label: label.trimmingCharacters(in: .whitespacesAndNewlines), tint: tint)
         editing = false
     }
 
@@ -94,9 +96,11 @@ struct DomainOverview: View {
                     get: { workspace.account },
                     set: { if let selected = $0, workspace.profiles.contains(selected) { workspace.select(selected) } }
                 )) { account in
-                    Label(workspace.displayName(for: account),
-                          systemImage: workspace.isOpen(account) ? "macwindow" : "desktopcomputer")
-                        .tag(account)
+                    HStack {
+                        DomainBadge(name: workspace.displayName(for: account), tint: workspace.tint(for: account))
+                        Text(workspace.displayName(for: account))
+                        if workspace.isOpen(account) { Image(systemName: "macwindow") }
+                    }.tag(account)
                 }
                 Button { editor(existing: false) } label: { Label("Přidat profil", systemImage: "plus") }
                     .padding([.leading, .bottom])
@@ -123,8 +127,6 @@ struct DomainOverview: View {
                     LabeledContent("Sdílení obrazovky", value: "127.0.0.1:5900")
                     Divider()
                     if !isOpen {
-                        SecureField("Heslo (prázdné = uložené)", text: $workspace.password)
-                            .textFieldStyle(.roundedBorder).onSubmit { openDesktop() }
                         Toggle("Otevírat plochu na celé obrazovce", isOn: $fullscreen)
                     }
                     HStack {
@@ -188,6 +190,12 @@ struct DomainOverview: View {
                         TextField("Náhradní popisek (volitelný)", text: $label)
                     }
                 }.onSubmit(saveProfile)
+                LabeledContent("Barva domény") {
+                    DomainBadge(name: workspace.fullName(for: profileAccount) ?? (label.isEmpty ? profileAccount : label), tint: tint)
+                    Picker("Barva", selection: $tint) {
+                        ForEach(DomainColor.allCases, id: \.self) { Text($0.rawValue) }
+                    }.labelsHidden().frame(width: 135)
+                }
                 if duplicateProfile { Text("Profil tohoto účtu už existuje.").foregroundStyle(.red) }
                 HStack {
                     Spacer()

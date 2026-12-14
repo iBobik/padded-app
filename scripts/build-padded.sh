@@ -91,6 +91,7 @@ if "$test_run" && [[ ${PADDED_TEST_RAW:-0} == 1 ]]; then
   echo '#define PADDED_TEST_RAW 1' >> "$bridge/bridge.c"
 fi
 cat "$root/Padded/WindowDisplay.c" "$root/Padded/ScreenSharingBridge.c" >> "$bridge/bridge.c"
+cat "$root/Padded/ClipboardFiles.h" >> "$bridge/include/CVNCBridge.h"
 echo 'int padded_resize_display(TMVNC *, int, int, int, int);' >> "$bridge/include/CVNCBridge.h"
 cat >> "$bridge/include/CVNCBridge.h" <<'EOF'
 int padded_vnc_read_host_key(TMVNC *, uint8_t *, int (*)(int, void *), void *);
@@ -100,8 +101,9 @@ EOF
 lib="$source/.build/session-library"
 xcrun clang -O2 -I"$bridge/include" -I"$lib/build/include" -I"$lib/source/include" \
   -c "$bridge/bridge.c" -o "$work/bridge.o"
+xcrun clang -O2 -c "$root/Padded/ClipboardFiles.c" -o "$work/clipboard-files.o"
 xcrun swiftc -parse-as-library -O ${swift_target[@]+"${swift_target[@]}"} -import-objc-header "$bridge/include/CVNCBridge.h" \
-  "$root"/Padded/*.swift "$work/bridge.o" -o "$contents/MacOS/Padded"
+  "$root"/Padded/*.swift "$work/bridge.o" "$work/clipboard-files.o" -lbsm -o "$contents/MacOS/Padded"
 bundle_id="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$contents/Info.plist")"
 sign=(codesign --force --sign "$fingerprint")
 requirement="identifier \"$bundle_id\" and certificate leaf = H\"$fingerprint\""

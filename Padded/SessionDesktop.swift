@@ -1,6 +1,15 @@
 import SwiftUI
 
 @MainActor
+private final class CameraPanel: NSPanel {
+    override var canBecomeKey: Bool { false }
+    override var canBecomeMain: Bool { false }
+    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect {
+        frameRect
+    }
+}
+
+@MainActor
 private final class DesktopWindow: NSWindow {
     func setFullscreenChrome(_ fullscreen: Bool) {
         if styleMask.contains(.fullSizeContentView) != fullscreen {
@@ -29,6 +38,8 @@ private final class DesktopWindow: NSWindow {
 @MainActor
 final class DesktopWindowController: NSObject, NSWindowDelegate {
     private var window: DesktopWindow?
+    private var cameraPanel: CameraPanel?
+    private var inFullscreen = false
     private weak var viewer: Viewer?
     private var presented: (() -> Void)?
     var onFocus: (Bool) -> Void = { _ in }
@@ -52,6 +63,7 @@ final class DesktopWindowController: NSObject, NSWindowDelegate {
         window.center()
         self.window = window
         self.viewer = viewer
+        viewer.desktopWindow = window
         window.makeKeyAndOrderFront(nil)
         DispatchQueue.main.async { [weak window] in
             window?.collectionBehavior = [.fullScreenPrimary, .fullScreenDisallowsTiling]
@@ -69,14 +81,21 @@ final class DesktopWindowController: NSObject, NSWindowDelegate {
     }
 
     func windowWillClose(_ notification: Notification) {
+        removeCameraPanel()
         viewer?.disconnect()
         window = nil
         onClose()
         finishPresentation()
     }
 
-    func windowDidBecomeKey(_ notification: Notification) { onFocus(true) }
-    func windowDidResignKey(_ notification: Notification) { onFocus(false) }
+    func windowDidBecomeKey(_ notification: Notification) {
+        onFocus(true)
+        cameraPanel?.level = .statusBar
+    }
+    func windowDidResignKey(_ notification: Notification) {
+        onFocus(false)
+        cameraPanel?.level = .normal
+    }
 
     func window(_ window: NSWindow, willUseFullScreenContentSize proposedSize: NSSize) -> NSSize {
         window.screen?.frame.size ?? proposedSize
@@ -92,8 +111,69 @@ final class DesktopWindowController: NSObject, NSWindowDelegate {
 
     func windowDidEnterFullScreen(_ notification: Notification) {
         window?.setFullscreenChrome(true)
+        inFullscreen = true
+        updateCameraPanel()
         onFullscreen(true)
         finishPresentation()
+    }
+
+    func windowDidChangeScreen(_ notification: Notification) {
+        updateCameraPanel()
+    }
+
+    func windowDidResize(_ notification: Notification) {
+        updateCameraPanel()
+    }
+
+    private func removeCameraPanel() {
+        guard let panel = cameraPanel else { return }
+        cameraPanel = nil
+        viewer?.displayStrip = nil
+        window?.removeChildWindow(panel)
+        panel.orderOut(nil)
+        panel.contentView = nil
+    }
+
+    private func updateCameraPanel() {
+        guard inFullscreen, let window, let screen = window.screen, let viewer,
+              let root = (window.contentView as? NSHostingView<SessionDesktop>)?.rootView,
+              let area = DesktopStrip.area(screen: screen.frame, window: window.frame,
+                                           inset: screen.safeAreaInsets.top)
+        else { removeCameraPanel(); return }
+        guard cameraPanel?.frame != area else { return }
+        removeCameraPanel()
+        let panel = CameraPanel(contentRect: area, styleMask: [.borderless, .nonactivatingPanel],
+                                backing: .buffered, defer: false)
+        panel.collectionBehavior = [.fullScreenAuxiliary, .ignoresCycle]
+        panel.isReleasedWhenClosed = false
+        panel.hasShadow = false
+        panel.isMovable = false
+        panel.acceptsMouseMovedEvents = true
+        panel.hidesOnDeactivate = false
+        let strip = DesktopStrip(frame: NSRect(origin: .zero, size: area.size))
+        let menu = NSHostingView(rootView: root.stripMenu(height: area.height))
+        menu.safeAreaRegions = []
+        let right = screen.auxiliaryTopRightArea
+        menu.frame = NSRect(x: (right?.minX ?? area.maxX - 36) - area.minX,
+                            y: 0, width: 36, height: area.height)
+        strip.addSubview(menu)
+        panel.contentView = strip
+        cameraPanel = panel
+        window.addChildWindow(panel, ordered: .above)
+        panel.level = window.isKeyWindow ? .statusBar : .normal
+        panel.setFrame(area, display: true)
+        if window.isOnActiveSpace { panel.orderFront(nil) }
+        viewer.displayStrip = strip
+    }
+
+    func windowWillExitFullScreen(_ notification: Notification) {
+        inFullscreen = false
+        removeCameraPanel()
+    }
+
+    func windowDidFailToExitFullScreen(_ window: NSWindow) {
+        inFullscreen = true
+        updateCameraPanel()
     }
 
     func windowDidExitFullScreen(_ notification: Notification) {
@@ -131,6 +211,7 @@ struct SessionDesktop: View {
     @ObservedObject private var accessibility = AccessibilityPermission.shared
     @State private var fullscreen = false
     @State private var password = ""
+    @State private var changingPassword = false
     private var window: NSWindow? { desktopWindow() }
 
     private var controls: some View {
@@ -147,6 +228,13 @@ struct SessionDesktop: View {
                         }
                     }
                 }.font(.caption).frame(height: 32)
+                Menu {
+                    AgentControls(viewer: viewer)
+                } label: {
+                    DomainBadge(name: viewer.displayName, tint: viewer.tint, connected: viewer.agentStatus == .connected)
+                }
+                .fixedSize()
+                .help(viewer.agentStatus.rawValue)
             }
             Button("Celá obrazovka") { window?.toggleFullScreen(nil) }
             Button(action: showDomains) {
@@ -156,37 +244,55 @@ struct SessionDesktop: View {
         }
     }
 
-    private var fullscreenMenu: some View {
-        GeometryReader { geometry in
-            let screen = window?.screen
-            let rightOfNotch = screen?.auxiliaryTopRightArea
-            let buttonCenterX = if let screen, let rightOfNotch, rightOfNotch.width >= 36 {
-                rightOfNotch.minX - screen.frame.minX + 18
-            } else {
-                geometry.size.width - 18
+    fileprivate func stripMenu(height: CGFloat) -> some View {
+        SessionMenu(viewer: viewer, desktopWindow: desktopWindow, showDomains: showDomains, height: height)
+    }
+
+    private struct AgentControls: View {
+        @ObservedObject var viewer: Viewer
+        var body: some View {
+            Section("Doménový agent · \(viewer.account)") {
+                Label(viewer.agentStatus.rawValue, systemImage: viewer.agentStatus == .connected
+                      ? "checkmark.circle.fill" : "exclamationmark.circle")
+                if viewer.agentStatus == .connected {
+                    Toggle("Povolit vkládání PNG souborů", isOn: $viewer.allowPNG)
+                } else {
+                    Button("Spustit agenta…") { viewer.launchAgent() }
+                        .disabled(viewer.agentStatus != .disconnected || viewer.image == nil)
+                }
             }
+        }
+    }
+
+    private struct SessionMenu: View {
+        @ObservedObject var viewer: Viewer
+        let desktopWindow: () -> NSWindow?
+        let showDomains: () -> Void
+        let height: CGFloat
+
+        var body: some View {
             Menu {
+                AgentControls(viewer: viewer)
                 Section("Zvuk") {
                     Text("Přenos zvuku z domény není dostupný.")
                     Text("Mikrofon je vypnutý. Tato relace ho nemůže přenášet.")
                 }
                 Section {
-                    Button("Ukončit celou obrazovku") { window?.toggleFullScreen(nil) }
+                    Button("Ukončit celou obrazovku") { desktopWindow()?.toggleFullScreen(nil) }
                     Button("Přehled domén", action: showDomains)
-                    Button("Odpojit", role: .destructive) { window?.close() }
+                    Button("Odpojit", role: .destructive) { desktopWindow()?.close() }
                 }
             } label: {
-                Image(systemName: "ellipsis.circle")
-                    .foregroundStyle(.white)
-                    .frame(width: 28, height: 24)
-                    .background(.black.opacity(0.75), in: Capsule())
+                DomainBadge(name: viewer.displayName, tint: viewer.tint,
+                            connected: viewer.agentStatus == .connected, height: height)
             }
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
             .fixedSize()
             .accessibilityLabel("Nabídka relace")
+            .accessibilityValue(viewer.agentStatus.rawValue)
             .accessibilityIdentifier("session-menu")
-            .position(x: buttonCenterX, y: max(14, (rightOfNotch?.height ?? 0) / 2))
+            .frame(width: 36, height: height)
         }
     }
 
@@ -194,12 +300,12 @@ struct SessionDesktop: View {
         #if PADDED_TEST_APP
         CommandLine.arguments.contains("--prompt-password")
         #else
-        false
+        viewer.needsPassword
         #endif
     }
 
     private func reconnect() {
-        guard !requiresPassword || !password.isEmpty else { return }
+        guard !requiresPassword || (1...63).contains(password.utf8.count) else { return }
         viewer.connect(password: password, allowLogin: viewer.signedOut)
         password = ""
     }
@@ -219,30 +325,46 @@ struct SessionDesktop: View {
                 Color.black
                 if let image = viewer.image {
                     GeometryReader { geometry in
-                        let target = WindowResolution(size: geometry.size, scale: displayScale)
+                        let strip = viewer.displayStrip
+                        let size = CGSize(width: geometry.size.width,
+                                          height: geometry.size.height + (strip?.bounds.height ?? 0))
+                        let target = WindowResolution(size: size, scale: displayScale)
                         DesktopSurface(frame: image, enabled: viewer.controlling, fillsViewport: fullscreen,
                                        accessibilityGranted: accessibility.granted,
-                                       send: viewer.enqueue, detach: viewer.detach)
+                                       send: viewer.enqueue, detach: viewer.detach, strip: strip)
                             .task(id: target) {
                                 await viewer.resize(to: target)
                             }
                     }
                 } else {
+                    if let preview = viewer.preview {
+                        Image(decorative: preview, scale: 1).resizable().interpolation(.high)
+                            .overlay(.black.opacity(0.45)).allowsHitTesting(false)
+                    }
                     VStack(spacing: 14) {
                         if viewer.active { ProgressView().controlSize(.large) }
-                        Text(viewer.account).font(.title.bold())
+                        Text(viewer.displayName).font(.title.bold())
                         Text(viewer.status)
                         if viewer.active {
                             Text("Čekám na úplný snímek…")
                             Button("Zrušit připojení") { window?.close() }
                         } else {
-                            SecureField(requiresPassword ? "Aktuální heslo" : "Heslo (prázdné = uložené)", text: $password)
-                                .frame(maxWidth: 250).onSubmit(reconnect)
+                            if requiresPassword {
+                                SecureField("Heslo účtu \(viewer.account)", text: $password)
+                                    .frame(maxWidth: 250).onSubmit(reconnect)
+                                Text(password.utf8.count > 63 ? "Heslo může mít nejvýše 63 bajtů." :
+                                     "Po připojení se Padded pokusí heslo uložit.").font(.caption)
+                                Button("Vygenerovat a nastavit nové heslo…") {
+                                    password = ""
+                                    changingPassword = true
+                                }
+                            }
                             Button(viewer.signedOut ? "Přihlásit a připojit" : "Znovu připojit", action: reconnect)
-                                .disabled(requiresPassword && password.isEmpty)
+                                .disabled(requiresPassword && !(1...63).contains(password.utf8.count))
                             Button("Přehled domén", action: showDomains)
                         }
-                    }.foregroundStyle(.white).padding()
+                    }.foregroundStyle(.white).padding(24)
+                        .background(.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 18))
                 }
             }
             if !fullscreen {
@@ -253,9 +375,21 @@ struct SessionDesktop: View {
                 }.padding(10)
             }
         }.frame(minWidth: 640, minHeight: 380)
+        .sheet(isPresented: $changingPassword) {
+            PasswordChange(account: viewer.account) { secret in
+                viewer.connect(password: secret, allowLogin: viewer.signedOut)
+            }
+        }
+        .overlay(alignment: .topTrailing) {
+            if fullscreen && viewer.displayStrip == nil { stripMenu(height: 28) }
+        }
         .ignoresSafeArea(.container, edges: fullscreen ? .all : [])
-        .overlay {
-            if fullscreen && viewer.image != nil { fullscreenMenu }
+        .overlay(alignment: .bottom) {
+            if let message = viewer.pasteError {
+                Text(message).foregroundStyle(.white).padding(10)
+                    .background(.black.opacity(0.85), in: RoundedRectangle(cornerRadius: 10))
+                    .padding(.bottom, 60).allowsHitTesting(false)
+            }
         }
         .onAppear {
             DispatchQueue.main.async {
@@ -291,6 +425,7 @@ struct SessionDesktop: View {
             viewer.detach()
         }
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.activeSpaceDidChangeNotification)) { _ in
+            viewer.detach()
             updateInputCapture()
             DispatchQueue.main.async { updateInputCapture() }
         }

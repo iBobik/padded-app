@@ -17,8 +17,10 @@ var keys: [(UInt32,Bool)] = []
 var typed: [UInt32] = []
 var shortcuts: [(UInt32, UInt32)] = []
 var detached = false
+var pasteCount = 0
 surface.send = { event in
     switch event {
+    case .paste: pasteCount += 1
     case .pointer(let x, let y, let mask, _): pointers.append((x,y,mask))
     case .key(let key, let down): keys.append((key,down))
     case .typedSymbol(let symbol): typed.append(symbol)
@@ -91,7 +93,13 @@ precondition(shortcuts.elementsEqual([(0x20, 0xffe7)], by: ==), "⌘Space must r
 let escape = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: .command,
                               timestamp: 0, windowNumber: window.windowNumber, context: nil,
                               characters: ".", charactersIgnoringModifiers: ".", isARepeat: false, keyCode: 47)!
+let paste = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: .command,
+                             timestamp: 0, windowNumber: window.windowNumber, context: nil,
+                             characters: "v", charactersIgnoringModifiers: "v", isARepeat: false, keyCode: 9)!
+precondition(surface.performKeyEquivalent(with: paste) && pasteCount == 1 && keys.count == 8)
 precondition(surface.performKeyEquivalent(with: escape))
+surface.keyDown(with: paste)
+precondition(pasteCount == 1)
 precondition(detached && !surface.enabled && keys.count == 8)
 surface.mouseDown(with: mouse(.leftMouseDown, 200, 150))
 precondition(pointers.count == 3, "Input escaped after detaching")
@@ -147,3 +155,37 @@ viewport.updateGeometry()
 precondition(viewport.hasVerticalScroller && viewport.hasHorizontalScroller)
 precondition(viewport.surface.frame.height * backing == CGFloat(large.height))
 print("PASS: fullscreen stretches the framebuffer to the viewport and maps input at the top edge")
+
+let display = CGRect(x: -1470, y: 120, width: 1470, height: 956)
+let safeFrame = CGRect(x: -1470, y: 120, width: 1470, height: 923)
+let top = DesktopStrip.area(screen: display, window: safeFrame, inset: 32)!
+precondition(top.height == 33 && safeFrame.union(top) == display)
+precondition(DesktopStrip.area(screen: display, window: display, inset: 32) == nil)
+precondition(DesktopStrip.area(screen: display, window: safeFrame, inset: 0) == nil)
+let panel = NSPanel(contentRect: top, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+let strip = DesktopStrip(frame: CGRect(origin: .zero, size: top.size))
+panel.contentView = strip
+strip.surface = viewport.surface
+viewport.surface.strip = strip
+viewport.surface.fillsViewport = true
+window.setContentSize(safeFrame.size)
+viewport.layoutSubtreeIfNeeded()
+viewport.updateGeometry()
+let stripDown = NSEvent.mouseEvent(with: .leftMouseDown, location: CGPoint(x: 735, y: 32),
+                                   modifierFlags: [], timestamp: 0, windowNumber: panel.windowNumber,
+                                   context: nil, eventNumber: 1, clickCount: 1, pressure: 0)!
+strip.mouseDown(with: stripDown)
+precondition(pointers.last! == (800, 1, 1))
+let crossing = viewport.surface.convert(CGPoint(x: 735, y: viewport.surface.bounds.maxY - 1), to: nil)
+viewport.surface.mouseUp(with: mouse(.leftMouseUp, Int(crossing.x), Int(crossing.y)))
+precondition(pointers.last! == (800, 42, 0))
+print("PASS: notch strip and main viewport share one continuous pointer mapping")
+
+let fixture = UUID().uuidString
+let preview = DesktopPreview.thumbnail(viewport.surface.frameImage!)!
+precondition(preview.width == 64 && preview.height == 48)
+try DesktopPreview.save(preview, for: fixture)
+precondition(DesktopPreview.load(fixture)?.width == 64 && DesktopPreview.load(fixture + "-other") == nil)
+DesktopPreview.remove(fixture)
+precondition(DesktopPreview.load(fixture) == nil)
+print("PASS: bounded desktop preview persists per profile and is removable")

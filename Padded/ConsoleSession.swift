@@ -40,20 +40,30 @@ struct ConsoleSession: Equatable {
     }
 
     static func current(target: uid_t, allowLogin: Bool = false) throws -> Pair {
+        try localPair(target: target, allowLogin: allowLogin, domain: false)
+    }
+
+    static func domainPair() throws -> Pair {
+        try localPair(target: geteuid(), allowLogin: false, domain: true)
+    }
+
+    private static func localPair(target: uid_t, allowLogin: Bool, domain: Bool) throws -> Pair {
         var device = stat()
         guard stat("/dev/console", &device) == 0,
               let store = SCDynamicStoreCreate(nil, "Padded" as CFString, nil, nil),
               let state = SCDynamicStoreCopyValue(store, SCDynamicStoreKeyCreateConsoleUser(nil))
                 as? [String: Any] else { throw Failure.inconsistent }
-        let pair = try validate(state, owner: device.st_uid, caller: geteuid(), target: target, allowLogin: allowLogin)
+        let pair = try validate(state, owner: device.st_uid, caller: domain ? nil : geteuid(), target: target, allowLogin: allowLogin)
+        let expected = domain ? pair.target : pair.host
         guard let local = CGSessionCopyCurrentDictionary() as? [String: Any],
-              local["kCGSSessionOnConsoleKey"] as? Bool == true,
-              local["kCGSSessionUserIDKey"] as? uid_t == pair.host.uid,
-              local["kCGSSessionAuditIDKey"] as? UInt32 == pair.host.auditID else { throw Failure.nested }
+              let expected, expected.uid == geteuid(),
+              local["kCGSSessionOnConsoleKey"] as? Bool == !domain,
+              local["kCGSSessionUserIDKey"] as? uid_t == expected.uid,
+              local["kCGSSessionAuditIDKey"] as? UInt32 == expected.auditID else { throw Failure.nested }
         return pair
     }
 
-    static func validate(_ state: [String: Any], owner: uid_t, caller: uid_t, target: uid_t,
+    static func validate(_ state: [String: Any], owner: uid_t, caller: uid_t?, target: uid_t,
                          allowLogin: Bool = false) throws -> Pair {
         guard owner != 0, state["UID"] as? uid_t == owner,
               let entries = state["SessionInfo"] as? [[String: Any]] else { throw Failure.inconsistent }
@@ -64,8 +74,8 @@ struct ConsoleSession: Equatable {
               entries.contains(where: { session($0)?.uid == owner }) else {
             throw Failure.inconsistent
         }
-        guard caller == host.uid else { throw Failure.nested }
-        guard caller != target else { throw Failure.sameUser }
+        if let caller, caller != host.uid { throw Failure.nested }
+        guard host.uid != target else { throw Failure.sameUser }
         let matches = entries.filter { $0["kCGSSessionUserIDKey"] as? uid_t == target }
         guard target != 0 else { throw Failure.unavailable }
         if matches.isEmpty {

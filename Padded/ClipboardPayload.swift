@@ -1,4 +1,6 @@
 import AppKit
+import ImageIO
+import UniformTypeIdentifiers
 
 struct ClipboardPayload: Equatable, Sendable {
     struct Representation: Codable, Equatable, Sendable {
@@ -12,10 +14,12 @@ struct ClipboardPayload: Equatable, Sendable {
 
     let items: [[Representation]]
 
+    private static let imageTypes: [NSPasteboard.PasteboardType] = [
+        .png, .init("public.jpeg"), .init("com.compuserve.gif"), .init("public.heic"),
+        .init("public.webp"), .init("com.microsoft.bmp"), .tiff
+    ]
     private static let supportedTypes: Set<NSPasteboard.PasteboardType> = [
-        .string, .html, .rtf, .rtfd, .pdf, .png, .tiff, .URL,
-        .init("public.jpeg"), .init("com.compuserve.gif"), .init("public.heic"),
-        .init("public.webp"), .init("com.microsoft.bmp")
+        .string, .html, .rtf, .rtfd, .pdf, .URL
     ]
     private static let fileTypes: Set<NSPasteboard.PasteboardType> = [
         .fileURL, .init("NSFilenamesPboardType"), .init("NSFilesPromisePboardType"),
@@ -82,7 +86,24 @@ struct ClipboardPayload: Equatable, Sendable {
         var captured: [[Representation]] = []
         for source in sources {
             var representations: [Representation] = []
+            // Some apps advertise a path as text next to the actual pixels.
+            // Prefer a compact image over a redundant, often much larger TIFF.
+            let types = Set(source.types)
+            let images = Self.imageTypes.filter(types.contains)
+            if !images.isEmpty {
+                var oversized = false
+                for type in images {
+                    guard let bytes = source.data(forType: type), !bytes.isEmpty else { continue }
+                    guard bytes.count <= remaining else { oversized = true; continue }
+                    remaining -= bytes.count
+                    representations.append(Representation(type: type.rawValue, data: bytes))
+                    break
+                }
+                guard !representations.isEmpty else { throw oversized ? Failure.tooLarge : Failure.unsupportedItem }
+            }
             for type in source.types where Self.supportedTypes.contains(type) {
+                if !images.isEmpty && (type == .string || type == .URL),
+                   let text = source.string(forType: type), Self.isLocalPath(text) { continue }
                 let data: Data
                 if type == .URL {
                     guard let text = source.string(forType: type), let url = URL(string: text),
@@ -123,7 +144,8 @@ struct ClipboardPayload: Equatable, Sendable {
             var seen: Set<NSPasteboard.PasteboardType> = []
             for representation in item {
                 let type = NSPasteboard.PasteboardType(representation.type)
-                guard Self.supportedTypes.contains(type), seen.insert(type).inserted else {
+                guard (Self.supportedTypes.contains(type) || Self.imageTypes.contains(type)),
+                      seen.insert(type).inserted else {
                     throw Failure.invalidPayload
                 }
                 guard representation.data.count <= remaining else { throw Failure.tooLarge }
@@ -136,6 +158,47 @@ struct ClipboardPayload: Equatable, Sendable {
             }
         }
         self.items = items
+    }
+
+    private static func isLocalPath(_ text: String) -> Bool {
+        let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return value.hasPrefix("/") || value.hasPrefix("~/") || value.lowercased().hasPrefix("file:")
+    }
+
+    // Finder needs file objects, not a text clipping or another user's URL.
+    // Only materialize bytes already in the validated payload, with an
+    // extension derived from ImageIO rather than a sender-supplied filename.
+    @MainActor
+    func writeForFinder(to pasteboard: NSPasteboard) throws {
+        let images = items.compactMap { item in
+            item.first { Self.imageTypes.contains(.init($0.type)) }
+        }
+        guard !images.isEmpty else { return try write(to: pasteboard) }
+        guard images.count == items.count else { throw Failure.unsupportedItem }
+        let manager = FileManager.default
+        let directory = manager.temporaryDirectory.appendingPathComponent("Padded-\(UUID().uuidString)", isDirectory: true)
+        try manager.createDirectory(at: directory, withIntermediateDirectories: false,
+                                    attributes: [.posixPermissions: 0o700])
+        do {
+            let files = try images.enumerated().map { index, image -> NSURL in
+                guard let source = CGImageSourceCreateWithData(image.data as CFData, nil),
+                      let identifier = CGImageSourceGetType(source) as String?,
+                      Self.imageTypes.contains(.init(identifier)), CGImageSourceGetCount(source) > 0,
+                      CGImageSourceGetStatus(source) == .statusComplete,
+                      let ext = UTType(identifier)?.preferredFilenameExtension else { throw Failure.invalidPayload }
+                let url = directory.appendingPathComponent("Obrázek \(index + 1).\(ext)")
+                guard manager.createFile(atPath: url.path, contents: image.data,
+                                         attributes: [.posixPermissions: 0o600]) else { throw Failure.writeFailed }
+                return url as NSURL
+            }
+            pasteboard.prepareForNewContents(with: .currentHostOnly)
+            guard pasteboard.writeObjects(files) else { throw Failure.writeFailed }
+            // Finder copies asynchronously and may outlive the agent. Leave
+            // the private temporary originals available for repeated pastes.
+        } catch {
+            try? manager.removeItem(at: directory)
+            throw error
+        }
     }
 
     // Let AppKit choose the representation at paste time; prepare all items

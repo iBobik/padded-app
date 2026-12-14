@@ -4,7 +4,7 @@
 
 Padded používá VNC pro obraz a vstup. Funkce, které potřebují přístup k AppKitu nebo souborům účtu domény, obsluhuje malý `PaddedDomainAgent` v jeho grafické relaci. Prvními funkcemi jsou schránka a výslovný přenos souborů. Agent je běžný uživatelský proces; Padded ani agent kvůli přenosu nemění oprávnění domovských adresářů.
 
-Produkční uspořádání: samostatně podepsaná binárka v `Padded.app/Contents/MacOS`, plist v `Contents/Library/LaunchAgents` s `BundleProgram`. [Registrace přes `SMAppService`](https://developer.apple.com/documentation/servicemanagement/updating-helper-executables-from-earlier-versions-of-macos) se provádí v účtu domény se souhlasem uživatele. Registrace hostitele nedává agentovi identitu domény. App bundle má být v místě, kde jej oba účty mohou spustit, ale doména nemůže měnit kód, který hostitel považuje za důvěryhodný.
+Agent na vyžádání je režim stejné podepsané binárky `Padded.app` bez hlavního okna a ikony v Docku. V nabídce relace **Spustit agenta…** požádá macOS o oprávnění správce ke spuštění v jiné přihlášené grafické relaci. `launchctl asuser` vybere kontext, `sudo -u` sníží oprávnění na cílové UID ještě před spuštěním `/usr/bin/open`. Launch Services dostane absolutní cestu ke konkrétní aplikaci. Agent porovná svůj podpisový hash, UID a auditní ID obou relací s požadavkem. Ověření protistrany na socketu probíhá nezávisle. Do příkazové řádky se nepředává heslo. App bundle musí být čitelný pro oba účty. Trvalá registrace přes `SMAppService` není nutná.
 
 ## Lokální spojení a rozšíření
 
@@ -15,9 +15,9 @@ Produkční uspořádání: samostatně podepsaná binárka v `Padded.app/Conten
 
 ## Schránka
 
-Ve výchozím stavu vypnutá, povolení platí jen pro otevřenou relaci. Směr doména → hostitel sleduje změny `NSPasteboard.changeCount` pouze během aktivního Space příslušné domény. Při aktivaci se zaznamená výchozí stav, starší obsah se nedohání. Hostitel ověří stejnou aktivaci Space také bezprostředně před zápisem, aby opožděné zprávy nepřepsaly schránku po odchodu a návratu. Změny vyvolané vlastním zápisem se nevracejí.
+Sdílení se naváže automaticky pro otevřenou relaci. Směr doména → hostitel sleduje změny `NSPasteboard.changeCount` pouze během aktivního Space příslušné domény. V režimu okna rozhoduje zaměřené okno, protože na jednom Space může být více domén. Při aktivaci se zaznamená výchozí stav, starší obsah se nedohání. Hostitel ověří stejnou aktivaci Space také bezprostředně před zápisem, aby opožděné zprávy nepřepsaly schránku po odchodu a návratu. Změny vyvolané vlastním zápisem se nevracejí.
 
-Směr hostitel → doména čte hostitelskou schránku až při `⌘V` v zaměřené vzdálené ploše. Agent potvrdí zápis vybraných dat a teprve poté Padded předá vzdálené `⌘V`; po neúspěchu, ztrátě fokusu či změně relace zkratku neodešle. Je-li sdílení vypnuté, normální vzdálené `⌘V` pracuje jen s vlastní schránkou domény. Hesla spravovaná aplikací nikdy nevstupují do protokolu schránky.
+Směr hostitel → doména čte hostitelskou schránku až při `⌘V` v zaměřené vzdálené ploše. Agent potvrdí zápis vybraných dat a teprve poté Padded předá vzdálené `⌘V`; po neúspěchu, ztrátě fokusu či změně relace zkratku neodešle. Hesla spravovaná aplikací nikdy nevstupují do protokolu schránky.
 
 Přenáší se uspořádaný seznam položek, každá s podporovanými reprezentacemi (typ a data). Přenášet přenositelné formáty bez převodu; procesové reference, přístupové tokeny a cizí souborové cesty se nepřebírají. Limity počtu a velikosti platí před alokací i před publikací. Nepřenositelná položka nesmí vést ke smazání cílové schránky ani k vložení jejího starého obsahu. Zbývá ověřit, jak macOS vyhodnocuje programové čtení agenta a `⌘V` ve vzdálené ploše.
 
@@ -34,6 +34,16 @@ Adresáře představuje manifest relativních položek. Příjemce vytváří vl
 Při explicitním přetažení se použije stejná operace přenosu. Pokud příjemce zná zvolený cílový adresář, může klon vytvořit přímo tam. Samotné souřadnice ve VNC nedokládají adresář cílového okna Finderu. Při vložení přes schránku provádí poslední operaci Finder; sdílení bloků finální kopie se musí ověřit zvlášť. Pro velké soubory z domény na hostitele použít explicitní přenos místo automatického nahrávání při změně schránky.
 
 ## Stav ověření
+
+Zámek v soukromém dočasném adresáři domény omezuje agenta na jednu instanci pro konkrétní sestavení a cílovou relaci. Čeká nejvýše minutu, obslouží jedno spojení a po jeho ukončení skončí. Hostitel po zobrazení plochy vyhledává agenta automaticky. Stav „Agent připojen“ se zobrazí až po ověření obrazu a potvrzení výchozího stavu schránky.
+
+`ClipboardChannel` ověřuje UID, auditní relaci a CDHash protistrany. Socket v `/Users/Shared` má ACL pro připojení hostitele a po navázání se odstraní. `ClipboardSharing` ověřuje náhodný QR kód v obrazu konkrétního spojení VNC. Hostitelská schránka se čte jen na ⌘V.
+
+Vlastník potvrdil obousměrný přenos textu. Při pokusu vložit PNG soubor z Finderu zaznamenal výpadek VNC a textovou cestu místo obrázku. Ukončení agenta po ztrátě spojení je očekávané chování; pád procesu není doložen. Nová volba **Povolit vkládání PNG souborů** je samostatný souhlas platný do odpojení. Podporuje jeden místní PNG soubor do 128 MiB z hostitele do domény. Přenáší se pouze název a čtecí deskriptor snímku. Cílem je soukromá dočasná složka domény, jejíž URL musí zůstat dostupná i po ukončení agenta. Offline test na pojmenovaných schránkách se stejným UID ověřuje přenos přes socket, nikoli konečnou kopii ve Finderu.
+
+Offline testy používají pojmenované schránky, syntetický QR kód a `socketpair`. Nevypovídají o skutečné dostupnosti schránky mezi účty ani čitelnosti QR kódu v reálném VNC obrazu. Samostatný automaticky registrovaný agent zůstává navazujícím krokem.
+
+13. 12. 2026: Jednorázová zkouška `ClipboardChannel` a `DomainClipboard` mezi skutečnými grafickými relacemi `padded` a `test` na pojmenovaných schránkách prošla. Oba konce ověřily UID, auditní ID a CDHash. Přenos textu s emoji a HTML do `test` byl potvrzen bez zpětné kopie, opačným směrem prošel bajtově shodný PNG. Oba procesy spouštěly stejnou binárku ve sdíleném umístění; s kopií v soukromém adresáři protistrany selhalo vyhledání jejího kódu. Zkouška měla explicitní dvojici relací a nepoužívala VNC, QR vazbu ani skutečné ⌘V.
 
 [`ClipboardPayload`](../Padded/ClipboardPayload.swift) už převádí podporované položky AppKitu na omezený binární payload a zpět. Zachovává pořadí položek a všechny podporované reprezentace; při čtení i příjmu odděluje souborové URL od běžných odkazů. Dosavadní typy zahrnují text, HTML, RTF/RTFD, běžné obrázky, PDF a odkazy. Vlastní typy aplikací vyžadují doplnit pravidlo pro jejich přenos. `bash scripts/check-padded-offline.sh` ověřuje formáty a limity na pojmenovaných schránkách, takže nepřepisuje systémovou schránku.
 

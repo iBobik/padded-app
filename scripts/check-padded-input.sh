@@ -21,7 +21,7 @@ staging="$(mktemp -d "$work/input-check.XXXXXX")"
 trap 'rm -rf "$staging"' EXIT
 mkdir "$staging/MacOS"
 ln -s "$frameworks" "$staging/Frameworks"
-xcrun swiftc -parse-as-library -O -D PADDED_TEST_PLAINTEXT -D PADDED_LIVE_INPUT_CHECK \
+xcrun swiftc -parse-as-library -O -lbsm -D PADDED_TEST_PLAINTEXT -D PADDED_LIVE_INPUT_CHECK \
   -import-objc-header "$bridge" Padded/*.swift Tests/PaddedInput/LiveInput.swift \
-  "$work/bridge.o" -o "$staging/MacOS/check"
+  "$work/bridge.o" "$work/clipboard-files.o" -o "$staging/MacOS/check"
 "$staging/MacOS/check" "$@"

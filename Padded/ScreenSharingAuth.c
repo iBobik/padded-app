@@ -21,6 +21,8 @@ enum {
 
 // Queried synchronously by the bridge, before the connection executor yields.
 static __thread const char *padded_auth_error;
+static __thread int padded_missing_proof;
+int padded_rfb_missing_proof(void) { return padded_missing_proof; }
 static __thread int padded_peer_closed;
 const char *padded_rfb_auth_error(void) { return padded_auth_error; }
 
@@ -321,6 +323,8 @@ static rfbBool padded_select_login(rfbClient *client)
 
 int padded_rfb_authenticate_session(rfbClient *client, const uint8_t *der, const char *username, const char *password, int login)
 {
+    padded_missing_proof = 0;
+    padded_peer_closed = 0;
     padded_auth_error = "Nepodařilo se zahájit přihlášení ke Sdílení obrazovky.";
     if (!*username || strlen(username) > 63 || !*password || strlen(password) > 63) return 0;
     int socket = client->sock;
@@ -347,7 +351,10 @@ int padded_rfb_authenticate_session(rfbClient *client, const uint8_t *der, const
     if (RAND_bytes(proof + 680, 16) != 1 || !padded_write(socket, proof, sizeof(proof), deadline)) goto done;
     failure = "server proof response";
     padded_auth_error = "Sdílení obrazovky nepotvrdilo přihlášení. Pokud se heslo změnilo, zadej nové. Po více pokusech může být nutné několik minut počkat.";
-    if (!padded_read_blob(socket, final, sizeof(final), deadline)) goto done;
+    if (!padded_read_blob(socket, final, sizeof(final), deadline)) {
+        padded_missing_proof = padded_peer_closed;
+        goto done;
+    }
     failure = "server proof format";
     padded_auth_error = "Odpověď Sdílení obrazovky má neplatný formát. Připojení bylo zastaveno.";
     if (memcmp(final, final_header, sizeof(final_header)) != 0 ||

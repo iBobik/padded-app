@@ -16,7 +16,9 @@ Uživatel vybere doménu (běžný účet macOS) a otevře její plochu ve vlast
 ## Co je skutečně ověřené
 
 - Na `26B131` po ověření přes RSA/SRP výběr relace v1 pro dva odhlášené účty vedl ke stejnému systémovému `loginwindow`. Při připojení k `test` byl na obraze název jiného účtu a výzva k zadání hesla. Experiment s v2 sice vytvořil grafickou relaci, ale nepotvrdil použitelný obraz. Během zkoušek zamrzlo místní GUI a vlastník `/dev/console` neodpovídal relaci označené `OnConsole`. Příčinná souvislost není prokázána.
-- Po restartu se vlastník `/dev/console` opět lišil od účtu `OnConsole`. `ConsoleSession` proto ověřuje fyzickou relaci volajícího pomocí `OnConsole`, UID a auditního ID. Pro existující plochu používá klient v1. Jen po volbě **Přihlásit a připojit** pro odhlášený účet požádá přes v2 o novou relaci. Před zobrazením vyžaduje přihlášenou relaci cílového UID a nezměněnou relaci hostitele. Obě větve pokrývají syntetické testy; nový postup z fyzické konzole není živě ověřený a místní kontroly nedokládají identitu přijatého obrazu.
+- Po restartu se vlastník `/dev/console` opět lišil od účtu `OnConsole`. `ConsoleSession` proto ověřuje fyzickou relaci volajícího pomocí `OnConsole`, UID a auditního ID. Pro existující plochu používá klient v1. Jen po volbě **Přihlásit a připojit** pro odhlášený účet požádá přes v2 o novou relaci. Před zobrazením vyžaduje přihlášenou relaci cílového UID a nezměněnou relaci hostitele. Obě větve pokrývají syntetické testy.
+- Po vydání `17d454a` vlastník potvrdil úspěšné připojení k předtím odhlášené doméně přes **Přihlásit a připojit**. Jde o jeden živý pokus. Identita obrazu, příjem vstupu, opakované připojení a stabilita při přepínání Spaces vyžadují samostatné ověření.
+- Na displeji s výřezem vlastník potvrdil zobrazení přes celý panel po doplnění `DesktopStrip`. AppKit vyhradil nad fullscreen oknem 33 bodů. Obojí vykresluje stejný snímek se společným mapováním vstupu; velikost doplňku určuje skutečná mezera. Virtuálnímu displeji se předává rozlišení, nikoliv geometrie výřezu. Vlastník hlásí nižší polohu nabídek a odlišné chování fullscreen aplikací v doméně. Příčina uvnitř vzdálené relace není ověřená.
 
 - [Záznam ověření nativního rozhraní a C15](../.project/review/wave-3.cycle1.md) dokládá průchod demo aplikací a 44 offline scénářů C15 s 388 kontrolovanými stavy okna. C15 funguje v simulaci; výsledky nejsou měřením na skutečných účtech.
 - Podle [pozorování vlastníka](../.project/build/T016-owner-type-offer.md) na macOS `26B131` server nabídl mimo jiné typ 33. Pozorování skončilo u nabídky: žádný typ nebyl vybrán, přihlašovací údaje nebyly odeslány a režim Standard klienta Apple nebyl vyzkoušen.
@@ -28,6 +30,10 @@ Uživatel vybere doménu (běžný účet macOS) a otevře její plochu ve vlast
 - [Screen Sharing na `26B131`: klient, server a meze důkazů](apple-screen-sharing-26B131.md) shrnuje identitu komponent, privátní API, implementace RSA/SRP, výběr relace a návrh měření obrazu, vstupu a kontinuity A. Rozlišuje místní pozorování od kódu třetích stran a návrhu testu.
 
 ## Co zůstává otevřené
+
+Lokální změny rozhraní: barva profilu a první dva znaky zobrazovaného jména označují doménu. Při výpadku obrazu se zobrazí rozmazaný náhled (nejvýše 64 px na delší straně), uložený v uživatelské cache. Náhled se nepoužívá jako živý snímek. Test pokrývá uložení, oddělení profilů a odstranění.
+
+Ruční zadání hesla se nabízí při chybějícím či nedostupném záznamu nebo uzavření spojení při čekání na důkaz SRP (samo o sobě nedokazuje špatné heslo). Změna hesla používá Open Directory a vyžaduje současné heslo účtu. Není to administrátorský reset. Živá změna hesla nebyla testována.
 
 [Přehled důkazů k transportu](standard-transport-evidence.json) nedokládá, že na `26B131` klient ověří protistranu včas, obdrží chráněné udělení oddělené relace B a sváže s ní obraz i vstup. Chybí také živý důkaz kontinuity A. Offline práce na aplikaci, simulaci a testech může pokračovat. Živé připojení nebo zásah do skutečných účtů vyžaduje výslovný souhlas.
 

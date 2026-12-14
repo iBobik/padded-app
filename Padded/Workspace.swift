@@ -12,7 +12,7 @@ final class Workspace: NSObject, ObservableObject, NSApplicationDelegate {
     @Published private(set) var profiles: [String]
     @Published private(set) var labels: [String: String]
     @Published private var accountFullNames: [String: String]
-    @Published var password = ""
+    @Published private var colors: [String: String]
     @Published private var openDesktops: [OpenDesktop]
     @Published private(set) var focusedViewer: Viewer?
     private let defaults: UserDefaults
@@ -53,6 +53,7 @@ final class Workspace: NSObject, ObservableObject, NSApplicationDelegate {
         let selected = defaults.string(forKey: "lastAccount") ?? ""
         account = profiles.contains(selected) ? selected : profiles.first ?? ""
         labels = defaults.dictionary(forKey: "accountLabels") as? [String: String] ?? [:]
+        colors = defaults.dictionary(forKey: "domainColors") as? [String: String] ?? [:]
         accountFullNames = profiles.reduce(into: [:]) { $0[$1] = Self.localFullName(for: $1) }
         var seen = Set<String>()
         let saved = defaults.data(forKey: "openDesktops")
@@ -63,16 +64,22 @@ final class Workspace: NSObject, ObservableObject, NSApplicationDelegate {
 
     func select(_ user: String) {
         guard account != user else { return }
-        password = ""
         account = user
         defaults.set(user, forKey: "lastAccount")
     }
 
-    func saveProfile(account user: String, label: String) {
+    func tint(for user: String) -> DomainColor {
+        colors[user].flatMap(DomainColor.init(rawValue:)) ?? .blue
+    }
+
+    func saveProfile(account user: String, label: String, tint: DomainColor) {
         if !profiles.contains(user) { profiles.append(user); profiles.sort() }
         labels[user] = label.isEmpty ? nil : label
+        colors[user] = tint.rawValue
+        viewers[user]?.tint = tint
         accountFullNames[user] = Self.localFullName(for: user)
         windows[user]?.rename(displayName(for: user))
+        viewers[user]?.displayName = displayName(for: user)
         persistProfiles()
         select(user)
     }
@@ -99,6 +106,9 @@ final class Workspace: NSObject, ObservableObject, NSApplicationDelegate {
         try LoginStore.remove(user.trimmingCharacters(in: .whitespacesAndNewlines))
         profiles.removeAll { $0 == user }
         labels.removeValue(forKey: user)
+        colors.removeValue(forKey: user)
+        viewers.removeValue(forKey: user)
+        DesktopPreview.remove(user)
         accountFullNames.removeValue(forKey: user)
         persistProfiles()
         if account == user { select(profiles.first ?? "") }
@@ -122,9 +132,7 @@ final class Workspace: NSObject, ObservableObject, NSApplicationDelegate {
             openDesktops.append(presentation)
             persistOpenDesktops()
         }
-        let secret = password
-        password = ""
-        let window = open(presentation.account, password: secret, showDomains: showDomains)
+        let window = open(presentation.account, connect: true, showDomains: showDomains)
         if presentation.fullscreen { window.enterFullscreen {} }
     }
 
@@ -147,7 +155,7 @@ final class Workspace: NSObject, ObservableObject, NSApplicationDelegate {
         #if PADDED_TEST_APP
         if CommandLine.arguments.contains("--prompt-password") {
             openDesktops = [OpenDesktop(account: "test", fullscreen: false)]
-            open("test", password: nil, showDomains: showDomains)
+            open("test", connect: false, showDomains: showDomains)
         } else {
             showSelected(fullscreen: false, showDomains: showDomains)
         }
@@ -157,7 +165,7 @@ final class Workspace: NSObject, ObservableObject, NSApplicationDelegate {
         // saved windowed desktop stays on the regular desktop.
         for desktop in restored {
             // Defer Touch ID until the user chooses to reconnect in this window.
-            open(desktop.account, password: nil, showDomains: showDomains)
+            open(desktop.account, connect: false, showDomains: showDomains)
         }
         restoreFullscreen(restored.filter(\.fullscreen).map(\.account)[...])
         #endif
@@ -177,8 +185,10 @@ final class Workspace: NSObject, ObservableObject, NSApplicationDelegate {
     }
 
     @discardableResult
-    private func open(_ user: String, password: String?, showDomains: @escaping () -> Void) -> DesktopWindowController {
+    private func open(_ user: String, connect: Bool, showDomains: @escaping () -> Void) -> DesktopWindowController {
         let viewer = viewers[user] ?? Viewer(account: user)
+        viewer.displayName = displayName(for: user)
+        viewer.tint = tint(for: user)
         viewers[user] = viewer
         let window = DesktopWindowController()
         windows[user] = window
@@ -207,7 +217,7 @@ final class Workspace: NSObject, ObservableObject, NSApplicationDelegate {
             self.windows.removeValue(forKey: user)
             self.forgetDesktop(user)
         }
-        if let password { viewer.connect(password: password) }
+        if connect { viewer.connect() }
         #if PADDED_TEST_APP
         let title = "Padded Test · \(user)"
         #else
@@ -219,6 +229,7 @@ final class Workspace: NSObject, ObservableObject, NSApplicationDelegate {
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         terminating = true
+        for viewer in viewers.values { viewer.savePreview() }
         return .terminateNow
     }
 
@@ -226,7 +237,10 @@ final class Workspace: NSObject, ObservableObject, NSApplicationDelegate {
         let names = profiles.reduce(into: [String: String]()) { $0[$1] = Self.localFullName(for: $1) }
         guard names != accountFullNames else { return }
         accountFullNames = names
-        for (user, window) in windows { window.rename(displayName(for: user)) }
+        for (user, window) in windows {
+            window.rename(displayName(for: user))
+            viewers[user]?.displayName = displayName(for: user)
+        }
     }
 
     private func forgetDesktop(_ user: String) {
@@ -237,6 +251,7 @@ final class Workspace: NSObject, ObservableObject, NSApplicationDelegate {
 
     private func persistProfiles() {
         defaults.set(labels, forKey: "accountLabels")
+        defaults.set(colors, forKey: "domainColors")
         defaults.set(profiles, forKey: "localAccounts")
     }
 

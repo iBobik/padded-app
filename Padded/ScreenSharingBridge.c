@@ -34,7 +34,8 @@ int padded_vnc_authenticate(TMVNC *c, const uint8_t *der, const char *username, 
     }
     if (!authenticate(c->client, der, username, password, login)) {
         padded_auth_failure(c);
-        return 0;
+        int (*missing_proof)(void) = dlsym(library, "padded_rfb_missing_proof");
+        return missing_proof && missing_proof() ? -1 : 0;
     }
     // tm_vnc_connect must never fall back to ARD 30 for a Padded connection.
     return 1;

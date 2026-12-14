@@ -2,6 +2,7 @@ import SwiftUI
 import Carbon.HIToolbox
 
 enum DesktopInput {
+    case paste
     case key(UInt32, Bool)
     case typedSymbol(UInt32)
     case pointer(Int32, Int32, Int32, hover: Bool = false)
@@ -22,10 +23,21 @@ struct DesktopSurface: NSViewRepresentable {
     let accessibilityGranted: Bool
     let send: (DesktopInput) -> Void
     let detach: () -> Void
+    var strip: DesktopStrip? = nil
 
     func makeNSView(context: Context) -> DesktopViewport { DesktopViewport() }
+    static func dismantleNSView(_ viewport: DesktopViewport, coordinator: ()) {
+        let surface = viewport.surface
+        if let strip = surface.strip, strip.surface === surface {
+            strip.surface = nil
+            strip.needsDisplay = true
+        }
+    }
     func updateNSView(_ viewport: DesktopViewport, context: Context) {
         let view = viewport.surface
+        view.strip = strip
+        strip?.surface = view
+        strip?.needsDisplay = true
         view.frameImage = frame
         view.fillsViewport = fillsViewport
         viewport.updateGeometry()
@@ -40,6 +52,37 @@ struct DesktopSurface: NSViewRepresentable {
     }
 }
 
+// Only the top slice is in the auxiliary window. Both slices use the same
+// image and the main responder's pointer state, including drags across them.
+final class DesktopStrip: NSView {
+    weak var surface: DesktopView?
+
+    static func area(screen: CGRect, window: CGRect, inset: CGFloat) -> CGRect? {
+        let gap = screen.maxY - window.maxY
+        guard inset > 0, gap > 0, gap <= inset + 2,
+              abs(window.width - screen.width) < 1, abs(window.minX - screen.minX) < 1 else { return nil }
+        return CGRect(x: screen.minX, y: window.maxY, width: screen.width, height: gap)
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        NSColor.black.setFill()
+        bounds.fill()
+        guard let surface, let image = surface.frameImage,
+              let context = NSGraphicsContext.current?.cgContext else { return }
+        context.interpolationQuality = .none
+        context.draw(image, in: surface.destination.offsetBy(dx: 0, dy: -surface.bounds.height))
+    }
+
+    override func mouseMoved(with event: NSEvent) { surface?.mouseMoved(with: event) }
+    override func mouseDown(with event: NSEvent) { surface?.mouseDown(with: event) }
+    override func mouseDragged(with event: NSEvent) { surface?.mouseDragged(with: event) }
+    override func mouseUp(with event: NSEvent) { surface?.mouseUp(with: event) }
+    override func rightMouseDown(with event: NSEvent) { surface?.rightMouseDown(with: event) }
+    override func rightMouseDragged(with event: NSEvent) { surface?.rightMouseDragged(with: event) }
+    override func rightMouseUp(with event: NSEvent) { surface?.rightMouseUp(with: event) }
+    override func scrollWheel(with event: NSEvent) { surface?.scrollWheel(with: event) }
+}
+
 final class DesktopViewport: NSScrollView {
     let surface = DesktopView()
     private var previousImageSize: CGSize?
@@ -48,6 +91,8 @@ final class DesktopViewport: NSScrollView {
         super.init(frame: frame)
         drawsBackground = true
         backgroundColor = .black
+        automaticallyAdjustsContentInsets = false
+        contentInsets = NSEdgeInsets()
         scrollerStyle = .overlay
         autohidesScrollers = true
         documentView = surface
@@ -90,6 +135,7 @@ final class DesktopViewport: NSScrollView {
 }
 
 final class DesktopView: NSView {
+    weak var strip: DesktopStrip?
     var frameImage: CGImage? { didSet { needsDisplay = true } }
     var fillsViewport = false { didSet { if oldValue != fillsViewport { needsDisplay = true } } }
     var enabled = false
@@ -232,9 +278,13 @@ final class DesktopView: NSView {
     }
     override func isAccessibilityElement() -> Bool { true }
 
-    private var destination: CGRect {
+    fileprivate var destination: CGRect {
         guard let image = frameImage else { return .zero }
-        if fillsViewport { return bounds }
+        if fillsViewport {
+            var rect = bounds
+            rect.size.height += strip?.bounds.height ?? 0
+            return rect
+        }
         let scale = 1 / (window?.backingScaleFactor ?? 1)
         let size = CGSize(width: CGFloat(image.width) * scale, height: CGFloat(image.height) * scale)
         var rect = CGRect(x: bounds.midX - size.width / 2, y: bounds.midY - size.height / 2,
@@ -287,7 +337,11 @@ final class DesktopView: NSView {
 
     private func position(_ event: NSEvent, clamp: Bool = false) -> (Int32, Int32)? {
         let rect = destination
-        let point = convert(event.locationInWindow, from: nil)
+        var point = convert(event.locationInWindow, from: nil)
+        if let strip, event.window === strip.window {
+            point = strip.convert(event.locationInWindow, from: nil)
+            point.y += bounds.height
+        }
         guard focused, let image = frameImage, !rect.isEmpty, clamp || rect.contains(point) else { return nil }
         let x = (point.x - rect.minX) / rect.width * CGFloat(image.width)
         let y = (rect.maxY - point.y) / rect.height * CGFloat(image.height)
@@ -330,6 +384,11 @@ final class DesktopView: NSView {
         guard focused else { return }
         if Self.isLocalEscape(event) {
             lostFocus(); return
+        }
+        if event.charactersIgnoringModifiers?.lowercased() == "v",
+           event.modifierFlags.intersection([.command, .control, .option, .shift]) == .command {
+            if !event.isARepeat { send?(.paste) }
+            return
         }
         if event.keyCode == kVK_Space,
            event.modifierFlags.intersection([.command, .control, .option, .shift]) == .command {
