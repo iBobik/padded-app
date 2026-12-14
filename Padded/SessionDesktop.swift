@@ -255,6 +255,7 @@ struct SessionDesktop: View {
                 Label(viewer.agentStatus.rawValue, systemImage: viewer.agentStatus == .connected
                       ? "checkmark.circle.fill" : "exclamationmark.circle")
                 if viewer.agentStatus == .connected {
+                    Toggle("Přehrávat zvuk domény", isOn: $viewer.audioEnabled)
                     Toggle("Povolit vkládání PNG souborů", isOn: $viewer.allowPNG)
                 } else {
                     Button("Spustit agenta…") { viewer.launchAgent() }
@@ -273,10 +274,6 @@ struct SessionDesktop: View {
         var body: some View {
             Menu {
                 AgentControls(viewer: viewer)
-                Section("Zvuk") {
-                    Text("Přenos zvuku z domény není dostupný.")
-                    Text("Mikrofon je vypnutý. Tato relace ho nemůže přenášet.")
-                }
                 Section {
                     Button("Ukončit celou obrazovku") { desktopWindow()?.toggleFullScreen(nil) }
                     Button("Přehled domén", action: showDomains)

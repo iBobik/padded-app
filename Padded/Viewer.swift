@@ -333,6 +333,14 @@ final class Viewer: ObservableObject, ClipboardDesktop {
     @Published private(set) var controlling = false
     @Published private(set) var agentStatus = AgentStatus.disconnected
     @Published var allowPNG = false
+    @Published var audioEnabled = false {
+        didSet { if !audioEnabled { clipboard?.stopAudio() } }
+    }
+
+    func audioFailed(_ message: String) {
+        audioEnabled = false
+        reportPasteError(ViewerError(message))
+    }
     private var agentLaunch: Task<Void, Never>?
     @Published var displayStrip: DesktopStrip?
     @Published private(set) var pasteError: String?
@@ -363,11 +371,12 @@ final class Viewer: ObservableObject, ClipboardDesktop {
         agentLaunch = nil
         agentStatus = .disconnected
         allowPNG = false
+        audioEnabled = false
         pending.removeAll { if case .paste = $0 { return true }; return false }
     }
 
     func agentStatusChanged(_ status: AgentStatus) {
-        if status == .disconnected { allowPNG = false }
+        if status == .disconnected { allowPNG = false; audioEnabled = false }
         // A missing socket during the authorization dialog is expected.
         if status == .disconnected && agentLaunch != nil { agentStatus = .launching; return }
         agentStatus = status

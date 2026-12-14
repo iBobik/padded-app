@@ -6,6 +6,12 @@ Padded používá VNC pro obraz a vstup. Funkce, které potřebují přístup k 
 
 Agent na vyžádání je režim stejné podepsané binárky `Padded.app` bez hlavního okna a ikony v Docku. V nabídce relace **Spustit agenta…** požádá macOS o oprávnění správce ke spuštění v jiné přihlášené grafické relaci. `launchctl asuser` vybere kontext, `sudo -u` sníží oprávnění na cílové UID ještě před spuštěním `/usr/bin/open`. Launch Services dostane absolutní cestu ke konkrétní aplikaci. Agent porovná svůj podpisový hash, UID a auditní ID obou relací s požadavkem. Ověření protistrany na socketu probíhá nezávisle. Do příkazové řádky se nepředává heslo. App bundle musí být čitelný pro oba účty. Trvalá registrace přes `SMAppService` není nutná.
 
+## Experimentální zvuk
+
+Po připojení agenta lze zapnout **Přehrávat zvuk domény**. Agent požádá ScreenCaptureKit o zvuk aplikací běžících v jeho grafické relaci při zapnutí. Při spuštění další aplikace je zatím potřeba volbu vypnout a zapnout. Mikrofon ani obraz se z tohoto streamu neposílají. Při opuštění Space se zastaví přehrávání a agent po zprávě `pause` ukončí zachytávání.
+
+Stereo PCM (48 kHz, Float32) putuje v odpovědích na dotazy po ověřeném spojení. Změny schránky mají přednost. Fronta zachytávání drží nejvýše 100 ms zvuku. Offline test používá syntetická data a socketpair. Oprávnění, izolaci zvuku jednotlivých relací, skutečný výstup a latenci je nutné ověřit na Macu.
+
 ## Lokální spojení a rozšíření
 
 - Unix stream socket na krátké cestě v adresáři pro konkrétní dvojici účtů. Nastavení přidělí jen potřebná práva k průchodu a spojení; pouze vlastník listeneru může vytvářet a odstraňovat jeho položku. Do tohoto adresáře se neukládá obsah přenosů. Cesta není důkazem identity.

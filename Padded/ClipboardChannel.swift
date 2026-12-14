@@ -4,7 +4,10 @@ import Security
 // One connection per desktop. Both endpoints run the same signed Padded build.
 final class ClipboardChannel: @unchecked Sendable {
     enum Failure: Error { case transport, identity, protocolError }
-    enum Op: UInt8 { case hello = 1, ready, baseline, poll, paste, ok, changed, rejected, pause, pastePNG }
+    enum Op: UInt8 {
+        case hello = 1, ready, baseline, poll, paste, ok, changed, rejected, pause, pastePNG
+        case audio, audioUnavailable
+    }
     struct Packet {
         let op: Op
         let id: UInt32

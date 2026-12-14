@@ -6,5 +6,6 @@
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleVersion</key><string>1</string>
 <key>NSHighResolutionCapable</key><true/>
+<key>NSAudioCaptureUsageDescription</key><string>Přenést zvuk aplikací domény do aktivní plochy Padded.</string>
 <key>NSPrefersDisplaySafeAreaCompatibilityMode</key><false/>
 </dict></plist>

@@ -105,13 +105,24 @@ final class ClipboardReceiver {
         let service = DomainClipboard(.general) {
             NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.apple.finder"
         }
+        let sound = DomainAudio()
+        defer { sound.stop() }
         var id = ready.id
         while !Task.isCancelled {
             let request = try await Task.detached { try socket.receive() }.value
             try Task.checkCancellation()
             id &+= 1
             guard request.id == id, try ConsoleSession.domainPair() == pair else { throw ConsoleSession.Failure.changed }
-            let (op, data) = try service.respond(request)
+            let response = try service.respond(request)
+            let op: ClipboardChannel.Op, data: Data
+            if request.op == .poll && request.data == Data([1]) && response.0 == .ok {
+                if let pcm = sound.read() { (op, data) = (.audio, pcm) }
+                else { sound.stop(); (op, data) = (.audioUnavailable, Data()) }
+            } else {
+                if request.op == .pause || request.op == .baseline ||
+                    (request.op == .poll && request.data.isEmpty) { sound.stop() }
+                (op, data) = response
+            }
             try await Task.detached { try socket.send(op, id: request.id, data: data) }.value
         }
     }
@@ -123,6 +134,8 @@ protocol ClipboardDesktop: AnyObject {
     var clipboardActive: Bool { get }
     var clipboardFocused: Bool { get }
     var allowPNG: Bool { get }
+    var audioEnabled: Bool { get }
+    func audioFailed(_ message: String)
     func agentStatusChanged(_ status: AgentStatus)
 }
 
@@ -186,6 +199,7 @@ final class ClipboardSharing {
     private var channel: ClipboardChannel?
     private var activation = ClipboardActivation()
     private var pasting = false
+    private var playback: AudioPlayback?
     private let pair: ConsoleSession.Pair
     private weak var viewer: (any ClipboardDesktop)?
 
@@ -207,7 +221,12 @@ final class ClipboardSharing {
         }
     }
 
-    func deactivate() { activation.invalidate() }
+    func stopAudio() {
+        playback?.stop()
+        playback = nil
+    }
+
+    func deactivate() { activation.invalidate(); stopAudio() }
     func stop() { deactivate(); task?.cancel(); channel?.cancel() }
 
     private func run() async throws {
@@ -239,12 +258,23 @@ final class ClipboardSharing {
             if !active && activation.armed { deactivate() }
             let current = activation.epoch
             let poll = active && activation.armed
+            let audio = poll && viewer?.audioEnabled == true
             if !pasting {
                 try pair.check()
-                let reply = try await socket.request(active ? (poll ? .poll : .baseline) : .pause)
+                let reply = try await socket.request(active ? (poll ? .poll : .baseline) : .pause,
+                                                     data: audio ? Data([1]) : Data())
                 try Task.checkCancellation()
                 if active, viewer?.clipboardActive == true, current == activation.epoch, !pasting {
                     switch reply.op {
+                    case .audio where audio:
+                        if viewer?.audioEnabled == true && !reply.data.isEmpty {
+                            do {
+                                if playback == nil { playback = try AudioPlayback() }
+                                try playback?.play(reply.data)
+                            } catch { viewer?.audioFailed("Zvuk na tomto Macu nelze přehrát.") }
+                        }
+                    case .audioUnavailable where audio:
+                        viewer?.audioFailed("Zvuk není dostupný. Zkontroluj v doméně oprávnění Padded k záznamu obrazovky a zvuku systému.")
                     case .ok:
                         if !poll {
                             activation.confirmBaseline(current, focused: viewer?.clipboardActive == true)
@@ -261,7 +291,7 @@ final class ClipboardSharing {
                     }
                 }
             }
-            try await Task.sleep(for: .milliseconds(150))
+            try await Task.sleep(for: .milliseconds(audio ? 30 : 150))
         }
     }
 

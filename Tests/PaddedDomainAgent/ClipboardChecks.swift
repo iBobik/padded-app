@@ -1,4 +1,5 @@
 import AppKit
+import AVFoundation
 
 @main
 struct ClipboardChecks {
@@ -136,6 +137,36 @@ struct ClipboardChecks {
         } catch ClipboardChannel.Failure.protocolError {}
         try await responder.value
         print("PASS: socket framing and rejection of unrelated acknowledgement")
+
+        let sound = AudioSamples()
+        let stereo: [Float] = [0.25, -0.5, 0.75, -1.5]
+        let samples = stereo.withUnsafeBytes { Data($0) }
+        let limit = AudioSamples.maxFrames * AudioSamples.bytesPerFrame
+        sound.append(Data(repeating: 0, count: limit))
+        sound.append(samples)
+        let soundReply = Task.detached {
+            let request = try server.receive()
+            precondition(request.op == .poll && request.data == Data([1]))
+            try server.send(.audio, id: request.id, data: sound.take()!)
+        }
+        let pcm = try await client.request(.poll, data: Data([1]))
+        try await soundReply.value
+        precondition(pcm.op == .audio && pcm.data.count == limit && sound.take()?.isEmpty == true)
+        let format = AVAudioFormat(standardFormatWithSampleRate: 48000, channels: 2)!
+        let decoded = try AudioPlayback.decode(pcm.data, format: format)
+        let last = AudioSamples.maxFrames - 1
+        precondition(decoded.floatChannelData![0][last-1] == 0.25 && decoded.floatChannelData![1][last-1] == -0.5)
+        precondition(decoded.floatChannelData![0][last] == 0.75 && decoded.floatChannelData![1][last] == -1)
+        for malformed in [Data([1]), Data(repeating: 255, count: 8), Data(count: limit + 8)] {
+            do {
+                _ = try AudioPlayback.decode(malformed, format: format)
+                preconditionFailure("Accepted invalid PCM")
+            } catch ClipboardChannel.Failure.protocolError {}
+        }
+        sound.fail()
+        sound.append(samples)
+        precondition(sound.take() == nil)
+        print("PASS: stereo PCM socket roundtrip, bounded backlog, sample validation and capture failure")
 
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
