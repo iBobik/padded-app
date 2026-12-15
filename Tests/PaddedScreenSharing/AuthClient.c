@@ -32,6 +32,12 @@ int main(int argc, char **argv)
     assert(!padded_rfb_auth_error());
     int selected = InitialiseRFBConnection(client);
     assert(!selected || terminal_mac_virtual_session(client));
+    if (selected) {
+        assert(HandleRFBServerMessage(client)); /* drag with multiple chunks */
+        assert(HandleRFBServerMessage(client)); /* empty drag */
+        assert(HandleRFBServerMessage(client)); /* following Apple NOP */
+        assert(!HandleRFBServerMessage(client)); /* excessive size */
+    }
     rfbClientCleanup(client);
     puts(selected ? "virtual session selected" : "virtual session rejected");
 }

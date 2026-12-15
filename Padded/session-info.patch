@@ -34,3 +34,23 @@
      uint32_t status;
      if (!tm_read_session_body(client, body, sizeof(body), &length) || tm_u16(body) != 1) return FALSE;
      status = tm_u32(body + 2);
+@@ -2427,3 +2440,19 @@
++  case 32: /* Apple ServerDragEvent: session ID, byte count, opaque data.
++              Wire layout: noVNC-ARD d699293, _ardHandleServerDrag. */
++  {
++    unsigned char header[8], discard[4096];
++    uint32_t remaining;
++    if (!terminal_mac_virtual_session(client) ||
++        !ReadFromRFBServer(client, (char *)header, sizeof(header))) return FALSE;
++    remaining = tm_u32(header + 4);
++    if (remaining > 16U * 1024U * 1024U) return FALSE;
++    while (remaining) {
++      uint32_t size = remaining < sizeof(discard) ? remaining : sizeof(discard);
++      if (!ReadFromRFBServer(client, (char *)discard, size)) return FALSE;
++      remaining -= size;
++    }
++    break;
++  }
+   case 81: /* Apple DisplayInfo2, also used for lock/unlock and display changes. */
+     if (!tm_display_info2(client, 0, 0)) return FALSE;
+     break;

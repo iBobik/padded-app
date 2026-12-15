@@ -84,6 +84,9 @@ def select_session(peer, case, openssl, session):
     assert receive(peer, 4) == bytes([10, 0, 0, 1])
     assert receive(peer, 8) == bytes([13, 1, 0, 0, 0, 0, 0, 0])
     assert receive(peer, 8) == bytes([21, 0, 0, 0, 0, 0, 0, 0])
+    peer.sendall(struct.pack("!BII", 32, 123, 8201) + b"\xfe" * 8201
+                 + struct.pack("!BII", 32, 123, 0) + b"\x07"
+                 + struct.pack("!BII", 32, 124, 0xffffffff))
     return "virtual session selected"
 
 
@@ -188,6 +191,7 @@ def main():
                      "no-banner", "silent-server", "missing-server-proof"):
             exercise(client, openssl, key, public_key, case)
     print("PASS: type 33, sealed version-2 virtual session selection and denial, wrong M2, and no type-30 fallback")
+    print("PASS: Apple drag events, next message framing and oversized payload rejection")
 
 
 if __name__ == "__main__":
