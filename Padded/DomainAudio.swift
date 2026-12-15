@@ -64,6 +64,20 @@ final class AudioSamples: NSObject, SCStreamOutput, SCStreamDelegate, @unchecked
 
 @MainActor
 final class DomainAudio {
+    enum Failure: UInt8, Error {
+        case denied = 1, noApplications, startup, stream
+
+        var message: String {
+            switch self {
+            case .denied: "V doméně povol Padded záznam obrazovky a systémového zvuku. Použij nabídku Oprávnění zvuku v doméně…"
+            case .noApplications: "V doméně není dostupný displej nebo aplikace pro záznam zvuku."
+            case .startup: "ScreenCaptureKit v doméně nedokázal spustit záznam zvuku."
+            case .stream: "Doména přestala dodávat zvuk nebo poslala nepodporovaný formát."
+            }
+        }
+    }
+
+    private(set) var failure = Failure.stream
     private var samples: AudioSamples?
     private var capture: Task<Void, Never>?
 
@@ -85,16 +99,17 @@ final class DomainAudio {
         let apps = content.applications.filter {
             allowed($0.processID, running: running, agent: getpid(), uid: geteuid(), owner: owner)
         }
-        guard let display = content.displays.first, !apps.isEmpty else { throw ConsoleSession.Failure.unavailable }
+        guard let display = content.displays.first, !apps.isEmpty else { throw Failure.noApplications }
         return SCContentFilter(display: display, including: apps, exceptingWindows: [])
     }
 
     func read() -> Data? {
         if let samples { return samples.take() }
         let output = AudioSamples()
+        failure = .stream
         samples = output
         // A system permission prompt must not stall clipboard replies.
-        capture = Task {
+        capture = Task { [weak self] in
             do {
                 var running = Set(NSWorkspace.shared.runningApplications.map(\.processIdentifier))
                 let filter = try await Self.filter(running)
@@ -122,7 +137,14 @@ final class DomainAudio {
                     if !Task.isCancelled { output.fail() }
                 }
                 try? await stream.stopCapture()
-            } catch { output.fail() }
+            } catch {
+                guard !Task.isCancelled, self?.samples === output else { return }
+                if let reason = error as? Failure { self?.failure = reason }
+                else if (error as NSError).code == SCStreamError.Code.userDeclined.rawValue ||
+                            !CGPreflightScreenCaptureAccess() { self?.failure = .denied }
+                else { self?.failure = .startup }
+                output.fail()
+            }
         }
         return Data()
     }

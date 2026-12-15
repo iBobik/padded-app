@@ -97,6 +97,7 @@ final class DomainClipboard {
 
 @MainActor
 final class ClipboardReceiver {
+    private(set) var authenticated = false
     private final class ChallengePanel: NSPanel {
         override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
     }
@@ -110,8 +111,10 @@ final class ClipboardReceiver {
         }
     }
 
-    func serve(_ pair: ConsoleSession.Pair) async throws {
-        let listener = Task.detached { try ClipboardChannel.open(pair, listening: true) }
+    func serve(_ pair: ConsoleSession.Pair, reconnect: Bool = false) async throws {
+        let listener = Task.detached {
+            try ClipboardChannel.open(pair, listening: true, timeout: reconnect ? .seconds(1800) : .seconds(60))
+        }
         let socket = try await withTaskCancellationHandler {
             try await listener.value
         } onCancel: { listener.cancel() }
@@ -139,6 +142,8 @@ final class ClipboardReceiver {
         try socket.send(.hello, id: 0, data: Data(nonce.utf8))
         let ready = try await Task.detached { try socket.receive() }.value
         guard ready.op == .ready, ready.id == 1 else { throw ClipboardChannel.Failure.identity }
+        guard try ConsoleSession.domainPair() == pair else { throw ConsoleSession.Failure.changed }
+        authenticated = true
         panel.orderOut(nil)
         try socket.send(.ok, id: ready.id)
         let service = DomainClipboard(.general) {
@@ -152,9 +157,16 @@ final class ClipboardReceiver {
             try Task.checkCancellation()
             id &+= 1
             guard request.id == id, try ConsoleSession.domainPair() == pair else { throw ConsoleSession.Failure.changed }
+            if request.op == .audioSettings {
+                guard request.data.isEmpty else { throw ClipboardChannel.Failure.protocolError }
+                // Open only the fixed privacy pane, in the capturing account.
+                let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")!
+                try socket.send(NSWorkspace.shared.open(url) ? .ok : .rejected, id: id)
+                continue
+            }
             if request.op == .drop {
                 let folder = await Task.detached {
-                    try? request.files?.deliver(to: .downloadsDirectory)
+                    try? request.files?.deliver(to: .desktopDirectory)
                 }.value
                 try socket.send(folder == nil ? .rejected : .ok, id: id, data: Data((folder ?? "").utf8))
                 continue
@@ -173,7 +185,10 @@ final class ClipboardReceiver {
             let op: ClipboardChannel.Op, data: Data
             if request.op == .poll && request.data == Data([1]) && response.0 == .ok {
                 if let pcm = sound.read() { (op, data) = (.audio, pcm) }
-                else { sound.stop(); (op, data) = (.audioUnavailable, Data()) }
+                else {
+                    (op, data) = (.audioUnavailable, Data([sound.failure.rawValue]))
+                    sound.stop()
+                }
             } else {
                 if request.op == .pause || request.op == .baseline ||
                     (request.op == .poll && request.data.isEmpty) { sound.stop() }
@@ -330,7 +345,8 @@ final class ClipboardSharing {
                             } catch { viewer?.audioFailed("Zvuk na tomto Macu nelze přehrát.") }
                         }
                     case .audioUnavailable where audio:
-                        viewer?.audioFailed("Zvuk není dostupný. Zkontroluj v doméně oprávnění Padded k záznamu obrazovky a zvuku systému.")
+                        let reason = reply.data.first.flatMap(DomainAudio.Failure.init(rawValue:)) ?? .stream
+                        viewer?.audioFailed(reason.message)
                     case .ok:
                         if !poll {
                             activation.confirmBaseline(current, focused: viewer?.clipboardActive == true)
@@ -359,6 +375,12 @@ final class ClipboardSharing {
         }
     }
 
+    func openAudioSettings() async throws {
+        guard let channel, viewer?.clipboardActive == true else { throw ClipboardPaste.Failure.disconnected }
+        try pair.check()
+        guard try await channel.request(.audioSettings).op == .ok else { throw ClipboardPaste.Failure.rejected }
+    }
+
     func capturePaste() throws -> ClipboardPaste {
         guard viewer?.clipboardFocused == true else { throw ClipboardPaste.Failure.focus }
         guard channel != nil else { throw ClipboardPaste.Failure.disconnected }
@@ -382,7 +404,9 @@ final class ClipboardSharing {
         }
         try pair.check()
         let reply = try await channel.request(.drop, snapshot: snapshot)
-        guard reply.op == .ok, let name = String(data: reply.data, encoding: .utf8),
+        guard reply.op == .ok else { throw ClipboardFiles.Failure.destination }
+        if reply.data.isEmpty { return "" }
+        guard let name = String(data: reply.data, encoding: .utf8),
               name.range(of: #"\APadded [A-F0-9]{8}\z"#, options: .regularExpression) != nil
         else { throw ClipboardFiles.Failure.snapshot }
         return name

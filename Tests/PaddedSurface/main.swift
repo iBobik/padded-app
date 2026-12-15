@@ -44,9 +44,13 @@ surface.mouseDragged(with: mouse(.leftMouseDragged, 401, 0))
 surface.mouseUp(with: mouse(.leftMouseUp, 401, 0))
 precondition(pointers.count == 3 && pointers[0] == (100,50,1) &&
              pointers[1] == (199,99,1) && pointers[2] == (199,99,0))
-let hover = DesktopInput.pointer(10, 10, 0, hover: true)
+let hover = DesktopInput.pointer(10, 10, 0, motion: true)
 precondition(!hover.canReplace(.pointer(199, 99, 0)), "Hover must not overwrite a queued button release")
-precondition(hover.canReplace(.pointer(1, 1, 0, hover: true)))
+precondition(hover.canReplace(.pointer(1, 1, 0, motion: true)))
+let drag = DesktopInput.pointer(7, 9, 1, motion: true)
+precondition(!drag.canReplace(.pointer(1, 1, 1)) && !drag.canReplace(hover))
+precondition(drag.canReplace(.pointer(3, 5, 1, motion: true)))
+precondition(!DesktopInput.pointer(7, 9, 0).canReplace(drag))
 for down in [true,false] {
     let key = NSEvent.keyEvent(with: down ? .keyDown : .keyUp, location: .zero, modifierFlags: [],
                                timestamp: 0, windowNumber: window.windowNumber, context: nil,
@@ -218,7 +222,7 @@ for light in [false, true] {
     let restored = DomainColor(stored: hue.stored)
     precondition(restored == hue)
     let badge = DomainBadge(name: "žlutá", tint: restored, height: 33)
-    precondition(badge.initials == "Žl" && DomainBadge(name: "AI", tint: hue).initials == "AI")
+    precondition(badge.title == "Žlutá" && DomainBadge(name: "AI", tint: hue).title == "AI")
     MainActor.assumeIsolated {
         let image = NSBitmapImageRep(cgImage: ImageRenderer(content: badge).cgImage!)
         let pixel = image.colorAt(x: 4, y: 7)!.usingColorSpace(.sRGB)!

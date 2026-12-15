@@ -153,10 +153,11 @@ final class DesktopWindowController: NSObject, NSWindowDelegate {
         let strip = DesktopStrip(frame: NSRect(origin: .zero, size: area.size))
         let right = screen.auxiliaryTopRightArea
         let overlap: CGFloat = right == nil ? 0 : 16
-        let menu = NSHostingView(rootView: root.stripMenu(height: area.height, overlap: overlap))
+        let pixel = 1 / screen.backingScaleFactor
+        let menu = NSHostingView(rootView: root.stripMenu(height: area.height - pixel, overlap: overlap))
         menu.safeAreaRegions = []
         menu.frame = NSRect(x: (right?.minX ?? area.maxX - 36) - area.minX - overlap,
-                            y: 0, width: 36 + overlap, height: area.height)
+                            y: pixel, width: 36 + overlap, height: area.height - pixel)
         strip.addSubview(menu)
         panel.contentView = strip
         cameraPanel = panel
@@ -369,7 +370,7 @@ struct SessionDesktop: View {
                 RoundedRectangle(cornerRadius: 16).stroke(.white, lineWidth: 3).padding(10)
                     .background(viewer.tint.color.opacity(0.35))
                     .overlay {
-                        Label("Zkopírovat do Stažených · \(viewer.displayName)", systemImage: "square.and.arrow.down")
+                        Label("Zkopírovat na plochu · \(viewer.displayName)", systemImage: "square.and.arrow.down")
                             .font(.headline).padding().background(.regularMaterial, in: Capsule())
                     }.allowsHitTesting(false)
             }
@@ -385,7 +386,7 @@ struct SessionDesktop: View {
                     Button("Přehled domén", action: showDomains)
                 }.padding(12).background(.regularMaterial, in: Capsule()).padding(.bottom, 30)
             } else if viewer.dropInProgress {
-                Label("Kopíruji do Stažených…", systemImage: "arrow.down.doc")
+                Label("Kopíruji na plochu domény…", systemImage: "arrow.down.doc")
                     .padding().background(.regularMaterial, in: Capsule()).padding(.bottom, 60)
             } else if let message = viewer.notice {
                 Text(message).foregroundStyle(.white).padding(10)

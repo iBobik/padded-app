@@ -94,7 +94,16 @@ enum DomainAgent {
         let application = NSApplication.shared
         application.setActivationPolicy(.accessory)
         Task {
-            try? await ClipboardReceiver().serve(pair)
+            // Keep the authorized process in this exact login session after
+            // VNC closes. Each new socket needs its own peer and QR checks.
+            // No clipboard, capture or QR panel is kept between connections.
+            var reconnect = false
+            repeat {
+                let receiver = ClipboardReceiver()
+                try? await receiver.serve(pair, reconnect: reconnect)
+                guard receiver.authenticated else { break }
+                reconnect = true
+            } while !Task.isCancelled && (try? ConsoleSession.domainPair()) == pair
             application.terminate(nil)
         }
         application.run()

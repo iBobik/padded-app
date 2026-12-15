@@ -62,21 +62,25 @@ struct SessionMenuButton: NSViewRepresentable {
 
         add(menu, "Doménový agent · \(viewer.account)")
         add(menu, viewer.agentStatus.rawValue)
-        add(menu, "Spouštět agenta po připojení", checked: viewer.autoAgent) { viewer.autoAgent.toggle() }
         if viewer.agentStatus == .connected {
             add(menu, "Přehrávat zvuk domény", checked: viewer.audioEnabled) {
                 if viewer.agentStatus == .connected { viewer.audioEnabled.toggle() }
             }
-        } else if viewer.agentStatus == .disconnected && viewer.presenting {
-            add(menu, "Spustit agenta…") { viewer.launchAgent() }
+            add(menu, "Oprávnění zvuku v doméně…") { viewer.openAudioSettings() }
         }
         menu.addItem(.separator())
         let keys = submenu("Klávesnice")
         add(keys, "Přepínat aplikace ⌘Tab v doméně", checked: viewer.commandTab) { viewer.commandTab.toggle() }
-        add(keys, "⌘Mezerník · Spotlight v doméně")
-        add(keys, "⌃← a ⌃→ · plochy hostitele")
-        add(keys, "⌘. nebo ⌃⌥Esc · odpoutat vstup")
-        add(keys, "⌃⌥F · celá obrazovka")
+        if viewer.commandTab, let surface = desktopWindow()?.firstResponder as? DesktopView,
+           !surface.tabCaptureAvailable {
+            add(keys, "⌘Tab není zachycený · ověřit Zpřístupnění…") { AccessibilityPermission.request() }
+        }
+        add(keys, "Přepnout aplikaci v doméně · ⌘Tab") { viewer.enqueue(.shortcut(key: 0xff09, modifier: 0xffe7)) }
+        add(keys, "Spotlight v doméně · ⌘Mezerník") { viewer.enqueue(.shortcut(key: 0x20, modifier: 0xffe7)) }
+        add(keys, "Mission Control v doméně · ⌃↑") { viewer.enqueue(.shortcut(key: 0xff52, modifier: 0xffe3)) }
+        add(keys, "Okna aplikace v doméně · ⌃↓") { viewer.enqueue(.shortcut(key: 0xff54, modifier: 0xffe3)) }
+        add(keys, "Odpoutat vstup · ⌘. nebo ⌃⌥Esc") { viewer.detach() }
+        add(keys, "Přepnout celou obrazovku · ⌃⌥F") { desktopWindow()?.toggleFullScreen(nil) }
         let scale = submenu("Rozlišení celé obrazovky")
         for profile in DisplayProfile.allCases {
             add(scale, profile.title, checked: profile == viewer.displayProfile) { viewer.displayProfile = profile }

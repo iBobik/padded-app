@@ -22,13 +22,14 @@ enum DesktopInput {
     case paste
     case key(UInt32, Bool)
     case typedSymbol(UInt32)
-    case pointer(Int32, Int32, Int32, hover: Bool = false)
+    case pointer(Int32, Int32, Int32, motion: Bool = false)
     case wheel(Int32, Int32, Int32)
     case shortcut(key: UInt32, modifier: UInt32)
     case release
 
     func canReplace(_ queued: DesktopInput?) -> Bool {
-        if case .pointer(_, _, 0, true) = self, case .pointer(_, _, 0, true)? = queued { return true }
+        if case .pointer(_, _, let mask, true) = self,
+           case .pointer(_, _, let previous, true)? = queued { return mask == previous }
         return false
     }
 }
@@ -158,7 +159,13 @@ final class DesktopViewport: NSScrollView {
 }
 
 final class DesktopView: NSView {
-    var commandTab = true
+    var commandTab = true {
+        didSet {
+            guard oldValue != commandTab else { return }
+            unregisterSystemShortcuts()
+            registerSystemShortcuts()
+        }
+    }
     var highlightDrop: ((Bool) -> Void)?
     var fileDrop: ((NSPasteboard) -> Bool)? {
         didSet {
@@ -203,7 +210,14 @@ final class DesktopView: NSView {
     private var shortcutSource: CFRunLoopSource?
     private var interceptedKeys = Set<Int64>()
     private var spotlightKey: EventHotKeyRef?
+    private var tabKey: EventHotKeyRef?
+    private var reverseTabKey: EventHotKeyRef?
     private var spotlightHandler: EventHandlerRef?
+    private var retryRegistration: Timer?
+
+    var tabCaptureAvailable: Bool {
+        capturesSystemShortcuts && (tabKey != nil || shortcutTap.map { CGEvent.tapIsEnabled(tap: $0) } == true)
+    }
 
     // Catch selected system shortcuts before the window server handles them.
     private func installShortcutTap() -> Bool {
@@ -237,13 +251,30 @@ final class DesktopView: NSView {
         shortcutTap = tap
         shortcutSource = source
         CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
-        return true
+        CGEvent.tapEnable(tap: tap, enable: true)
+        return CGEvent.tapIsEnabled(tap: tap)
     }
 
     private func registerSystemShortcuts() {
-        guard capturesSystemShortcuts, spotlightHandler == nil, shortcutTap == nil else { return }
-        if accessibilityGranted && installShortcutTap() { return }
-        // Fall back to Carbon registration for Spotlight if an event tap is unavailable.
+        guard focused, spotlightHandler == nil, shortcutTap == nil else { return }
+        // A password field or Space animation can still own input during
+        // first attachment. Retry only while the desktop owns the focus.
+        guard capturesSystemShortcuts else {
+            if retryRegistration == nil {
+                retryRegistration = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: false) { [weak self] _ in
+                    MainActor.assumeIsolated {
+                        self?.retryRegistration = nil
+                        self?.registerSystemShortcuts()
+                    }
+                }
+            }
+            return
+        }
+        let tapped = accessibilityGranted && installShortcutTap()
+        if tapped && !commandTab { return }
+        // Also register Tab with the window server. Some system shortcuts
+        // are claimed before AppKit receives a keyDown. Events consumed by
+        // the session tap never reach the Carbon handler.
         var type = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
         let id = EventHotKeyID(signature: 0x50564453, id: 1)
         let installed = InstallEventHandler(GetApplicationEventTarget(), { _, event, data in
@@ -251,26 +282,38 @@ final class DesktopView: NSView {
             var id = EventHotKeyID()
             let result = GetEventParameter(event, EventParamName(kEventParamDirectObject),
                 EventParamType(typeEventHotKeyID), nil, MemoryLayout<EventHotKeyID>.size, nil, &id)
-            guard result == noErr, id.signature == 0x50564453, id.id == 1 else {
+            guard result == noErr, id.signature == 0x50564453, (1...3).contains(id.id) else {
                 return OSStatus(eventNotHandledErr)
             }
             let view = Unmanaged<DesktopView>.fromOpaque(data).takeUnretainedValue()
             guard view.capturesSystemShortcuts else { return OSStatus(eventNotHandledErr) }
-            view.send?(.shortcut(key: 0x20, modifier: 0xffe7))
+            if id.id == 1 { view.send?(.shortcut(key: 0x20, modifier: 0xffe7)) }
+            else if view.commandTab { view.send?(.shortcut(key: 0xff09, modifier: 0xffe7)) }
             return noErr
         }, 1, &type, Unmanaged.passUnretained(self).toOpaque(), &spotlightHandler)
         guard installed == noErr else { return }
-        if RegisterEventHotKey(UInt32(kVK_Space), UInt32(cmdKey), id, GetApplicationEventTarget(),
-                               0, &spotlightKey) != noErr { unregisterSystemShortcuts() }
+        if !tapped {
+            RegisterEventHotKey(UInt32(kVK_Space), UInt32(cmdKey), id, GetApplicationEventTarget(), 0, &spotlightKey)
+        }
+        if commandTab {
+            RegisterEventHotKey(UInt32(kVK_Tab), UInt32(cmdKey), EventHotKeyID(signature: id.signature, id: 2),
+                                GetApplicationEventTarget(), 0, &tabKey)
+            RegisterEventHotKey(UInt32(kVK_Tab), UInt32(cmdKey | shiftKey), EventHotKeyID(signature: id.signature, id: 3),
+                                GetApplicationEventTarget(), 0, &reverseTabKey)
+        }
     }
 
     private func unregisterSystemShortcuts() {
+        retryRegistration?.invalidate()
+        retryRegistration = nil
         if let shortcutSource { CFRunLoopRemoveSource(CFRunLoopGetMain(), shortcutSource, .commonModes) }
         if let shortcutTap { CFMachPortInvalidate(shortcutTap) }
         shortcutSource = nil
         shortcutTap = nil
         interceptedKeys.removeAll()
         if let spotlightKey { UnregisterEventHotKey(spotlightKey); self.spotlightKey = nil }
+        if let tabKey { UnregisterEventHotKey(tabKey); self.tabKey = nil }
+        if let reverseTabKey { UnregisterEventHotKey(reverseTabKey); self.reverseTabKey = nil }
         if let spotlightHandler { RemoveEventHandler(spotlightHandler); self.spotlightHandler = nil }
     }
 
@@ -386,7 +429,9 @@ final class DesktopView: NSView {
         if down && enabled { window?.makeFirstResponder(self) }
         guard let (x,y) = position(event, clamp: mask != 0) else { return }
         if down { mask |= bit } else { mask &= ~bit }
-        send?(.pointer(x,y,mask, hover: event.type == .mouseMoved && mask == 0))
+        // Keep both button transitions even under a high-rate mouse. Only
+        // adjacent motion events with the same held buttons can coalesce.
+        send?(.pointer(x,y,mask, motion: bit == 0))
     }
     override func mouseMoved(with event: NSEvent) { pointer(event) }
     override func mouseDragged(with event: NSEvent) { pointer(event) }

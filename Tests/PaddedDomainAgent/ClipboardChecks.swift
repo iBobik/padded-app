@@ -198,6 +198,11 @@ struct ClipboardChecks {
         defer { try? FileManager.default.removeItem(at: directory) }
         let original = directory.appendingPathComponent("Žlutý obrázek.png")
         try png.write(to: original)
+        let ref = CFURLCreateFileReferenceURL(nil, original as CFURL, nil)!.takeRetainedValue()
+        source.clearContents()
+        precondition(source.setString(CFURLGetString(ref) as String, forType: .fileURL))
+        let resolved = try ClipboardFiles.selection(source)
+        precondition(resolved?.first?.lastPathComponent == original.lastPathComponent)
         source.clearContents()
         precondition(source.writeObjects([original as NSURL]))
         let selection = try ClipboardPaste(board: source, epoch: 1)
@@ -260,6 +265,25 @@ struct ClipboardChecks {
         precondition(dropped == binary && destination.changeCount == beforeDrop)
         let contents = try FileManager.default.contentsOfDirectory(atPath: downloads.path)
         precondition(contents == [folderName])
+        let desktop = directory.appendingPathComponent("Desktop", isDirectory: true)
+        try FileManager.default.createDirectory(at: desktop, withIntermediateDirectories: false)
+        let direct = desktop.appendingPathComponent(original.lastPathComponent)
+        for collision in [false, true] {
+            let request = Task { try await client.request(.drop, snapshot: snapshot) }
+            let incoming = try await Task.detached { try server.receive(allowDrop: true) }.value
+            guard let files = incoming.files else { throw ClipboardFiles.Failure.invalid }
+            let group = try files.deliver(to: desktop)
+            try server.send(.ok, id: incoming.id, data: Data(group.utf8))
+            _ = try await request.value
+            precondition(group.isEmpty != collision)
+            let path = collision ? desktop.appendingPathComponent(group).appendingPathComponent(original.lastPathComponent) : direct
+            let received = try Data(contentsOf: path)
+            precondition(received == png)
+            if !collision { try binary.write(to: direct) }
+        }
+        let untouched = try Data(contentsOf: direct)
+        precondition(untouched == binary && destination.changeCount == beforeDrop)
+        print("PASS: direct desktop drop and collision without overwrite")
         print("PASS: explicit drop delivers an atomic collection without changing the clipboard")
         for bad in [ClipboardFiles.Entry(parent: nil, name: "../escape", size: 0),
                     .init(parent: 0, name: "cycle", size: nil), .init(parent: nil, name: "..", size: nil),
@@ -276,7 +300,7 @@ struct ClipboardChecks {
         do {
             _ = try ClipboardFiles.Snapshot(sources: [folder], recipient: geteuid())
             preconditionFailure("Followed a symlink")
-        } catch ClipboardFiles.Failure.selection {}
+        } catch ClipboardFiles.Failure.symlink {}
         print("PASS: two-way Finder snapshots, mixed selection, nested/empty folders, binary and hidden files, no echo, traversal/symlink rejection")
     }
 }

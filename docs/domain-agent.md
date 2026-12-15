@@ -4,11 +4,11 @@
 
 Padded používá VNC pro obraz a vstup. Funkce, které potřebují přístup k AppKitu nebo souborům účtu domény, obsluhuje malý `PaddedDomainAgent` v jeho grafické relaci. Prvními funkcemi jsou schránka a výslovný přenos souborů. Agent je běžný uživatelský proces; Padded ani agent kvůli přenosu nemění oprávnění domovských adresářů.
 
-Agent na vyžádání je režim stejné podepsané binárky `Padded.app` bez hlavního okna a ikony v Docku. V nabídce relace **Spustit agenta…** požádá macOS o oprávnění správce ke spuštění v jiné přihlášené grafické relaci. `launchctl asuser` vybere kontext, `sudo -u` sníží oprávnění na cílové UID ještě před spuštěním `/usr/bin/open`. Launch Services dostane absolutní cestu ke konkrétní aplikaci. Agent porovná svůj podpisový hash, UID a auditní ID obou relací s požadavkem. Ověření protistrany na socketu probíhá nezávisle. Do příkazové řádky se nepředává heslo. App bundle musí být čitelný pro oba účty. Trvalá registrace přes `SMAppService` není nutná.
+Agent je režim stejné podepsané binárky `Padded.app` bez hlavního okna a ikony v Docku. Pokud v doméně neběží, Padded po zaměření plochy automaticky požádá macOS o oprávnění správce ke spuštění v jiné přihlášené grafické relaci. `launchctl asuser` vybere kontext, `sudo -u` sníží oprávnění na cílové UID ještě před spuštěním `/usr/bin/open`. Launch Services dostane absolutní cestu ke konkrétní aplikaci. Agent porovná svůj podpisový hash, UID a auditní ID obou relací s požadavkem. Ověření protistrany na socketu probíhá nezávisle. Do příkazové řádky se nepředává heslo. App bundle musí být čitelný pro oba účty. Trvalá registrace přes `SMAppService` není nutná.
 
 ## Experimentální zvuk
 
-Po připojení agenta lze zapnout **Přehrávat zvuk domény**. Agent požádá ScreenCaptureKit o zvuk aplikací běžících v jeho grafické relaci při zapnutí. Při spuštění další aplikace je zatím potřeba volbu vypnout a zapnout. Mikrofon ani obraz se z tohoto streamu neposílají. Při opuštění Space se zastaví přehrávání a agent po zprávě `pause` ukončí zachytávání.
+Po připojení agenta lze zapnout **Přehrávat zvuk domény**. Agent požádá ScreenCaptureKit o zvuk aplikací běžících v jeho grafické relaci a sleduje změny jejich seznamu. **Oprávnění zvuku v doméně…** otevírá nastavení záznamu obrazovky a systémového zvuku pod účtem domény. Zpřístupnění na hostiteli je samostatné oprávnění pro zkratky. Mikrofon ani obraz se z tohoto streamu neposílají. Při opuštění Space se zastaví přehrávání a agent po zprávě `pause` ukončí zachytávání.
 
 Stereo PCM (48 kHz, Float32) putuje v odpovědích na dotazy po ověřeném spojení. Změny schránky mají přednost. Fronta zachytávání drží nejvýše 100 ms zvuku. Offline test používá syntetická data a socketpair. Oprávnění, izolaci zvuku jednotlivých relací, skutečný výstup a latenci je nutné ověřit na Macu.
 
@@ -41,7 +41,7 @@ Limity jedné sady: 10 000 položek, 64 úrovní, 16 GiB. Typ obsahu souboru se 
 
 ## Stav ověření
 
-Zámek v soukromém dočasném adresáři domény omezuje agenta na jednu instanci pro konkrétní sestavení a cílovou relaci. Čeká nejvýše minutu, obslouží jedno spojení a po jeho ukončení skončí. Hostitel po zobrazení plochy vyhledává agenta automaticky. Stav „Agent připojen“ se zobrazí až po ověření obrazu a potvrzení výchozího stavu schránky.
+Zámek v soukromém dočasném adresáři domény omezuje agenta na jednu instanci pro konkrétní sestavení a cílovou relaci. Na první spojení čeká nejvýše minutu. Po ukončení ověřeného spojení zastaví zvuk a obsluhu schránky a čeká nejvýše 30 minut na další spojení stejné dvojice grafických relací. Při změně relací skončí. Nové spojení musí znovu projít kontrolou protistrany, ověřením obrazu a potvrzením výchozího stavu schránky.
 
 `ClipboardChannel` ověřuje UID, auditní relaci a CDHash protistrany. Socket v `/Users/Shared` má ACL pro připojení hostitele a po navázání se odstraní. `ClipboardSharing` ověřuje náhodný QR kód v obrazu konkrétního spojení VNC. Hostitelská schránka se čte jen na ⌘V.
 
@@ -75,14 +75,16 @@ Samostatný místní test na `26B131` spustil příjemce pod UID účtu `test` p
 
 Při záporné zkoušce se příjemce se správným UID, ale jinak podepsanou binárkou odmítl ještě před vytvořením snímku. Tato zkouška dokládá odmítnutí přenosu, ne konkrétní větev odmítnutí při porovnání podpisu.
 
-## Lokální verze 14. 12. 2026
+## Lokální verze 15. 12. 2026
 
-Po zobrazení a zaměření plochy klient nejprve hledá běžícího agenta. Pokud není připojený, výchozí volba **Spouštět agenta po připojení** umožní jeden pokus o spuštění za spojení. macOS může vyžádat oprávnění správce. Po zrušení zůstává ruční spuštění v nabídce domény. Nastavení se ukládá zvlášť pro každý účet.
+Klient provede nejvýše jeden pokus o automatické spuštění za spojení, aby se zrušená výzva neopakovala při každém dotazu na agenta.
 
 Ověřovací QR má 33 × 33 bodů uprostřed horní hrany virtuální plochy. Na displeji s výřezem o výšce 33 bodů při odpovídajícím fullscreen rozlišení vychází pod kameru. V okně nebo bez výřezu může být krátce vidět. Offline test čte výzvu ze syntetických snímků při 1× a 2×, nikoliv z živé relace.
 
 Vlastník potvrdil v dřívějším Preview obousměrný text a soubor PNG z hostitele do Finderu domény. Novější přenos více souborů a adresářů v obou směrech prošel offline přes pojmenované schránky a `socketpair`. Zbývá ověřit dokončení ve Finderu mezi dvěma účty a clone ID finální kopie.
 
-Přetažení z Finderu hostitele na plochu s ověřeným agentem ukáže cílovou doménu a složku Stažené. Agent předá celou kolekci do nové podsložky `Padded XXXXXXXX` výhradním přejmenováním. Cílem není okno pod ukazatelem. Test ověřuje obsah kolekce a nezměněnou schránku. Změna Space zruší čekající požadavek; již odeslaný přenos se může dokončit.
+Přetažení z Finderu hostitele ukládá jednotlivý soubor nebo složku přímo na plochu domény. Při kolizi jmen nebo více položkách se na ploše vytvoří samostatná složka `Padded XXXXXXXX`. Test ověřuje obsah kolekce, zachování existujícího souboru a nezměněnou schránku. Změna Space zruší čekající požadavek; již odeslaný přenos se může dokončit.
+
+Přetažení uvnitř vzdáleného Finderu ovládají události myši. Klient čte a zahazuje doprovodné zprávy Apple ServerDragEvent (typ 32), bez přenosu dat na hostitele. Test `check-padded-rsa-srp.sh` ověřuje pokračování spojení po syntetických zprávách s prázdným i vícedílným obsahem. Živý průchod zbývá ověřit.
 
 Volitelný zvuk používá ScreenCaptureKit a přenáší stereo PCM 48 kHz. Agent vybírá běžící aplikace své relace s odpovídajícím UID, vynechá sebe a při změně seznamu upraví filtr. Offline testy ověřují pravidla výběru, frontu a přenos syntetických vzorků. Oprávnění, slyšitelnost a izolace mezi účty vyžadují živou zkoušku z fyzické konzole se souhlasem vlastníka; viz [kontext projektu](PROJECT_CONTEXT.md).

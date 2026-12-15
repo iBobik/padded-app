@@ -405,12 +405,20 @@ final class Viewer: ObservableObject, ClipboardDesktop {
         audioEnabled = false
         showNotice(message)
     }
+
+    func openAudioSettings() {
+        guard let clipboard, agentStatus == .connected else { return }
+        Task {
+            do { try await clipboard.openAudioSettings() }
+            catch {
+                if self.clipboard === clipboard {
+                    showNotice("V doméně otevři Soukromí a zabezpečení → Záznam obrazovky a systémového zvuku.")
+                }
+            }
+        }
+    }
     private var agentLaunch: Task<Void, Never>?
     private var attemptedAgent = false
-    var autoAgent: Bool {
-        get { UserDefaults.standard.object(forKey: "autoAgent.\(account)") as? Bool ?? true }
-        set { UserDefaults.standard.set(newValue, forKey: "autoAgent.\(account)") }
-    }
     @Published var displayStrip: DesktopStrip?
     @Published private(set) var notice: String?
     private var queuedPaste: ClipboardPaste?
@@ -425,16 +433,24 @@ final class Viewer: ObservableObject, ClipboardDesktop {
     }
 
     func receiveDrop(_ board: NSPasteboard) -> Bool {
-        guard dropVisible, let sharing = clipboard, !dropInProgress,
-              let urls = try? ClipboardFiles.selection(board) else { return false }
+        guard dropVisible, let sharing = clipboard, !dropInProgress else { return false }
+        let urls: [URL]
+        do {
+            guard let selection = try ClipboardFiles.selection(board) else { throw ClipboardFiles.Failure.selection }
+            urls = selection
+        } catch { reportPasteError(error); return false }
+        let access = urls.filter { $0.startAccessingSecurityScopedResource() }
         dropInProgress = true
         dropping = Task {
             defer {
+                access.forEach { $0.stopAccessingSecurityScopedResource() }
                 if !Task.isCancelled { dropInProgress = false; dropping = nil }
             }
             do {
                 let folder = try await sharing.drop(urls) { self.dropVisible && self.clipboard === sharing }
-                if !Task.isCancelled { showNotice("Uloženo v doméně: Stažené → \(folder)") }
+                if !Task.isCancelled {
+                    showNotice(folder.isEmpty ? "Uloženo na ploše domény." : "Uloženo v doméně: Plocha → \(folder)")
+                }
             } catch {
                 if !Task.isCancelled { reportPasteError(error) }
             }
@@ -485,7 +501,7 @@ final class Viewer: ObservableObject, ClipboardDesktop {
         #if !PADDED_TEST_APP && !PADDED_LIVE_INPUT_CHECK
         // Let the socket probe find an already running agent first. Never
         // repeat a cancelled authorization prompt on the next polling tick.
-        if next == .disconnected, !attemptedAgent, autoAgent, clipboardFocused {
+        if next == .disconnected, !attemptedAgent, clipboardFocused {
             launchAgent()
         }
         #endif
@@ -527,7 +543,7 @@ final class Viewer: ObservableObject, ClipboardDesktop {
         case ClipboardPayload.Failure.changed: "Obsah schránky se během čtení změnil."
         case is ClipboardPayload.Failure: "Tento formát schránky nelze přenést."
         case ClipboardPaste.Failure.disconnected:
-            "Schránka není propojená. V nabídce domény \(account) zvol Spustit agenta."
+            "Schránka není propojená. Zkontroluj stav agenta v nabídce domény."
         case is ClipboardChannel.Failure: "Spojení se schránkou domény selhalo."
         default: error.localizedDescription
         }

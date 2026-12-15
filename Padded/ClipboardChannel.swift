@@ -6,7 +6,7 @@ final class ClipboardChannel: @unchecked Sendable {
     enum Failure: Error { case transport, identity, protocolError }
     enum Op: UInt8 {
         case hello = 1, ready, baseline, poll, paste, ok, changed, rejected, pause, files
-        case audio, audioUnavailable, fileFailure, drop
+        case audio, audioUnavailable, fileFailure, drop, audioSettings
     }
     struct Packet {
         let op: Op
@@ -61,7 +61,7 @@ final class ClipboardChannel: @unchecked Sendable {
               let requirement, SecCodeCheckValidity(peer, [], requirement) == 0 else { throw Failure.identity }
     }
 
-    static func open(_ pair: ConsoleSession.Pair, listening: Bool) throws -> ClipboardChannel {
+    static func open(_ pair: ConsoleSession.Pair, listening: Bool, timeout: Duration = .seconds(60)) throws -> ClipboardChannel {
         guard let target = pair.target, let hash = buildHash else { throw Failure.identity }
         // Concurrent installed and test builds must not claim each other's listener.
         let name = "cz.poboril.padded.clipboard.\(pair.host.auditID).\(target.auditID).\(hash.prefix(12))"
@@ -106,8 +106,13 @@ final class ClipboardChannel: @unchecked Sendable {
         guard chmod(path, 0o600) == 0, acl_set_file(path, ACL_TYPE_EXTENDED, acl) == 0,
               listen(channel.fd, 1) == 0 else { throw Failure.transport }
         var descriptor = pollfd(fd: channel.fd, events: Int16(POLLIN), revents: 0)
-        let deadline = ContinuousClock.now.advanced(by: .seconds(60))
+        let deadline = ContinuousClock.now.advanced(by: timeout)
+        var nextCheck = ContinuousClock.now
         while !Task.isCancelled && .now < deadline {
+            if .now >= nextCheck {
+                guard try ConsoleSession.domainPair() == pair else { throw ConsoleSession.Failure.changed }
+                nextCheck = .now.advanced(by: .seconds(5))
+            }
             if poll(&descriptor, 1, 200) == 0 { continue }
             let peer = try ClipboardChannel(accept(channel.fd, nil, nil))
             try peer.verify(pair.host)

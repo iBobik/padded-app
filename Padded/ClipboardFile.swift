@@ -4,10 +4,15 @@ import AppKit
 // for the other account to open. Only regular files receive descriptors.
 enum ClipboardFiles {
     enum Failure: LocalizedError {
-        case selection, snapshot, limit, invalid
+        case selection, snapshot, limit, invalid, symlink, permission, missing, unsupported, destination
         var errorDescription: String? {
             switch self {
-            case .selection: "Vyber místní soubory nebo složky bez symbolických odkazů."
+            case .selection: "Finder nepředal místní cestu. Ulož soubor na Mac a přetáhni ho z Finderu."
+            case .symlink: "Výběr obsahuje symbolický odkaz. Přetáhni přímo původní soubor nebo složku."
+            case .permission: "Padded nemá přístup ke zdroji. Na hostiteli zkontroluj Soukromí a zabezpečení → Soubory a složky."
+            case .missing: "Zdroj už není dostupný. U souboru v iCloudu nejdřív zvol Stáhnout."
+            case .unsupported: "Přenášet lze běžné soubory a složky."
+            case .destination: "Zápis na plochu domény selhal. V doméně zkontroluj volné místo a přístup Padded ke složce Plocha."
             case .snapshot: "Soubor nelze zkopírovat. Zkontroluj oprávnění a volné místo."
             case .limit: "Výběr překročil limit 10 000 položek, 64 úrovní nebo 16 GiB."
             case .invalid: "Neplatný seznam přenášených souborů."
@@ -54,10 +59,22 @@ enum ClipboardFiles {
             return nil
         }
         guard items.count <= 10_000 else { throw Failure.limit }
-        let result = try items.map { item in
-            guard let text = item.string(forType: .fileURL), let url = URL(string: text), url.isFileURL,
+        // Ask AppKit for the actual URLs while the drag is still active, so
+        // Finder's temporary access grant isn't lost in a string round trip.
+        guard items.allSatisfy({ $0.types.contains(.fileURL) }),
+              let urls = board.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [NSURL],
+              urls.count == items.count else { throw Failure.selection }
+        let result = try urls.map { reference -> URL in
+            let url = reference as URL
+            guard url.isFileURL,
                   (url.host ?? "").isEmpty || url.host == "localhost", url.path.hasPrefix("/"),
                   !url.path.utf8.contains(0), validName(url.lastPathComponent) else { throw Failure.selection }
+            // Finder can supply a file-reference URL (/.file/id=…), which
+            // must be converted before using POSIX openat and the basename.
+            if reference.isFileReferenceURL() {
+                guard let path = reference.filePathURL else { throw Failure.missing }
+                return path
+            }
             return url
         }
         guard board.changeCount == generation else { throw ClipboardPayload.Failure.changed }
@@ -82,12 +99,19 @@ enum ClipboardFiles {
             func visit(_ parentFD: Int32, _ path: String, _ name: String, _ parent: Int?) throws {
                 try Task.checkCancellation()
                 let fd = openat(parentFD, path, O_RDONLY | O_NONBLOCK | O_CLOEXEC | O_NOFOLLOW)
-                guard fd >= 0 else { throw Failure.selection }
+                guard fd >= 0 else {
+                    switch errno {
+                    case ELOOP: throw Failure.symlink
+                    case EPERM, EACCES: throw Failure.permission
+                    case ENOENT, ENOTDIR: throw Failure.missing
+                    default: throw Failure.snapshot
+                    }
+                }
                 defer { close(fd) }
                 var info = stat()
                 guard fstat(fd, &info) == 0 else { throw Failure.snapshot }
                 let type = info.st_mode & S_IFMT
-                guard type == S_IFREG || type == S_IFDIR else { throw Failure.selection }
+                guard type == S_IFREG || type == S_IFDIR else { throw Failure.unsupported }
                 let index = tree.count
                 let entry = Entry(parent: parent, name: name, size: type == S_IFREG ? info.st_size : nil)
                 try budget.check(entry)
@@ -197,11 +221,18 @@ enum ClipboardFiles {
         // A drop has a fixed destination controlled by the receiver. Build
         // the collection privately, then expose it in one exclusive rename.
         // No guessed Finder paths, clipboard replacement or simulated paste.
-        func deliver(to downloads: URL) throws -> String {
+        func deliver(to desktop: URL) throws -> String {
             let manager = FileManager.default
+            // A single item lands directly on the desktop. On collision
+            // keep both copies by using the same collection as a multi-drop.
+            if roots.count == 1, let item = roots.first {
+                let target = desktop.appendingPathComponent(item.lastPathComponent)
+                if renamex_np(item.path, target.path, UInt32(RENAME_EXCL)) == 0 { return "" }
+                guard errno == EEXIST || errno == EXDEV else { throw Failure.destination }
+            }
             let id = UUID().uuidString
             let folder = "Padded \(id.prefix(8))"
-            let staging = downloads.appendingPathComponent(".padded-\(id)", isDirectory: true)
+            let staging = desktop.appendingPathComponent(".padded-\(id)", isDirectory: true)
             guard mkdir(staging.path, 0o700) == 0 else { throw Failure.snapshot }
             defer { try? manager.removeItem(at: staging) }
             for (index, item) in roots.enumerated() {
@@ -214,7 +245,7 @@ enum ClipboardFiles {
                 }
                 try manager.moveItem(at: item, to: target)
             }
-            let final = downloads.appendingPathComponent(folder, isDirectory: true)
+            let final = desktop.appendingPathComponent(folder, isDirectory: true)
             guard renamex_np(staging.path, final.path, UInt32(RENAME_EXCL)) == 0 else { throw Failure.snapshot }
             return folder
         }

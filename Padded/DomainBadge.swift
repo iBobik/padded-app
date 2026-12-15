@@ -85,13 +85,17 @@ struct DomainBadge: View {
     var height: CGFloat = 26
     var overlap: CGFloat = 0
 
-    var initials: String { String(name.prefix(1)).uppercased() + String(name.dropFirst().prefix(1)) }
+    var title: String { String(name.prefix(1)).uppercased() + name.dropFirst() }
 
     var body: some View {
-        Text(initials)
+        Text(title)
             .font(.system(size: 13, weight: .bold, design: .rounded))
-            .lineLimit(1).minimumScaleFactor(0.6)
+            .lineLimit(1).fixedSize()
             .foregroundStyle(tint.light ? Color.black : Color.white)
+            .frame(width: 26, alignment: .leading)
+            .mask(LinearGradient(stops: [.init(color: .white, location: 0.62),
+                                         .init(color: .clear, location: 1)],
+                                 startPoint: .leading, endPoint: .trailing))
             .frame(width: 36, height: height)
             .padding(.leading, overlap)
             .background(tint.color, in: UnevenRoundedRectangle(
