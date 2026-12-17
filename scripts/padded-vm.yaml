@@ -1,0 +1,30 @@
+minimumLimaVersion: 2.3.0
+os: Darwin
+arch: aarch64
+vmType: vz
+images:
+- location: https://updates.cdn-apple.com/2026FallFCS/c202a724-db7e-4d56-917b-110aa0226507/UniversalMac_27.2.1_26B131_Restore.ipsw
+  arch: aarch64
+  digest: sha256:233e85a09887579d47d0b195e7db72be7f204261059c6946f719acf6b300814f
+cpus: 4
+memory: 4GiB
+disk: 48GiB
+vmOpts:
+  vz:
+    diskImageFormat: asif
+video:
+  display: default
+osOpts:
+  Darwin:
+    suppressFirstLoginSetup: true
+user:
+  name: labadmin
+  comment: Padded Lab
+  uid: 501
+mounts: []
+ssh:
+  loadDotSSHPubKeys: false
+  forwardAgent: false
+networkOpts:
+  hostLoopback: false
+propagateProxyEnv: false

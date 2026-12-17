@@ -27,6 +27,9 @@ if [[ $# -eq 2 && $1 == --release && $2 =~ ^[0-9a-f]{40}$ ]]; then
 elif [[ $# -eq 1 && $1 == --adhoc ]]; then
   adhoc=true
   work="$root/.build/padded-adhoc"
+  if [[ ${PADDED_CODEMAGIC_BUILD:-} == 1 ]]; then
+    swift_target=(-target arm64-apple-macos27.0)
+  fi
 elif [[ $# -ge 1 && $1 == --test-run && ( $# -eq 1 || ( $# -eq 2 && $2 == --prompt-password ) ) ]]; then
   adhoc=true
   test_run=true

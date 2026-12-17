@@ -1,0 +1,23 @@
+workflows:
+  padded-session:
+    name: Padded – Screen Sharing A/B
+    instance_type: mac_mini_m2
+    max_build_duration: 15
+    environment:
+      xcode: "27.2"
+    scripts:
+      - name: Receive local build over SSH and test GUI sessions
+        script: |
+          set -euo pipefail
+          bundle="$HOME/padded-$CM_BUILD_ID.tar"
+          echo "Waiting up to 4 minutes for local test bundle"
+          for i in {1..120}; do
+            if [[ -f "$bundle" ]]; then break; fi
+            sleep 2
+          done
+          [[ -f "$bundle" ]] || { echo "No bundle received"; exit 1; }
+          tar -xf "$bundle"
+          rm "$bundle"
+          bash scripts/check-padded-codemagic.sh 2>&1 | tee .build/padded-session.log
+    artifacts:
+      - .build/padded-session.log

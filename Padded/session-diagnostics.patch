@@ -1,8 +1,13 @@
 --- a/Sources/CVNCBridge/bridge.c
 +++ b/Sources/CVNCBridge/bridge.c
-@@ -171,2 +171,15 @@
+@@ -171,2 +171,20 @@
          c->client = NULL;
 +        if (!c->error[0] && last_stage) {
++#ifdef PADDED_VM_CHECK
++            fprintf(stderr, "Session offer: stage=%u flags=%u allowed=%u\n", last_stage(),
++                    last_flags ? last_flags() : UINT32_MAX,
++                    last_allowed ? last_allowed() : UINT32_MAX);
++#endif
 +            switch (last_stage()) {
 +            case 5: set_error(c, "Přihlášení přijato. Chybí podporovaná nabídka virtuální relace."); break;
 +            case 51: set_error(c, "Přihlášení přijato. Pole jména konzole v nabídce je příliš dlouhé."); break;
