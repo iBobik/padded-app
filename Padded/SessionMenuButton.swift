@@ -68,12 +68,7 @@ struct SessionMenuButton: NSViewRepresentable {
             }
             add(menu, "Oprávnění zvuku v doméně…") { viewer.openAudioSettings() }
         } else if viewer.agentStatus == .disconnected {
-            add(menu, "Jak propojit doménu bez hesla správce…") {
-                let alert = NSAlert()
-                alert.messageText = "Jednorázové nastavení v doméně"
-                alert.informativeText = "Ve Finderu uvnitř domény otevři tuto stejnou aplikaci a povol spuštění při přihlášení:\n\n\(Bundle.main.bundlePath)\n\nPadded se potom připojí automaticky."
-                alert.runModal()
-            }
+            add(menu, "Jak propojit doménu bez hesla správce…", action: viewer.explainAgentSetup)
         }
         menu.addItem(.separator())
         let scale = submenu("Rozlišení celé obrazovky")

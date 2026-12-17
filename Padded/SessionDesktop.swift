@@ -214,6 +214,7 @@ struct SessionDesktop: View {
     @State private var fullscreen = false
     @State private var password = ""
     @State private var changingPassword = false
+    @State private var setup = false
     @State private var dropping = false
     private var window: NSWindow? { desktopWindow() }
 
@@ -330,10 +331,20 @@ struct SessionDesktop: View {
                             Button("Zrušit připojení") { window?.close() }
                         } else {
                             if requiresPassword {
+                                #if !PADDED_TEST_PLAINTEXT
+                                if viewer.canRetryUnlock {
+                                    Button {
+                                        password = ""
+                                        viewer.connect(allowLogin: viewer.signedOut)
+                                    } label: {
+                                        Label("Zkusit Touch ID znovu", systemImage: "touchid")
+                                    }
+                                }
+                                #endif
                                 SecureField("Heslo účtu \(viewer.account)", text: $password)
                                     .frame(maxWidth: 250).onSubmit(reconnect)
                                 Text(password.utf8.count > 63 ? "Heslo může mít nejvýše 63 bajtů." :
-                                     "Po připojení se Padded pokusí heslo uložit.").font(.caption)
+                                     "Zadej heslo domény, ne správce Macu.").font(.caption)
                                 Button("Vygenerovat a nastavit nové heslo…") {
                                     password = ""
                                     changingPassword = true
@@ -341,6 +352,7 @@ struct SessionDesktop: View {
                             }
                             Button(viewer.signedOut ? "Přihlásit a připojit" : "Znovu připojit", action: reconnect)
                                 .disabled(requiresPassword && !(1...63).contains(password.utf8.count))
+                            Button("Průvodce nastavením…") { setup = true }
                             Button("Přehled domén", action: showDomains)
                         }
                     }.foregroundStyle(.white).padding(24)
@@ -355,10 +367,11 @@ struct SessionDesktop: View {
                 }.frame(height: 32).padding(10)
             }
         }.frame(minWidth: 640, minHeight: 380)
+        .sheet(isPresented: $setup) { SetupGuide(account: viewer.account) }
         .sheet(isPresented: $changingPassword) {
             if let identity = viewer.loginIdentity {
-                PasswordChange(account: viewer.account, identity: identity) { secret in
-                    viewer.connect(password: secret, allowLogin: viewer.signedOut)
+                PasswordChange(account: viewer.account, identity: identity, reconnect: true) { secret, stored in
+                    viewer.connect(password: secret, allowLogin: viewer.signedOut, alreadyStored: stored)
                 }
             }
         }
@@ -393,6 +406,14 @@ struct SessionDesktop: View {
                 Text(message).foregroundStyle(.white).padding(10)
                     .background(.black.opacity(0.85), in: RoundedRectangle(cornerRadius: 10))
                     .padding(.bottom, 60).allowsHitTesting(false)
+            } else if viewer.offerAgentSetup && viewer.agentStatus == .disconnected && viewer.controlling && !dropping {
+                HStack(spacing: 12) {
+                    Label("Schránka a soubory jsou volitelné.", systemImage: "doc.on.clipboard")
+                    Button("Propojit bez správce…", action: viewer.explainAgentSetup)
+                    Button("Skrýt", action: viewer.dismissAgentSetup)
+                        .help("Návod zůstane v nabídce domény.")
+                }.padding(12).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+                    .padding(.bottom, 30)
             }
         }
         .onAppear {

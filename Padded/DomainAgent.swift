@@ -47,11 +47,11 @@ enum DomainAgent {
             guard approval.permits(pair, current: identity) else { throw ConsoleSession.Failure.changed }
             let alert = NSAlert()
             alert.messageText = "Povolit agenta v doméně \(NSUserName())?"
-            alert.informativeText = "Při přihlášení do této domény se spustí agent pro hostitele „\(name)“. Po ověření plochy propojí schránku, přenos souborů a volitelný zvuk. Povolení můžeš spravovat v Nastavení systému → Obecné → Přihlašovací položky a rozšíření."
+            alert.informativeText = "Propojíš schránku, soubory a volitelný zvuk s účtem „\(name)“. Agent běží pod účtem \(NSUserName()), bez hesla správce. Samotná plocha funguje i bez něj."
             let registered = service.status != .notRegistered && service.status != .notFound
             alert.addButton(withTitle: registered ? "Obnovit registraci" : "Povolit při přihlášení")
             alert.addButton(withTitle: "Zrušit")
-            if registered { alert.addButton(withTitle: "Odebrat registraci") }
+            alert.addButton(withTitle: registered ? "Odebrat registraci" : "Jen pro tuto relaci")
             let choice = alert.runModal()
             guard choice != .alertSecondButtonReturn else { return }
             guard try ConsoleSession.domainPair() == pair, try host(pair).1 == identity else {
@@ -60,6 +60,9 @@ enum DomainAgent {
             if registered {
                 try service.unregister()
                 UserDefaults.standard.removeObject(forKey: key)
+            } else if choice == .alertThirdButtonReturn {
+                try runOnce(pair, identity: identity)
+                return
             }
             guard choice == .alertFirstButtonReturn else { return }
             UserDefaults.standard.set(try JSONEncoder().encode(approval), forKey: key)
@@ -72,19 +75,23 @@ enum DomainAgent {
                 fallback.informativeText = error.localizedDescription
                 fallback.addButton(withTitle: "Spustit jen pro tuto relaci")
                 fallback.addButton(withTitle: "Zrušit")
-                guard fallback.runModal() == .alertFirstButtonReturn,
-                      try ConsoleSession.domainPair() == pair, try host(pair).1 == identity,
-                      let hash = ClipboardChannel.buildHash else { return }
-                app.setActivationPolicy(.accessory)
-                Task {
-                    await listen(pair, hash: hash)
-                    app.terminate(nil)
-                }
-                app.run()
+                if fallback.runModal() == .alertFirstButtonReturn { try runOnce(pair, identity: identity) }
                 return
             }
             if service.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
         } catch { NSAlert(error: error).runModal() }
+    }
+
+    private static func runOnce(_ pair: ConsoleSession.Pair, identity: DomainAccount.Identity) throws {
+        guard try ConsoleSession.domainPair() == pair, try host(pair).1 == identity,
+              let hash = ClipboardChannel.buildHash else { throw ConsoleSession.Failure.changed }
+        let app = NSApplication.shared
+        app.setActivationPolicy(.accessory)
+        Task {
+            await listen(pair, hash: hash)
+            app.terminate(nil)
+        }
+        app.run()
     }
 
     static func run() {

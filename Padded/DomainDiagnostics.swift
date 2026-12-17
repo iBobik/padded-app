@@ -1,6 +1,5 @@
 import SwiftUI
 import LocalAuthentication
-import OpenDirectory
 
 // Reports contain only predefined values and measured numbers. In particular,
 // never append account names, server keys, arbitrary errors or window titles.
@@ -67,10 +66,7 @@ private struct DomainChecks {
                 result.rows.append(.init("Grafická relace", "Nelze potvrdit samostatnou relaci", .warning))
             }
             do {
-                let node = try ODNode(session: ODSession.default(), type: ODNodeType(kODNodeTypeLocalNodes))
-                let group = try node.record(withRecordType: kODRecordTypeGroups, name: "com.apple.access_screensharing", attributes: nil)
-                let account = try node.record(withRecordType: kODRecordTypeUsers, name: user, attributes: nil)
-                try group.isMemberRecord(account)
+                try ScreenSharingSettings.checkMembership(user)
                 result.rows.append(.init("Skupina Sdílení obrazovky", "Účet je členem", .ok))
             } catch {
                 result.rows.append(.init("Skupina Sdílení obrazovky", "Členství nepotvrzeno. Služba může povolovat všechny uživatele."))
@@ -113,7 +109,7 @@ struct DomainDiagnostics: View {
     @Environment(\.dismiss) private var dismiss
     @State private var checks: DomainChecks?
     @State private var refresh = UUID()
-    @State private var pinFailed = false
+    @State private var pinError: String?
     @State private var saveFailed = false
 
     private var session: [DiagnosticRow] {
@@ -181,18 +177,21 @@ struct DomainDiagnostics: View {
                         }
                         if let identity = checks.unpinned, !workspace.isOpen(account) {
                             Button("Svázat doménu s aktuálním účtem (UID \(identity.uid))") {
-                                do { try workspace.pinAccount(account, identity: identity); refresh = UUID() }
-                                catch { pinFailed = true }
+                                Task {
+                                    pinError = nil
+                                    do { try await workspace.pinAccount(account, identity: identity); refresh = UUID() }
+                                    catch { pinError = error.localizedDescription }
+                                }
                             }
                         }
-                        if pinFailed { Text("Identita se změnila. Obnov kontrolu.").foregroundStyle(.red) }
+                        if let pinError { Text(pinError).foregroundStyle(.red) }
                         if saveFailed { Text("Zprávu se nepodařilo uložit.").foregroundStyle(.red) }
                     }.frame(maxWidth: .infinity, alignment: .leading)
                 }
             } else { ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity) }
             HStack {
                 Button("Obnovit") { refresh = UUID() }
-                Button("Nastavení sdílení…") { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Sharing-Settings.extension")!) }
+                Button("Nastavení sdílení…") { NSWorkspace.shared.open(ScreenSharingSettings.url) }
                 Button("Uložit bez jmen…", action: saveReport).disabled(checks == nil)
                 Spacer()
                 Button("Hotovo") { dismiss() }.keyboardShortcut(.defaultAction)

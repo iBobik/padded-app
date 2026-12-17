@@ -19,7 +19,7 @@ enum CredentialKey {
     final class UnlockContext: Sendable {
         private let approved: Bool
 
-        init(allowInteraction: Bool) {
+        init(allowInteraction: Bool, reason: String) {
             approved = allowInteraction && ProcessInfo.processInfo.environment["PADDED_MOCK_TOUCH_ID"] == "approved"
         }
 

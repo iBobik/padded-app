@@ -79,6 +79,8 @@ private struct ProfileEditor: View {
             defer { busy = false }
             do {
                 if let adoption {
+                    try await DomainConfirmation.confirm("Převzít účet \(name) jako doménu v Padded")
+                    guard !workspace.profiles.contains(name) else { throw DomainAccount.Failure.changed }
                     let journal = try AccountJournal()
                     guard try journal.read() == nil else { throw AccountJournal.Failure.pending }
                     guard try DomainAccount.lookup(name) == adoption else { throw DomainAccount.Failure.changed }
@@ -118,6 +120,8 @@ private struct ProfileEditor: View {
                 Text("macOS vytvoří standardní účet \(profileAccount). Nové heslo:")
                 Text(generated).font(.system(.title3, design: .monospaced))
                 Toggle("Heslo mám bezpečně poznamenané.", isOn: $recorded)
+                Text("Vytvoření účtu potvrdíš v dialogu macOS. Použij Touch ID, pokud ho systém nabídne. Jinak bude potřeba správce Macu.")
+                    .font(.callout).foregroundStyle(.secondary)
             } else if !existing {
                 Text("Padded ověří jméno a nabídne vytvoření nebo převzetí účtu.").foregroundStyle(.secondary)
             }
@@ -147,6 +151,12 @@ struct DomainOverview: View {
     @State private var confirmingRemoval = false
     @State private var discardPending = false
     @State private var diagnostics = false
+    @State private var setup = false
+    private struct PasswordTarget: Identifiable {
+        let id: String
+        let identity: DomainAccount.Identity
+    }
+    @State private var passwordTarget: PasswordTarget?
     @State private var removalError: String?
     @ObservedObject private var accessibility = AccessibilityPermission.shared
 
@@ -219,7 +229,15 @@ struct DomainOverview: View {
                     }
                     LabeledContent("Účet macOS") { Text(workspace.account).accessibilityIdentifier("profile-account") }
                     HStack {
-                        Text("Sdílení obrazovky · 127.0.0.1:5900").foregroundStyle(.secondary)
+                        Button("Průvodce nastavením…") { setup = true }
+                        if !isOpen {
+                            Button("Změnit heslo…") {
+                                let user = workspace.account
+                                do {
+                                    passwordTarget = try PasswordTarget(id: user, identity: DomainAccount.checkedIdentity(user))
+                                } catch { workspace.accountNotice = error.localizedDescription }
+                            }
+                        }
                         Spacer()
                         Button("Diagnostika…") { diagnostics = true }
                     }
@@ -245,6 +263,7 @@ struct DomainOverview: View {
                 } else {
                     Text("První doména").font(.title.bold())
                     Text("Vytvoř novou doménu nebo převezmi existující účet na tomto Macu.")
+                    Text("Pak vyber Průvodce nastavením a povol účtu Sdílení obrazovky.").foregroundStyle(.secondary)
                     Button("Přidat doménu") { editor(existing: false) }.buttonStyle(.borderedProminent)
                 }
                 Spacer()
@@ -269,7 +288,7 @@ struct DomainOverview: View {
                     Spacer()
                     Button("Zrušit rozpracování…") { discardPending = true }
                     if record.verified != nil {
-                        Button("Dokončit") { workspace.recoverAccount(record, discard: false) }
+                        Button("Dokončit") { Task { await workspace.recoverAccount(record, discard: false) } }
                     }
                 }.padding().background(.orange.opacity(0.12))
             }
@@ -298,19 +317,28 @@ struct DomainOverview: View {
             workspace.refreshPendingAccount()
         }
         .alert("Zrušit rozpracovanou změnu?", isPresented: $discardPending, presenting: workspace.pendingAccount) { record in
-            Button("Zrušit rozpracování", role: .destructive) { workspace.recoverAccount(record, discard: true) }
+            Button("Zrušit rozpracování", role: .destructive) { Task { await workspace.recoverAccount(record, discard: true) } }
             Button("Ponechat", role: .cancel) {}
         } message: { _ in
             Text("Odstraní se pouze záznam operace a dočasná kopie hesla. Případný účet macOS a jeho data zůstanou zachované.")
         }
         .alert("Odebrat doménu z Padded?", isPresented: $confirmingRemoval, presenting: workspace.account) { account in
             Button("Odebrat z Padded", role: .destructive) {
-                do { try workspace.removeProfile(account) }
-                catch { removalError = "Doménu se nepodařilo odebrat. \(error.localizedDescription)" }
+                Task {
+                    do { try await workspace.removeProfile(account) }
+                    catch { removalError = "Doménu se nepodařilo odebrat. \(error.localizedDescription)" }
+                }
             }
             Button("Zrušit", role: .cancel) {}
         } message: { account in
             Text("Doména „\(workspace.displayName(for: account))“ a uložené heslo zmizí z Padded. Účet macOS a jeho soubory zůstanou zachované.")
+        }
+        .sheet(isPresented: $setup) { SetupGuide(account: workspace.account) }
+        .sheet(item: $passwordTarget) { target in
+            PasswordChange(account: target.id, identity: target.identity, reconnect: false) { _, stored in
+                workspace.accountNotice = stored ? "Nové heslo pro \(target.id) je uložené pro Touch ID." :
+                    "Heslo účtu \(target.id) se změnilo, ale nepodařilo se ho uložit. Příště zadej nové heslo ručně."
+            }
         }
         .sheet(isPresented: $diagnostics) {
             DomainDiagnostics(account: workspace.account, workspace: workspace)

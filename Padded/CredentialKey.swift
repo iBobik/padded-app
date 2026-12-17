@@ -31,8 +31,8 @@ enum CredentialKey {
     final class UnlockContext: @unchecked Sendable {
         private let context = LAContext()
 
-        init(allowInteraction: Bool) {
-            context.localizedReason = "Odemknout uložené heslo domény v Padded"
+        init(allowInteraction: Bool, reason: String) {
+            context.localizedReason = reason
             context.localizedFallbackTitle = ""
             context.interactionNotAllowed = !allowInteraction
         }

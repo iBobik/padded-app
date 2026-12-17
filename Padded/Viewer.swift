@@ -1,9 +1,11 @@
 import SwiftUI
 import CryptoKit
+import LocalAuthentication
 import os
 
 private struct CredentialFailure: LocalizedError {
     let message: String
+    var failedToUnlock = false
     var errorDescription: String? { message }
 }
 
@@ -427,7 +429,32 @@ final class Viewer: ObservableObject, ClipboardDesktop {
             }
         }
     }
-    private var agentHintShown = false
+    @Published private(set) var offerAgentSetup = false
+    private var agentHintKey: String? { loginIdentity.map { "agentHintDismissed.\($0.uuid)" } }
+
+    func dismissAgentSetup() {
+        if let agentHintKey { UserDefaults.standard.set(true, forKey: agentHintKey) }
+        offerAgentSetup = false
+    }
+
+    func explainAgentSetup() {
+        guard agentStatus == .disconnected, presenting else { return }
+        detach()
+        let alert = NSAlert()
+        alert.messageText = "Propojit schránku a soubory · \(account)"
+        alert.informativeText = """
+        1. Ve Finderu uvnitř domény \(account) stiskni ⇧⌘G a otevři stejnou aplikaci:
+
+        \(Bundle.main.bundlePath)
+
+        2. Zkontroluj, že jako hostitel je uveden účet „\(NSUserName())“. Zvol Povolit při přihlášení nebo Jen pro tuto relaci.
+
+        Pokud macOS žádá schválení, povol Padded v doméně v Obecné → Přihlašovací položky a rozšíření. Propojení se naváže automaticky. Heslo správce do domény nezadávej.
+        """
+        alert.addButton(withTitle: "Zpět na plochu")
+        alert.runModal()
+        if desktopWindow?.isKeyWindow == true { attach() }
+    }
     @Published var displayStrip: DesktopStrip?
     @Published private(set) var notice: String?
     private var queuedPaste: ClipboardPaste?
@@ -495,6 +522,7 @@ final class Viewer: ObservableObject, ClipboardDesktop {
         clipboard?.stop()
         clipboard = nil
         agentStatus = .disconnected
+        offerAgentSetup = false
         audioEnabled = false
         pending.removeAll { if case .paste = $0 { return true }; return false }
     }
@@ -503,9 +531,10 @@ final class Viewer: ObservableObject, ClipboardDesktop {
         if status == .disconnected && audioEnabled { audioEnabled = false }
         if agentStatus != status { agentStatus = status }
         #if !PADDED_TEST_APP && !PADDED_LIVE_INPUT_CHECK
-        if status == .disconnected, !agentHintShown, clipboardFocused {
-            agentHintShown = true
-            showNotice("Pro propojení otevři v doméně přes Finder (⇧⌘G) \(Bundle.main.bundlePath) a povol agenta.")
+        if status == .connected { dismissAgentSetup() }
+        if status == .disconnected, !offerAgentSetup, clipboardFocused, let agentHintKey,
+           !UserDefaults.standard.bool(forKey: agentHintKey) {
+            offerAgentSetup = true
         }
         #endif
     }
@@ -559,16 +588,17 @@ final class Viewer: ObservableObject, ClipboardDesktop {
 
     @Published private(set) var signedOut = false
     @Published private(set) var needsPassword = false
+    @Published private(set) var canRetryUnlock = false
     private(set) var loginIdentity: DomainAccount.Identity?
 
-    func connect(password entered: String = "", allowLogin: Bool = false) {
+    func connect(password entered: String = "", allowLogin: Bool = false, alreadyStored: Bool = false) {
         guard !active else { return }
         started = .now
         activity = FrameActivity()
         phase = .connecting
-        agentHintShown = false
         signedOut = false
         needsPassword = false
+        canRetryUnlock = false
         let user = account.trimmingCharacters(in: .whitespacesAndNewlines)
         let client = Connection()
         connection = client
@@ -591,7 +621,7 @@ final class Viewer: ObservableObject, ClipboardDesktop {
                     if !entered.isEmpty { return entered }
                     let stored: String?
                     do { stored = try await LoginStore.load(user) }
-                    catch { throw CredentialFailure(message: error.localizedDescription) }
+                    catch { throw CredentialFailure(message: error.localizedDescription, failedToUnlock: true) }
                     guard let secret = stored, !secret.isEmpty else {
                         throw CredentialFailure(message: "Pro účet \(user) není uložené heslo.")
                     }
@@ -609,7 +639,7 @@ final class Viewer: ObservableObject, ClipboardDesktop {
                 activity.record(frame: true, elapsed: started.duration(to: .now))
                 #endif
                 var storageNote = ""
-                if !entered.isEmpty {
+                if !entered.isEmpty && !alreadyStored {
                     try target.verify(DomainAccount.checkedIdentity(user))
                     do { try LoginStore.save(entered, for: user) }
                     catch {
@@ -623,9 +653,13 @@ final class Viewer: ObservableObject, ClipboardDesktop {
             } catch {
                 if connection === client {
                     if case ConsoleSession.Failure.signedOut = error { signedOut = true }
-                    if error is CredentialFailure {
+                    if let failure = error as? CredentialFailure {
                         needsPassword = true
                         signedOut = allowLogin
+                        #if !PADDED_TEST_PLAINTEXT
+                        canRetryUnlock = failure.failedToUnlock && (try? LoginStore.hasRecord(user)) == true &&
+                            LAContext().canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil)
+                        #endif
                     }
                     disconnect(error.localizedDescription)
                 }

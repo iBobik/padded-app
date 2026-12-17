@@ -72,9 +72,11 @@ final class Workspace: NSObject, ObservableObject, NSApplicationDelegate {
     }
     #endif
 
-    func recoverAccount(_ record: AccountJournal.Record, discard: Bool) {
+    func recoverAccount(_ record: AccountJournal.Record, discard: Bool) async {
         #if !PADDED_TEST_PLAINTEXT
         do {
+            try await DomainConfirmation.confirm(discard ? "Zrušit rozpracování domény \(record.account)" :
+                                                    "Dokončit přidání domény \(record.account)")
             let journal = try AccountJournal()
             guard try journal.read() == record else { throw AccountJournal.Failure.invalid }
             if discard {
@@ -170,8 +172,12 @@ final class Workspace: NSObject, ObservableObject, NSApplicationDelegate {
             .first { !$0.isEmpty }
     }
 
-    func removeProfile(_ user: String) throws {
+    func removeProfile(_ user: String) async throws {
         guard profiles.contains(user), !isOpen(user) else { return }
+        let pin = defaults.string(forKey: "domainIdentity.\(user)")
+        try await DomainConfirmation.confirm("Odebrat doménu \(user) a uložené heslo z Padded")
+        guard profiles.contains(user), !isOpen(user), defaults.string(forKey: "domainIdentity.\(user)") == pin
+        else { throw DomainAccount.Failure.changed }
         try LoginStore.remove(user.trimmingCharacters(in: .whitespacesAndNewlines))
         profiles.removeAll { $0 == user }
         labels.removeValue(forKey: user)
@@ -197,7 +203,8 @@ final class Workspace: NSObject, ObservableObject, NSApplicationDelegate {
         viewer.connect(allowLogin: viewer.signedOut)
     }
 
-    func pinAccount(_ user: String, identity: DomainAccount.Identity) throws {
+    func pinAccount(_ user: String, identity: DomainAccount.Identity) async throws {
+        try await DomainConfirmation.confirm("Svázat doménu \(user) s místním účtem UID \(identity.uid)")
         guard profiles.contains(user), !isOpen(user), defaults.string(forKey: "domainIdentity.\(user)") == nil,
               try DomainAccount.lookup(user) == identity else { throw DomainAccount.Failure.changed }
         defaults.set(identity.uuid, forKey: "domainIdentity.\(user)")

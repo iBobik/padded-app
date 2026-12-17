@@ -6,7 +6,9 @@ Padded používá VNC pro obraz a vstup. Funkce, které potřebují přístup k 
 
 ### První připojení bez hesla správce
 
-Ve Finderu **uvnitř domény** otevři stejnou kopii Padded jako na hostiteli. Cestu ukáže nabídka štítku. Zkontroluj jméno hostitele a zvol **Povolit při přihlášení**. Pokud macOS požaduje schválení, otevře se nastavení přihlašovacích položek. Oba účty musí mít k aplikaci přístup.
+Po připojení můžeš používat plochu i bez agenta. Nabídka **Propojit bez správce…** ukáže postup, **Skrýt** ji pro toto UUID domény schová. Návod zůstane dostupný v nabídce štítku. Ve Finderu **uvnitř domény** otevři stejnou kopii Padded jako na hostiteli (⇧⌘G). Oba účty musí mít k aplikaci přístup, typicky v `/Applications`.
+
+Zkontroluj jméno hostitele. **Jen pro tuto relaci** spustí agenta bez registrace, dokud trvá stejná dvojice přihlášených relací macOS. Odpojení obrazu neznamená odhlášení. **Povolit při přihlášení** registruje agenta i pro další přihlášení. Pokud macOS požaduje schválení, otevře se nastavení přihlašovacích položek. Už registrovaného agenta lze obnovit nebo odebrat opětovným otevřením aplikace v doméně.
 
 `SMAppService.agent` registruje LaunchAgent v účtu, který souhlas udělil. Při dalším přihlášení ho spouští `launchd` v relaci Aqua tohoto účtu. Hostitel nemusí spouštět příkaz s oprávněním správce. Samotné Touch ID v hostitelské aplikaci nedává oprávnění spustit proces pod jiným UID. Při chybě registrace lze povolit běh jen pro aktuální relaci.
 

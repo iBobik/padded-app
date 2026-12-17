@@ -30,7 +30,8 @@ enum LoginStore {
     private static let maxRecordSize = 4096
 
     static func load(
-        _ account: String, directory: URL? = nil, allowInteraction: Bool = true
+        _ account: String, directory: URL? = nil, allowInteraction: Bool = true,
+        reason: String = "Odemknout uložené heslo domény v Padded"
     ) async throws -> String? {
         guard let path = try location(account, directory: directory, create: false) else { return nil }
         let fd = open(path.path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
@@ -46,7 +47,7 @@ enum LoginStore {
         let record = try JSONDecoder().decode(Record.self, from: data)
         guard record.version == version else { throw Failure.invalidRecord }
 
-        let context = CredentialKey.UnlockContext(allowInteraction: allowInteraction)
+        let context = CredentialKey.UnlockContext(allowInteraction: allowInteraction, reason: reason)
         defer { context.invalidate() }
 
         return try await withTaskCancellationHandler {
