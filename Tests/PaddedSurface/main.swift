@@ -115,12 +115,13 @@ window.makeFirstResponder(nil)
 precondition(detached)
 print("PASS: letterbox, drag/release outside image, Czech keysym, Command+Q, Command+Space, loss of focus")
 
-precondition(DesktopShortcut.route(code: 123, flags: .maskControl, commandTab: true) == nil)
-precondition(DesktopShortcut.route(code: 124, flags: .maskControl, commandTab: true) == nil)
-precondition(DesktopShortcut.route(code: 48, flags: .maskCommand, commandTab: false) == nil)
-precondition(DesktopShortcut.route(code: 49, flags: [.maskCommand, .maskAlternate], commandTab: true) == nil)
-guard case .shortcut(0xff09, 0xffe7)? = DesktopShortcut.route(code: 48, flags: [.maskCommand, .maskShift], commandTab: true),
-      case .shortcut(0x20, 0xffe7)? = DesktopShortcut.route(code: 49, flags: .maskCommand, commandTab: false) else {
+precondition(DesktopShortcut.route(code: 123, flags: .maskControl) == nil)
+precondition(DesktopShortcut.route(code: 124, flags: .maskControl) == nil)
+precondition(DesktopShortcut.route(code: 48, flags: []) == nil)
+precondition(DesktopShortcut.route(code: 49, flags: [.maskCommand, .maskAlternate]) == nil)
+guard case .shortcut(0xff09, 0xffe7)? = DesktopShortcut.route(code: 48, flags: [.maskCommand, .maskShift]),
+      case .shortcut(0xff09, 0xffe7)? = DesktopShortcut.route(code: 48, flags: .maskCommand),
+      case .shortcut(0x20, 0xffe7)? = DesktopShortcut.route(code: 49, flags: .maskCommand) else {
     preconditionFailure("Targeted shortcuts were not routed")
 }
 surface.enabled = true
@@ -134,7 +135,17 @@ for down in [true, false] {
 }
 precondition(keys.suffix(2).elementsEqual([(0xffc9, true), (0xffc9, false)], by: ==))
 window.makeFirstResponder(nil)
-print("PASS: host Space navigation, selectable Command-Tab, targeted Spotlight and remote F12")
+print("PASS: host Space navigation, Command-Tab, targeted Spotlight and remote F12")
+var swipe = MissionSwipe()
+func contacts(_ count: Int, x: Double = 0, y: Double = 0.6) -> [AnyHashable: CGPoint] {
+    Dictionary(uniqueKeysWithValues: (0..<count).map { (AnyHashable($0), CGPoint(x: x + Double($0) * 0.1, y: y)) })
+}
+precondition(!swipe.update(contacts(3)) && !swipe.update(contacts(4)))
+precondition(!swipe.update(contacts(4, y: 0.56)) && swipe.update(contacts(4, y: 0.44)))
+precondition(!swipe.update(contacts(4, y: 0.2)) && !swipe.update([:]))
+precondition(!swipe.update(contacts(4)) && !swipe.update(contacts(4, x: 0.3, y: 0.44)))
+precondition(!swipe.update(contacts(5)) && !swipe.update(contacts(4, y: 0.2)))
+print("PASS: four-finger downward swipe fires once, rejects horizontal and extra contacts")
 
 let viewport = DesktopViewport(frame: window.contentView!.bounds)
 window.contentView = viewport
@@ -218,7 +229,8 @@ print("PASS: bounded desktop preview persists per profile and is removable")
 
 var hue = DomainColor(stored: "Červená")
 for light in [false, true] {
-    hue.select(0.0, light: light)
+    hue = DomainColor(light ? Color(red: 1, green: 0.75, blue: 0.75) : Color(red: 0.65, green: 0, blue: 0))
+    precondition(hue.light == light)
     let restored = DomainColor(stored: hue.stored)
     precondition(restored == hue)
     let badge = DomainBadge(name: "žlutá", tint: restored, height: 33)
@@ -226,7 +238,9 @@ for light in [false, true] {
     MainActor.assumeIsolated {
         let image = NSBitmapImageRep(cgImage: ImageRenderer(content: badge).cgImage!)
         let pixel = image.colorAt(x: 4, y: 7)!.usingColorSpace(.sRGB)!
-        precondition(pixel.alphaComponent > 0.99 && pixel.redComponent > pixel.greenComponent + 0.25)
+        precondition(pixel.alphaComponent > 0.99 && pixel.redComponent > pixel.greenComponent + 0.2)
+        let full = DomainBadge(name: "Delší doména", tint: restored, height: 28, fullName: true)
+        precondition(ImageRenderer(content: full).cgImage!.width > 70)
         let tab = DomainBadge(name: "Test", tint: restored, height: 33, overlap: 16)
         let rendered = NSBitmapImageRep(cgImage: ImageRenderer(content: tab).cgImage!)
         precondition(rendered.pixelsWide == 52 && rendered.pixelsHigh == 33)

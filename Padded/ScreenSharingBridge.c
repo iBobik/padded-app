@@ -58,3 +58,8 @@ int padded_vnc_finish(TMVNC *c, int raw, int login) {
     if (c->client) c->client->readTimeout = previous;
     return connected;
 }
+
+// Only report numeric server message types, never clipboard bytes or input.
+uint32_t padded_vnc_last_message(TMVNC *c) {
+    return c && c->client && last_message ? last_message(c->client) : UINT32_MAX;
+}

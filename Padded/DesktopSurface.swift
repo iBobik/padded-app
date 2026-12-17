@@ -1,17 +1,41 @@
 import SwiftUI
 import Carbon.HIToolbox
 
+// Trackpad coordinates are normalized, origin bottom left. Require all
+// four contacts to move down together, once per physical gesture.
+struct MissionSwipe {
+    private var start: [AnyHashable: CGPoint] = [:]
+    private var finished = false
+
+    mutating func update(_ points: [AnyHashable: CGPoint]) -> Bool {
+        if points.isEmpty { self = Self(); return false }
+        guard !finished else { return false }
+        guard points.count == 4 else {
+            if !start.isEmpty || points.count > 4 { finished = true }
+            return false
+        }
+        if start.isEmpty { start = points; return false }
+        guard points.keys.allSatisfy({ start[$0] != nil }) else { finished = true; return false }
+        guard points.allSatisfy({ id, point in
+            let origin = start[id]!
+            let distance = origin.y - point.y
+            return distance >= 0.10 && distance > abs(origin.x - point.x) * 1.5
+        }) else { return false }
+        finished = true
+        return true
+    }
+}
+
 // Intercept only named shortcuts. Leave host Space navigation and media
 // controls available without disabling other system hotkeys.
 enum DesktopShortcut {
-    static func route(code: Int64, flags: CGEventFlags, commandTab: Bool) -> DesktopInput? {
+    static func route(code: Int64, flags: CGEventFlags) -> DesktopInput? {
         let modifiers = flags.intersection([.maskCommand, .maskControl, .maskAlternate, .maskShift])
         switch (code, modifiers) {
         case (Int64(kVK_Space), .maskCommand): return .shortcut(key: 0x20, modifier: 0xffe7)
         case (Int64(kVK_UpArrow), .maskControl): return .shortcut(key: 0xff52, modifier: 0xffe3)
         case (Int64(kVK_DownArrow), .maskControl): return .shortcut(key: 0xff54, modifier: 0xffe3)
-        case (Int64(kVK_Tab), .maskCommand) where commandTab,
-             (Int64(kVK_Tab), [.maskCommand, .maskShift]) where commandTab:
+        case (Int64(kVK_Tab), .maskCommand), (Int64(kVK_Tab), [.maskCommand, .maskShift]):
             return .shortcut(key: 0xff09, modifier: 0xffe7)
         default: return nil
         }
@@ -44,9 +68,12 @@ struct DesktopSurface: NSViewRepresentable {
     var strip: DesktopStrip? = nil
     var fileDrop: ((NSPasteboard) -> Bool)? = nil
     var highlightDrop: ((Bool) -> Void)? = nil
-    var commandTab = true
 
-    func makeNSView(context: Context) -> DesktopViewport { DesktopViewport() }
+    func makeNSView(context: Context) -> DesktopViewport {
+        let viewport = DesktopViewport()
+        viewport.surface.allowedTouchTypes = [.indirect]
+        return viewport
+    }
     static func dismantleNSView(_ viewport: DesktopViewport, coordinator: ()) {
         let surface = viewport.surface
         if let strip = surface.strip, strip.surface === surface {
@@ -66,7 +93,6 @@ struct DesktopSurface: NSViewRepresentable {
         view.detach = detach
         view.fileDrop = fileDrop
         view.highlightDrop = highlightDrop
-        view.commandTab = commandTab
         view.accessibilityGranted = accessibilityGranted
         if view.enabled != enabled {
             view.enabled = enabled
@@ -159,13 +185,6 @@ final class DesktopViewport: NSScrollView {
 }
 
 final class DesktopView: NSView {
-    var commandTab = true {
-        didSet {
-            guard oldValue != commandTab else { return }
-            unregisterSystemShortcuts()
-            registerSystemShortcuts()
-        }
-    }
     var highlightDrop: ((Bool) -> Void)?
     var fileDrop: ((NSPasteboard) -> Bool)? {
         didSet {
@@ -215,10 +234,6 @@ final class DesktopView: NSView {
     private var spotlightHandler: EventHandlerRef?
     private var retryRegistration: Timer?
 
-    var tabCaptureAvailable: Bool {
-        capturesSystemShortcuts && (tabKey != nil || shortcutTap.map { CGEvent.tapIsEnabled(tap: $0) } == true)
-    }
-
     // Catch selected system shortcuts before the window server handles them.
     private func installShortcutTap() -> Bool {
         let mask = (CGEventMask(1) << CGEventType.keyDown.rawValue)
@@ -240,7 +255,7 @@ final class DesktopView: NSView {
                 }
                 guard type == .keyDown else { return Unmanaged.passUnretained(event) }
                 if view.interceptedKeys.contains(keyCode) { return nil }
-                guard let shortcut = DesktopShortcut.route(code: keyCode, flags: event.flags, commandTab: view.commandTab) else {
+                guard let shortcut = DesktopShortcut.route(code: keyCode, flags: event.flags) else {
                     return Unmanaged.passUnretained(event)
                 }
                 view.send?(shortcut)
@@ -271,10 +286,9 @@ final class DesktopView: NSView {
             return
         }
         let tapped = accessibilityGranted && installShortcutTap()
-        if tapped && !commandTab { return }
-        // Also register Tab with the window server. Some system shortcuts
-        // are claimed before AppKit receives a keyDown. Events consumed by
-        // the session tap never reach the Carbon handler.
+        // Do not register a competing global hotkey for an event already
+        // handled by the session tap.
+        if tapped { return }
         var type = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
         let id = EventHotKeyID(signature: 0x50564453, id: 1)
         let installed = InstallEventHandler(GetApplicationEventTarget(), { _, event, data in
@@ -288,19 +302,15 @@ final class DesktopView: NSView {
             let view = Unmanaged<DesktopView>.fromOpaque(data).takeUnretainedValue()
             guard view.capturesSystemShortcuts else { return OSStatus(eventNotHandledErr) }
             if id.id == 1 { view.send?(.shortcut(key: 0x20, modifier: 0xffe7)) }
-            else if view.commandTab { view.send?(.shortcut(key: 0xff09, modifier: 0xffe7)) }
+            else { view.send?(.shortcut(key: 0xff09, modifier: 0xffe7)) }
             return noErr
         }, 1, &type, Unmanaged.passUnretained(self).toOpaque(), &spotlightHandler)
         guard installed == noErr else { return }
-        if !tapped {
-            RegisterEventHotKey(UInt32(kVK_Space), UInt32(cmdKey), id, GetApplicationEventTarget(), 0, &spotlightKey)
-        }
-        if commandTab {
-            RegisterEventHotKey(UInt32(kVK_Tab), UInt32(cmdKey), EventHotKeyID(signature: id.signature, id: 2),
-                                GetApplicationEventTarget(), 0, &tabKey)
-            RegisterEventHotKey(UInt32(kVK_Tab), UInt32(cmdKey | shiftKey), EventHotKeyID(signature: id.signature, id: 3),
-                                GetApplicationEventTarget(), 0, &reverseTabKey)
-        }
+        RegisterEventHotKey(UInt32(kVK_Space), UInt32(cmdKey), id, GetApplicationEventTarget(), 0, &spotlightKey)
+        RegisterEventHotKey(UInt32(kVK_Tab), UInt32(cmdKey), EventHotKeyID(signature: id.signature, id: 2),
+                            GetApplicationEventTarget(), 0, &tabKey)
+        RegisterEventHotKey(UInt32(kVK_Tab), UInt32(cmdKey | shiftKey), EventHotKeyID(signature: id.signature, id: 3),
+                            GetApplicationEventTarget(), 0, &reverseTabKey)
     }
 
     private func unregisterSystemShortcuts() {
@@ -331,7 +341,6 @@ final class DesktopView: NSView {
             guard let self, self.focused else { return event }
             if event.type == .keyDown {
                 if Self.isLocalEscape(event) { self.lostFocus(); return nil }
-                if event.keyCode == kVK_Tab && !self.commandTab { return event }
                 guard event.modifierFlags.contains(.command) else { return event }
                 self.keyDown(with: event)
                 return nil
@@ -350,7 +359,7 @@ final class DesktopView: NSView {
         guard enabled else { return "Vstup je odpoutaný." }
         return spotlightKey != nil || shortcutTap != nil
             ? "⌘Space je registrovaný pro doménu. ⌘. odpoutá vstup."
-            : "Systém neuvolnil ⌘Space. Použij nabídku Relace. ⌘. odpoutá vstup."
+            : "Systém neuvolnil ⌘Space. ⌘. odpoutá vstup."
     }
     override func isAccessibilityElement() -> Bool { true }
 
@@ -398,6 +407,7 @@ final class DesktopView: NSView {
     }
     override func resignFirstResponder() -> Bool { lostFocus(); return true }
     func clearInput() {
+        missionSwipe = MissionSwipe()
         unregisterSystemShortcuts()
         if let keyboardMonitor { NSEvent.removeMonitor(keyboardMonitor); self.keyboardMonitor = nil }
         held.removeAll()
@@ -448,14 +458,20 @@ final class DesktopView: NSView {
         if delta != 0 { send?(.wheel(x,y,delta)); scrollRemainder -= Double(delta) }
     }
 
-    override func swipe(with event: NSEvent) {
-        guard focused, event.deltaX == 0, event.deltaY != 0 else {
-            super.swipe(with: event)
-            return
+    private var missionSwipe = MissionSwipe()
+    private func trackTouches(_ event: NSEvent) {
+        guard fillsViewport, capturesSystemShortcuts else { missionSwipe = MissionSwipe(); return }
+        var points = [AnyHashable: CGPoint]()
+        for touch in event.touches(matching: .touching, in: self) where touch.type == .indirect {
+            guard let identity = touch.identity as? NSObject else { missionSwipe = MissionSwipe(); return }
+            points[AnyHashable(identity)] = touch.normalizedPosition
         }
-        // RFB carries key and pointer events, not trackpad gestures.
-        send?(.shortcut(key: event.deltaY > 0 ? 0xff52 : 0xff54, modifier: 0xffe3))
+        if missionSwipe.update(points) { send?(.shortcut(key: 0xff52, modifier: 0xffe3)) }
     }
+    override func touchesBegan(with event: NSEvent) { trackTouches(event) }
+    override func touchesMoved(with event: NSEvent) { trackTouches(event) }
+    override func touchesEnded(with event: NSEvent) { trackTouches(event) }
+    override func touchesCancelled(with event: NSEvent) { missionSwipe = MissionSwipe() }
 
     private let special: [UInt16: UInt32] = [36:0xff0d, 48:0xff09, 51:0xff08, 53:0xff1b,
         117:0xffff, 123:0xff51, 124:0xff53, 125:0xff54, 126:0xff52,
@@ -503,7 +519,6 @@ final class DesktopView: NSView {
         if focused, let value = held.removeValue(forKey: event.keyCode) { send?(.key(value,false)) }
     }
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
-        if event.keyCode == kVK_Tab && !commandTab { return false }
         guard focused, event.type == .keyDown, event.modifierFlags.contains(.command) else {
             return super.performKeyEquivalent(with: event)
         }

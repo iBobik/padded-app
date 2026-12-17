@@ -78,6 +78,10 @@ cp "$source/licenses/TerminalMac-MIT.txt" "$licenses/"
 cp "$source/.build/session-library/source/COPYING" "$licenses/LibVNCServer-COPYING.txt"
 tar -xOf "$work/openssl-$openssl_version.tar.gz" "openssl-$openssl_version/LICENSE.txt" > "$licenses/OpenSSL-LICENSE.txt"
 cp "$root/Padded/Info.plist" "$contents/"
+if ! "$test_run"; then
+  mkdir -p "$contents/Library/LaunchAgents"
+  cp "$root/Padded/cz.poboril.padded.domain.plist" "$contents/Library/LaunchAgents/"
+fi
 if "$test_run"; then
   /usr/libexec/PlistBuddy -c 'Set :CFBundleIdentifier cz.poboril.padded.test' \
     -c 'Set :CFBundleName Padded Test' "$contents/Info.plist"
@@ -97,6 +101,7 @@ cat >> "$bridge/include/CVNCBridge.h" <<'EOF'
 int padded_vnc_read_host_key(TMVNC *, uint8_t *, int (*)(int, void *), void *);
 int padded_vnc_authenticate(TMVNC *, const uint8_t *, const char *, const char *, int);
 int padded_vnc_finish(TMVNC *, int, int);
+uint32_t padded_vnc_last_message(TMVNC *);
 EOF
 lib="$source/.build/session-library"
 xcrun clang -O2 -I"$bridge/include" -I"$lib/build/include" -I"$lib/source/include" \

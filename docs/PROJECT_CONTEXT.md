@@ -33,7 +33,9 @@ Uživatel vybere doménu (běžný účet macOS) a otevře její plochu ve vlast
 
 - **Diagnostika…** v přehledu ověřuje místní záznam účtu a stav relace bez připojení. Uložený otisk či existence šifrovaného souboru nejsou důkazem aktuální dostupnosti serveru nebo platnosti hesla. Export používá předem definované položky bez jmen účtů a bez obsahu plochy.
 - **Rozlišení celé obrazovky** se ukládá pro každou doménu. Při prvním úplném snímku klient vyžádá cílové rozlišení; po odeslání čeká na shodu nejvýše dvě sekundy, pokud má úplný obraz. Odlišné rozměry oznámí. **Informace o obrazu** rozlišují požadované a přijaté pixely. Počet změn za sekundu může na nehybné ploše klesnout na nulu.
-- **Klávesnice** umožňuje ponechat ⌘Tab hostiteli. ⌃←/→ slouží hostiteli, ⌘. nebo ⌃⌥Esc uvolní vstup. Testy pokrývají směrování událostí a uvolnění fokusu, nikoliv skutečný souběh se systémovými zkratkami macOS.
+- Zaměřená plocha se pokouší zachytit ⌘Tab, ⌘Mezerník a ⌃↑/↓. Čtyři prsty dolů ve fullscreen vyvolají ⌃↑, pokud AppKit dodá dotyky. ⌃←/→ slouží hostiteli, ⌘. nebo ⌃⌥Esc uvolní vstup. Testy pokrývají směrování a rozpoznání gesta, nikoliv souběh se systémovými zkratkami macOS.
+- [Agent](domain-agent.md) nově používá jednorázovou registraci v doméně přes `SMAppService`. Offline test kontroluje manifest a identitu hostitele. Skutečné spuštění po přihlášení zatím není ověřeno.
+- Syntetický server ověřil návaznost zpráv RFB 32 a 31 bez rozbalování nabídek souborů. Při chybě čtení klient zobrazí poslední typy zpráv. Pád při přetažení uvnitř domény zůstává otevřený.
 - Rozpracované vytvoření účtu má záznam v `Application Support/Padded/Provisioning`. **Dokončit** vyžaduje předchozí ověření a shodu UID i UUID. Zrušení rozpracování nemaže účet. Testy simulují přerušení před a po ověření, kolizi a opakované převzetí šifrovaného záznamu. Klient znovu kontroluje identitu i po čekání na heslo a před jeho změnou.
 
 ## Co zůstává otevřené

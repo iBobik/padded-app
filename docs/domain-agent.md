@@ -4,7 +4,11 @@
 
 Padded používá VNC pro obraz a vstup. Funkce, které potřebují přístup k AppKitu nebo souborům účtu domény, obsluhuje malý `PaddedDomainAgent` v jeho grafické relaci. Prvními funkcemi jsou schránka a výslovný přenos souborů. Agent je běžný uživatelský proces; Padded ani agent kvůli přenosu nemění oprávnění domovských adresářů.
 
-Agent je režim stejné podepsané binárky `Padded.app` bez hlavního okna a ikony v Docku. Pokud v doméně neběží, Padded po zaměření plochy automaticky požádá macOS o oprávnění správce ke spuštění v jiné přihlášené grafické relaci. `launchctl asuser` vybere kontext, `sudo -u` sníží oprávnění na cílové UID ještě před spuštěním `/usr/bin/open`. Launch Services dostane absolutní cestu ke konkrétní aplikaci. Agent porovná svůj podpisový hash, UID a auditní ID obou relací s požadavkem. Ověření protistrany na socketu probíhá nezávisle. Do příkazové řádky se nepředává heslo. App bundle musí být čitelný pro oba účty. Trvalá registrace přes `SMAppService` není nutná.
+### První připojení bez hesla správce
+
+Ve Finderu **uvnitř domény** otevři stejnou kopii Padded jako na hostiteli. Cestu ukáže nabídka štítku. Zkontroluj jméno hostitele a zvol **Povolit při přihlášení**. Pokud macOS požaduje schválení, otevře se nastavení přihlašovacích položek. Oba účty musí mít k aplikaci přístup.
+
+`SMAppService.agent` registruje LaunchAgent v účtu, který souhlas udělil. Při dalším přihlášení ho spouští `launchd` v relaci Aqua tohoto účtu. Hostitel nemusí spouštět příkaz s oprávněním správce. Samotné Touch ID v hostitelské aplikaci nedává oprávnění spustit proces pod jiným UID. Při chybě registrace lze povolit běh jen pro aktuální relaci.
 
 ## Experimentální zvuk
 
@@ -41,13 +45,13 @@ Limity jedné sady: 10 000 položek, 64 úrovní, 16 GiB. Typ obsahu souboru se 
 
 ## Stav ověření
 
-Zámek v soukromém dočasném adresáři domény omezuje agenta na jednu instanci pro konkrétní sestavení a cílovou relaci. Na první spojení čeká nejvýše minutu. Po ukončení ověřeného spojení zastaví zvuk a obsluhu schránky a čeká nejvýše 30 minut na další spojení stejné dvojice grafických relací. Při změně relací skončí. Nové spojení musí znovu projít kontrolou protistrany, ověřením obrazu a potvrzením výchozího stavu schránky.
+Zámek v soukromém dočasném adresáři domény omezuje agenta na jednu instanci pro konkrétní sestavení a cílovou relaci. Registrovaný agent čeká na schválené UID a UUID hostitele. Po ukončení spojení zastaví zvuk a obsluhu schránky. Nové spojení musí znovu projít kontrolou protistrany, ověřením obrazu a potvrzením výchozího stavu schránky.
 
 `ClipboardChannel` ověřuje UID, auditní relaci a CDHash protistrany. Socket v `/Users/Shared` má ACL pro připojení hostitele a po navázání se odstraní. `ClipboardSharing` ověřuje náhodný QR kód v obrazu konkrétního spojení VNC. Hostitelská schránka se čte jen na ⌘V.
 
 Vlastník potvrdil obousměrný přenos textu a vložení PNG souboru z hostitele do domény v předchozí verzi. Nový obousměrný přenos souborů a adresářů ověřuje test na pojmenovaných schránkách se stejným UID, včetně prázdných složek, více položek a odmítnutí úniku z cílového adresáře. Živé vložení ve Finderu mezi účty vyžaduje samostatné ověření.
 
-Offline testy používají pojmenované schránky, syntetický QR kód a `socketpair`. Nevypovídají o skutečné dostupnosti schránky mezi účty ani čitelnosti QR kódu v reálném VNC obrazu. Samostatný automaticky registrovaný agent zůstává navazujícím krokem.
+Offline testy používají pojmenované schránky, syntetický QR kód a `socketpair`. Kontrolují manifest a vazbu na schváleného hostitele. Registrace, spuštění po přihlášení a chování po aktualizaci aplikace čekají na ověření v macOS.
 
 13. 12. 2026: Jednorázová zkouška `ClipboardChannel` a `DomainClipboard` mezi skutečnými grafickými relacemi `padded` a `test` na pojmenovaných schránkách prošla. Oba konce ověřily UID, auditní ID a CDHash. Přenos textu s emoji a HTML do `test` byl potvrzen bez zpětné kopie, opačným směrem prošel bajtově shodný PNG. Oba procesy spouštěly stejnou binárku ve sdíleném umístění; s kopií v soukromém adresáři protistrany selhalo vyhledání jejího kódu. Zkouška měla explicitní dvojici relací a nepoužívala VNC, QR vazbu ani skutečné ⌘V.
 
@@ -77,7 +81,7 @@ Při záporné zkoušce se příjemce se správným UID, ale jinak podepsanou bi
 
 ## Lokální verze 15. 12. 2026
 
-Klient provede nejvýše jeden pokus o automatické spuštění za spojení, aby se zrušená výzva neopakovala při každém dotazu na agenta.
+Starší varianta žádala o oprávnění správce nejvýše jednou za spojení.
 
 Ověřovací QR má 33 × 33 bodů uprostřed horní hrany virtuální plochy. Na displeji s výřezem o výšce 33 bodů při odpovídajícím fullscreen rozlišení vychází pod kameru. V okně nebo bez výřezu může být krátce vidět. Offline test čte výzvu ze syntetických snímků při 1× a 2×, nikoliv z živé relace.
 

@@ -111,9 +111,9 @@ final class ClipboardReceiver {
         }
     }
 
-    func serve(_ pair: ConsoleSession.Pair, reconnect: Bool = false) async throws {
+    func serve(_ pair: ConsoleSession.Pair) async throws {
         let listener = Task.detached {
-            try ClipboardChannel.open(pair, listening: true, timeout: reconnect ? .seconds(1800) : .seconds(60))
+            try ClipboardChannel.open(pair, listening: true, timeout: .seconds(1800))
         }
         let socket = try await withTaskCancellationHandler {
             try await listener.value
@@ -212,7 +212,6 @@ protocol ClipboardDesktop: AnyObject {
 
 enum AgentStatus: String {
     case disconnected = "Agent nepřipojen"
-    case launching = "Spouštím agenta…"
     case verifying = "Ověřuji plochu…"
     case connected = "Agent připojen"
 }

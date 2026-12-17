@@ -25,41 +25,24 @@ final class AccessibilityPermission: ObservableObject {
     }
 }
 
-struct DomainOverview: View {
+private struct ProfileEditor: View {
     @ObservedObject var workspace: Workspace
-    @Environment(\.openWindow) private var openWindow
-    @AppStorage("openDesktopFullscreen") private var fullscreen = true
-    @State private var editing = false
-    @State private var existing = false
-    @State private var user = ""
-    @State private var label = ""
-    @State private var tint = DomainColor.blue
+    @Environment(\.dismiss) private var dismiss
+    let existing: Bool
+    @State private var user: String
+    @State private var label: String
+    @State private var tint: DomainColor
     @State private var adoption: DomainAccount.Identity?
     @State private var generated = ""
     @State private var recorded = false
     @State private var busy = false
     @State private var accountError: String?
-    @State private var confirmingRemoval = false
-    @State private var discardPending = false
-    @State private var diagnostics = false
-    @State private var removalError: String?
-    @ObservedObject private var accessibility = AccessibilityPermission.shared
-
-    private func editor(existing: Bool) {
-        self.existing = existing
-        user = existing ? workspace.account : ""
-        label = existing ? workspace.labels[user] ?? "" : ""
-        tint = workspace.tint(for: user)
-        adoption = nil
-        generated = ""
-        recorded = false
-        accountError = nil
-        removalError = nil
-        editing = true
-    }
-
-    private func openDesktop() {
-        workspace.showSelected(fullscreen: fullscreen) { openWindow(id: "domains") }
+    init(workspace: Workspace, account: String?) {
+        self.workspace = workspace
+        existing = account != nil
+        _user = State(initialValue: account ?? "")
+        _label = State(initialValue: account.map(workspace.displayName(for:)) ?? "")
+        _tint = State(initialValue: account.map(workspace.tint(for:)) ?? .blue)
     }
 
     private var profileAccount: String {
@@ -82,13 +65,13 @@ struct DomainOverview: View {
     }
 
     private func saveProfile() {
-        guard editing, canSaveProfile, !busy else { return }
+        guard canSaveProfile, !busy else { return }
         let name = profileAccount
         let display = label.trimmingCharacters(in: .whitespacesAndNewlines)
         accountError = nil
         if existing {
             workspace.saveProfile(account: name, label: display, tint: tint)
-            editing = false
+            dismiss()
             return
         }
         busy = true
@@ -110,15 +93,70 @@ struct DomainOverview: View {
                     if adoption == nil { generated = PasswordChange.generate() }
                     return
                 }
-                editing = false
+                dismiss()
             } catch {
                 workspace.refreshPendingAccount()
                 if workspace.pendingAccount != nil {
                     workspace.accountNotice = error.localizedDescription
-                    editing = false
+                    dismiss()
                 } else { accountError = error.localizedDescription }
             }
         }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(existing ? "Upravit doménu" : "Přidat doménu").font(.title2.bold())
+            TextField("Krátké jméno účtu", text: $user)
+                .disabled(existing || adoption != nil || !generated.isEmpty)
+            TextField("Název domény (volitelný)", text: $label)
+            let preview = label.trimmingCharacters(in: .whitespacesAndNewlines)
+            DomainPalette(tint: $tint, name: preview.isEmpty ? profileAccount : preview)
+            if let adoption {
+                Text("Účet \(profileAccount) (UID \(adoption.uid)) už existuje. Převzít ho jako doménu bez změny hesla a souborů?")
+            } else if !generated.isEmpty {
+                Text("macOS vytvoří standardní účet \(profileAccount). Nové heslo:")
+                Text(generated).font(.system(.title3, design: .monospaced))
+                Toggle("Heslo mám bezpečně poznamenané.", isOn: $recorded)
+            } else if !existing {
+                Text("Padded ověří jméno a nabídne vytvoření nebo převzetí účtu.").foregroundStyle(.secondary)
+            }
+            if duplicateProfile { Text("Tuto doménu už máš v Padded.").foregroundStyle(.red) }
+            if let accountError { Text(accountError).foregroundStyle(.red) }
+            HStack {
+                if busy { ProgressView().controlSize(.small) }
+                Spacer()
+                Button("Zrušit") { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(actionName, action: saveProfile)
+                    .disabled(!canSaveProfile || (!generated.isEmpty && !recorded))
+                    .buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
+            }
+        }.disabled(busy).interactiveDismissDisabled(busy).textFieldStyle(.roundedBorder).padding(24).frame(width: 460)
+    }
+}
+
+struct DomainOverview: View {
+    @ObservedObject var workspace: Workspace
+    @Environment(\.openWindow) private var openWindow
+    @AppStorage("openDesktopFullscreen") private var fullscreen = true
+    private struct Editor: Identifiable {
+        let id = UUID()
+        let account: String?
+    }
+    @State private var editing: Editor?
+    @State private var confirmingRemoval = false
+    @State private var discardPending = false
+    @State private var diagnostics = false
+    @State private var removalError: String?
+    @ObservedObject private var accessibility = AccessibilityPermission.shared
+
+    private func editor(existing: Bool) {
+        removalError = nil
+        editing = Editor(account: existing ? workspace.account : nil)
+    }
+
+    private func openDesktop() {
+        workspace.showSelected(fullscreen: fullscreen) { openWindow(id: "domains") }
     }
 
     private var permissionBanner: some View {
@@ -277,34 +315,8 @@ struct DomainOverview: View {
         .sheet(isPresented: $diagnostics) {
             DomainDiagnostics(account: workspace.account, workspace: workspace)
         }
-        .sheet(isPresented: $editing, onDismiss: { generated = "" }) {
-            VStack(alignment: .leading, spacing: 14) {
-                Text(existing ? "Upravit doménu" : "Přidat doménu").font(.title2.bold())
-                TextField("Krátké jméno účtu", text: $user)
-                    .disabled(existing || adoption != nil || !generated.isEmpty)
-                TextField("Název domény (volitelný)", text: $label)
-                let preview = label.trimmingCharacters(in: .whitespacesAndNewlines)
-                DomainPalette(tint: $tint, name: preview.isEmpty ? profileAccount : preview)
-                if let adoption {
-                    Text("Účet \(profileAccount) (UID \(adoption.uid)) už existuje. Převzít ho jako doménu bez změny hesla a souborů?")
-                } else if !generated.isEmpty {
-                    Text("macOS vytvoří standardní účet \(profileAccount). Nové heslo:")
-                    Text(generated).font(.system(.title3, design: .monospaced))
-                    Toggle("Heslo mám bezpečně poznamenané.", isOn: $recorded)
-                } else if !existing {
-                    Text("Padded ověří jméno a nabídne vytvoření nebo převzetí účtu.").foregroundStyle(.secondary)
-                }
-                if duplicateProfile { Text("Tuto doménu už máš v Padded.").foregroundStyle(.red) }
-                if let accountError { Text(accountError).foregroundStyle(.red) }
-                HStack {
-                    if busy { ProgressView().controlSize(.small) }
-                    Spacer()
-                    Button("Zrušit") { editing = false }.keyboardShortcut(.cancelAction)
-                    Button(actionName, action: saveProfile)
-                        .disabled(!canSaveProfile || (!generated.isEmpty && !recorded))
-                        .buttonStyle(.borderedProminent)
-                }
-            }.disabled(busy).interactiveDismissDisabled(busy).textFieldStyle(.roundedBorder).padding(24).frame(width: 460)
+        .sheet(item: $editing) { target in
+            ProfileEditor(workspace: workspace, account: target.account).id(target.id)
         }
     }
 }

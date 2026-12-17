@@ -212,9 +212,22 @@ actor Connection {
     }
     #endif
 
+    private var recentMessages: [UInt32] = []
+
     func poll() throws -> Update {
         guard let client = handle else { throw ViewerError("Odpojeno.") }
-        guard tm_vnc_poll(client, 40) >= 0 else { throw ViewerError(String(cString: tm_vnc_error(client))) }
+        let result = tm_vnc_poll(client, 40)
+        if result != 0 {
+            let type = padded_vnc_last_message(client)
+            if type <= 255 && type != recentMessages.last {
+                if recentMessages.count == 12 { recentMessages.removeFirst() }
+                recentMessages.append(type)
+            }
+            if result < 0 {
+                let trace = recentMessages.map(String.init).joined(separator: " → ")
+                throw ViewerError(String(cString: tm_vnc_error(client)) + "\nRFB: " + trace)
+            }
+        }
         try checkSessions(force: false)
         let current = tm_vnc_sequence(client)
         guard current != 0 else {
@@ -331,9 +344,6 @@ final class Viewer: ObservableObject, ClipboardDesktop {
     @Published var displayProfile: DisplayProfile {
         didSet { UserDefaults.standard.set(displayProfile.rawValue, forKey: "displayProfile.\(account)") }
     }
-    @Published var commandTab: Bool {
-        didSet { UserDefaults.standard.set(commandTab, forKey: "commandTab.\(account)") }
-    }
     @Published private(set) var resolutionRequest: (target: WindowResolution, status: ResolutionStatus)?
 
     func resize(to target: WindowResolution?) async {
@@ -417,8 +427,7 @@ final class Viewer: ObservableObject, ClipboardDesktop {
             }
         }
     }
-    private var agentLaunch: Task<Void, Never>?
-    private var attemptedAgent = false
+    private var agentHintShown = false
     @Published var displayStrip: DesktopStrip?
     @Published private(set) var notice: String?
     private var queuedPaste: ClipboardPaste?
@@ -485,8 +494,6 @@ final class Viewer: ObservableObject, ClipboardDesktop {
         queuedPaste = nil
         clipboard?.stop()
         clipboard = nil
-        agentLaunch?.cancel()
-        agentLaunch = nil
         agentStatus = .disconnected
         audioEnabled = false
         pending.removeAll { if case .paste = $0 { return true }; return false }
@@ -494,46 +501,13 @@ final class Viewer: ObservableObject, ClipboardDesktop {
 
     func agentStatusChanged(_ status: AgentStatus) {
         if status == .disconnected && audioEnabled { audioEnabled = false }
-        // A missing socket during the authorization dialog is expected.
-        let next: AgentStatus = status == .disconnected && agentLaunch != nil ? .launching : status
-        if agentStatus != next { agentStatus = next }
-        if status == .connected { attemptedAgent = true }
+        if agentStatus != status { agentStatus = status }
         #if !PADDED_TEST_APP && !PADDED_LIVE_INPUT_CHECK
-        // Let the socket probe find an already running agent first. Never
-        // repeat a cancelled authorization prompt on the next polling tick.
-        if next == .disconnected, !attemptedAgent, clipboardFocused {
-            launchAgent()
+        if status == .disconnected, !agentHintShown, clipboardFocused {
+            agentHintShown = true
+            showNotice("Pro propojení otevři v doméně přes Finder (⇧⌘G) \(Bundle.main.bundlePath) a povol agenta.")
         }
         #endif
-    }
-
-    func launchAgent() {
-        guard presenting, agentLaunch == nil, agentStatus == .disconnected,
-              let client = connection, image != nil else { return }
-        attemptedAgent = true
-        agentStatus = .launching
-        agentLaunch = Task {
-            defer {
-                if connection === client {
-                    agentLaunch = nil
-                    if agentStatus == .launching { agentStatus = .disconnected }
-                }
-            }
-            do {
-                let pair = try await client.clipboardPair()
-                guard connection === client, agentStatus == .launching else { return }
-                try await DomainAgent.launch(pair)
-                let deadline = ContinuousClock.now.advanced(by: .seconds(20))
-                while connection === client && agentStatus != .connected {
-                    guard .now < deadline else { throw DomainAgent.Failure.timeout }
-                    try await Task.sleep(for: .milliseconds(200))
-                }
-            } catch is CancellationError {
-                return
-            } catch {
-                if connection === client && agentStatus != .connected { reportPasteError(error) }
-            }
-        }
     }
     private func reportPasteError(_ error: Error) {
         let message = switch error {
@@ -570,7 +544,6 @@ final class Viewer: ObservableObject, ClipboardDesktop {
 
     init(account: String) {
         self.account = account
-        commandTab = UserDefaults.standard.object(forKey: "commandTab.\(account)") as? Bool ?? true
         displayProfile = UserDefaults.standard.string(forKey: "displayProfile.\(account)")
             .flatMap(DisplayProfile.init(rawValue:)) ?? .native
         displayName = account
@@ -593,7 +566,7 @@ final class Viewer: ObservableObject, ClipboardDesktop {
         started = .now
         activity = FrameActivity()
         phase = .connecting
-        attemptedAgent = false
+        agentHintShown = false
         signedOut = false
         needsPassword = false
         let user = account.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -804,11 +777,14 @@ final class Viewer: ObservableObject, ClipboardDesktop {
 enum PaddedEntry {
     @MainActor static func main() {
         let arguments = Array(CommandLine.arguments.dropFirst())
-        if arguments.first == DomainAgent.flag {
-            DomainAgent.run(arguments: arguments)
-        } else {
-            PaddedApp.main()
+        if arguments.first == DomainAgent.flag { DomainAgent.run(); return }
+        #if !PADDED_TEST_APP
+        if let pair = try? ConsoleSession.domainPair() {
+            DomainAgent.setup(pair)
+            return
         }
+        #endif
+        PaddedApp.main()
     }
 }
 
@@ -853,18 +829,9 @@ struct PaddedApp: App {
                 Button("Odpoutat vstup") { workspace.focusedViewer?.detach() }
                     .keyboardShortcut(".", modifiers: .command)
                     .disabled(workspace.focusedViewer == nil)
-                Button("Odeslat ⌘Space do domény") {
-                    workspace.focusedViewer?.enqueue(.shortcut(key: 0x20, modifier: 0xffe7))
-                }.disabled(workspace.focusedViewer == nil)
                 if !accessibility.granted {
                     Button("Povolit systémové zkratky", action: AccessibilityPermission.request)
                 }
-                Button("Mission Control v doméně") {
-                    workspace.focusedViewer?.enqueue(.shortcut(key: 0xff52, modifier: 0xffe3))
-                }.disabled(workspace.focusedViewer == nil)
-                Button("Okna aplikace v doméně") {
-                    workspace.focusedViewer?.enqueue(.shortcut(key: 0xff54, modifier: 0xffe3))
-                }.disabled(workspace.focusedViewer == nil)
                 Divider()
                 Toggle("Nekomprimovaný obraz RAW pro nová připojení", isOn: $useRawFramebuffer)
                 Button("Otestovat místní schránku…", action: checkClipboard)

@@ -153,11 +153,11 @@ final class DesktopWindowController: NSObject, NSWindowDelegate {
         let strip = DesktopStrip(frame: NSRect(origin: .zero, size: area.size))
         let right = screen.auxiliaryTopRightArea
         let overlap: CGFloat = right == nil ? 0 : 16
-        let pixel = 1 / screen.backingScaleFactor
-        let menu = NSHostingView(rootView: root.stripMenu(height: area.height - pixel, overlap: overlap))
+        let bottomInset = 2 / screen.backingScaleFactor
+        let menu = NSHostingView(rootView: root.stripMenu(height: area.height - bottomInset, overlap: overlap))
         menu.safeAreaRegions = []
         menu.frame = NSRect(x: (right?.minX ?? area.maxX - 36) - area.minX - overlap,
-                            y: pixel, width: 36 + overlap, height: area.height - pixel)
+                            y: bottomInset, width: 36 + overlap, height: area.height - bottomInset)
         strip.addSubview(menu)
         panel.contentView = strip
         cameraPanel = panel
@@ -256,7 +256,8 @@ struct SessionDesktop: View {
         let fullscreen: Bool
 
         var body: some View {
-            DomainBadge(name: viewer.displayName, tint: viewer.tint, height: height, overlap: overlap)
+            DomainBadge(name: viewer.displayName, tint: viewer.tint, height: height, overlap: overlap,
+                        fullName: fullscreen && overlap == 0)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
                 .overlay {
@@ -297,7 +298,7 @@ struct SessionDesktop: View {
         return DesktopSurface(frame: image, enabled: viewer.controlling, fillsViewport: fullscreen,
                               accessibilityGranted: accessibility.granted,
                               send: viewer.enqueue, detach: viewer.detach, strip: viewer.displayStrip,
-                              fileDrop: accept, highlightDrop: { dropping = $0 }, commandTab: viewer.commandTab)
+                              fileDrop: accept, highlightDrop: { dropping = $0 })
     }
 
     var body: some View {
@@ -361,7 +362,7 @@ struct SessionDesktop: View {
                 }
             }
         }
-        .overlay(alignment: .topTrailing) {
+        .overlay(alignment: .top) {
             if fullscreen && viewer.displayStrip == nil { stripMenu(height: 28) }
         }
         .ignoresSafeArea(.container, edges: fullscreen ? .all : [])

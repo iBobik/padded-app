@@ -1,111 +1,124 @@
 import AppKit
+import ServiceManagement
 
-// Host and agent are two entry points of the same signed executable. Never
-// select an app by bundle ID: different builds can be installed side by side.
+// Register from the domain itself. Neither the host nor the login agent
+// runs as root. The host still needs a matching audit session, signed build
+// and a fresh challenge from the active framebuffer on every connection.
+@MainActor
 enum DomainAgent {
     static let flag = "--padded-domain-agent"
+    static let plist = "cz.poboril.padded.domain.plist"
+    private static let key = "agent.approvedHost"
+    private static var service: SMAppService { .agent(plistName: plist) }
 
-    struct Ticket: Equatable {
-        let hostAudit: UInt32
-        let targetAudit: UInt32
-        let targetUID: uid_t
-        let build: String
+    struct Approval: Codable, Equatable {
+        let host: DomainAccount.Identity
+        let domain: uid_t
 
-        init(pair: ConsoleSession.Pair, build: String) throws {
-            guard let target = pair.target, target.uid == pair.uid, target.uid != 0,
-                  target.uid != pair.host.uid, target.auditID != pair.host.auditID,
-                  !build.isEmpty else { throw ConsoleSession.Failure.unavailable }
-            hostAudit = pair.host.auditID
-            targetAudit = target.auditID
-            targetUID = target.uid
-            self.build = build
-        }
-
-        var arguments: [String] {
-            [DomainAgent.flag, String(hostAudit), String(targetAudit), String(targetUID), build]
+        func permits(_ pair: ConsoleSession.Pair, current: DomainAccount.Identity) -> Bool {
+            guard let target = pair.target else { return false }
+            return domain == target.uid && pair.uid == domain && host == current &&
+                host.uid == pair.host.uid && domain != host.uid && host.uid >= 501 &&
+                target.auditID != pair.host.auditID
         }
     }
 
-    enum Failure: LocalizedError {
-        case invalidBuild, launch, timeout
-        var errorDescription: String? {
-            switch self {
-            case .invalidBuild: "Nelze ověřit spuštěnou verzi Padded."
-            case .launch: "Agenta se nepodařilo spustit. Padded musí být dostupný i účtu domény."
-            case .timeout: "Agent se nepropojil. Zkontroluj, že je plocha domény viditelná a odemčená."
+    private static func host(_ pair: ConsoleSession.Pair) throws -> (String, DomainAccount.Identity) {
+        var pwd = passwd(), result: UnsafeMutablePointer<passwd>?
+        var buffer = [CChar](repeating: 0, count: 16384)
+        let size = buffer.count
+        guard getpwuid_r(pair.host.uid, &pwd, &buffer, size, &result) == 0, result != nil else {
+            throw ConsoleSession.Failure.unavailable
+        }
+        let name = String(cString: pwd.pw_name)
+        guard let identity = try DomainAccount.lookup(name), identity.uid == pair.host.uid else {
+            throw ConsoleSession.Failure.changed
+        }
+        return (name, identity)
+    }
+
+    static func setup(_ pair: ConsoleSession.Pair) {
+        let app = NSApplication.shared
+        app.setActivationPolicy(.regular)
+        app.activate(ignoringOtherApps: true)
+        do {
+            let (name, identity) = try host(pair)
+            let approval = Approval(host: identity, domain: geteuid())
+            guard approval.permits(pair, current: identity) else { throw ConsoleSession.Failure.changed }
+            let alert = NSAlert()
+            alert.messageText = "Povolit agenta v doméně \(NSUserName())?"
+            alert.informativeText = "Při přihlášení do této domény se spustí agent pro hostitele „\(name)“. Po ověření plochy propojí schránku, přenos souborů a volitelný zvuk. Povolení můžeš spravovat v Nastavení systému → Obecné → Přihlašovací položky a rozšíření."
+            let registered = service.status != .notRegistered && service.status != .notFound
+            alert.addButton(withTitle: registered ? "Obnovit registraci" : "Povolit při přihlášení")
+            alert.addButton(withTitle: "Zrušit")
+            if registered { alert.addButton(withTitle: "Odebrat registraci") }
+            let choice = alert.runModal()
+            guard choice != .alertSecondButtonReturn else { return }
+            guard try ConsoleSession.domainPair() == pair, try host(pair).1 == identity else {
+                throw ConsoleSession.Failure.changed
             }
+            if registered {
+                try service.unregister()
+                UserDefaults.standard.removeObject(forKey: key)
+            }
+            guard choice == .alertFirstButtonReturn else { return }
+            UserDefaults.standard.set(try JSONEncoder().encode(approval), forKey: key)
+            guard UserDefaults.standard.synchronize() else { throw CocoaError(.fileWriteUnknown) }
+            do { try service.register() }
+            catch {
+                UserDefaults.standard.removeObject(forKey: key)
+                let fallback = NSAlert()
+                fallback.messageText = "macOS nepovolil registraci agenta"
+                fallback.informativeText = error.localizedDescription
+                fallback.addButton(withTitle: "Spustit jen pro tuto relaci")
+                fallback.addButton(withTitle: "Zrušit")
+                guard fallback.runModal() == .alertFirstButtonReturn,
+                      try ConsoleSession.domainPair() == pair, try host(pair).1 == identity,
+                      let hash = ClipboardChannel.buildHash else { return }
+                app.setActivationPolicy(.accessory)
+                Task {
+                    await listen(pair, hash: hash)
+                    app.terminate(nil)
+                }
+                app.run()
+                return
+            }
+            if service.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
+        } catch { NSAlert(error: error).runModal() }
+    }
+
+    static func run() {
+        guard let data = UserDefaults.standard.data(forKey: key),
+              let approval = try? JSONDecoder().decode(Approval.self, from: data),
+              approval.domain == geteuid(), service.status == .enabled,
+              let hash = ClipboardChannel.buildHash else { return }
+        let app = NSApplication.shared
+        app.setActivationPolicy(.accessory)
+        Task {
+            // launchd may start us before the virtual login has completed.
+            while !Task.isCancelled {
+                if let pair = try? ConsoleSession.domainPair(), let identity = try? host(pair).1,
+                   approval.permits(pair, current: identity) {
+                    await listen(pair, hash: hash)
+                }
+                try? await Task.sleep(for: .seconds(5))
+            }
+            app.terminate(nil)
         }
+        app.run()
     }
 
-    // Arguments are separate osascript parameters, never AppleScript source.
-    // Only the system session switch and privilege drop run as administrator.
-    // Launch Services opens the app as the target user in their GUI bootstrap.
-    static let launchScript = """
-    on run argv
-        set targetUID to item 1 of argv
-        set cmd to "/bin/launchctl asuser " & quoted form of targetUID & " /usr/bin/sudo -n -H -u " & quoted form of ("#" & targetUID) & " -- /usr/bin/open -n -g " & quoted form of (item 2 of argv) & " --args"
-        repeat with arg in items 3 thru -1 of argv
-            set cmd to cmd & " " & quoted form of (contents of arg)
-        end repeat
-        try
-            do shell script cmd with administrator privileges with prompt "Spustit agenta Padded v přihlášené doméně"
-        on error number -128
-            return "cancelled"
-        end try
-        return "started"
-    end run
-    """
-
-    static func launch(_ pair: ConsoleSession.Pair) async throws {
-        guard let hash = ClipboardChannel.buildHash else { throw Failure.invalidBuild }
-        let ticket = try Ticket(pair: pair, build: hash)
-        let path = Bundle.main.bundleURL.resolvingSymlinksInPath().path
-        guard path.hasPrefix("/"), path.hasSuffix(".app") else { throw Failure.invalidBuild }
-        try Task.checkCancellation()
-        try pair.check()
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
-        process.arguments = ["-e", launchScript, String(ticket.targetUID), path] + ticket.arguments
-        let pipe = Pipe()
-        process.standardOutput = pipe
-        process.standardError = FileHandle.nullDevice
-        try process.run()
-        let result = await Task.detached {
-            process.waitUntilExit()
-            return String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
-                .trimmingCharacters(in: .whitespacesAndNewlines)
-        }.value
-        try Task.checkCancellation()
-        if result == "cancelled" { throw CancellationError() }
-        guard process.terminationStatus == 0, result == "started" else { throw Failure.launch }
-    }
-
-    @MainActor
-    static func run(arguments: [String]) {
-        guard let pair = try? ConsoleSession.domainPair(), let hash = ClipboardChannel.buildHash,
-              let ticket = try? Ticket(pair: pair, build: hash), ticket.arguments == arguments else { return }
-        // The socket's own lock only covers accept. Keep this lock through
-        // verification and transfer so a repeated launch cannot create a peer.
+    private static func listen(_ pair: ConsoleSession.Pair, hash: String) async {
+        guard let target = pair.target else { return }
         let lock = FileManager.default.temporaryDirectory
-            .appendingPathComponent("cz.poboril.padded.agent.\(ticket.targetAudit).\(hash)").path
+            .appendingPathComponent("cz.poboril.padded.agent.\(target.auditID).\(hash)").path
         let fd = Darwin.open(lock, O_CREAT | O_EXLOCK | O_NONBLOCK | O_CLOEXEC | O_NOFOLLOW, 0o600)
         guard fd >= 0 else { return }
         defer { close(fd) }
-        let application = NSApplication.shared
-        application.setActivationPolicy(.accessory)
-        Task {
-            // Keep the authorized process in this exact login session after
-            // VNC closes. Each new socket needs its own peer and QR checks.
-            // No clipboard, capture or QR panel is kept between connections.
-            var reconnect = false
-            repeat {
-                let receiver = ClipboardReceiver()
-                try? await receiver.serve(pair, reconnect: reconnect)
-                guard receiver.authenticated else { break }
-                reconnect = true
-            } while !Task.isCancelled && (try? ConsoleSession.domainPair()) == pair
-            application.terminate(nil)
+        while !Task.isCancelled, (try? ConsoleSession.domainPair()) == pair {
+            let receiver = ClipboardReceiver()
+            try? await receiver.serve(pair)
+            if !receiver.authenticated { try? await Task.sleep(for: .seconds(1)) }
         }
-        application.run()
     }
 }

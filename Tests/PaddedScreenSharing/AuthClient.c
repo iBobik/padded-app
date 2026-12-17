@@ -34,6 +34,7 @@ int main(int argc, char **argv)
     assert(!selected || terminal_mac_virtual_session(client));
     if (selected) {
         assert(HandleRFBServerMessage(client)); /* drag with multiple chunks */
+        assert(HandleRFBServerMessage(client)); /* opaque Apple clipboard offer */
         assert(HandleRFBServerMessage(client)); /* empty drag */
         assert(HandleRFBServerMessage(client)); /* following Apple NOP */
         assert(!HandleRFBServerMessage(client)); /* excessive size */

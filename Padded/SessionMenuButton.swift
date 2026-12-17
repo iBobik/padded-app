@@ -67,20 +67,15 @@ struct SessionMenuButton: NSViewRepresentable {
                 if viewer.agentStatus == .connected { viewer.audioEnabled.toggle() }
             }
             add(menu, "Oprávnění zvuku v doméně…") { viewer.openAudioSettings() }
+        } else if viewer.agentStatus == .disconnected {
+            add(menu, "Jak propojit doménu bez hesla správce…") {
+                let alert = NSAlert()
+                alert.messageText = "Jednorázové nastavení v doméně"
+                alert.informativeText = "Ve Finderu uvnitř domény otevři tuto stejnou aplikaci a povol spuštění při přihlášení:\n\n\(Bundle.main.bundlePath)\n\nPadded se potom připojí automaticky."
+                alert.runModal()
+            }
         }
         menu.addItem(.separator())
-        let keys = submenu("Klávesnice")
-        add(keys, "Přepínat aplikace ⌘Tab v doméně", checked: viewer.commandTab) { viewer.commandTab.toggle() }
-        if viewer.commandTab, let surface = desktopWindow()?.firstResponder as? DesktopView,
-           !surface.tabCaptureAvailable {
-            add(keys, "⌘Tab není zachycený · ověřit Zpřístupnění…") { AccessibilityPermission.request() }
-        }
-        add(keys, "Přepnout aplikaci v doméně · ⌘Tab") { viewer.enqueue(.shortcut(key: 0xff09, modifier: 0xffe7)) }
-        add(keys, "Spotlight v doméně · ⌘Mezerník") { viewer.enqueue(.shortcut(key: 0x20, modifier: 0xffe7)) }
-        add(keys, "Mission Control v doméně · ⌃↑") { viewer.enqueue(.shortcut(key: 0xff52, modifier: 0xffe3)) }
-        add(keys, "Okna aplikace v doméně · ⌃↓") { viewer.enqueue(.shortcut(key: 0xff54, modifier: 0xffe3)) }
-        add(keys, "Odpoutat vstup · ⌘. nebo ⌃⌥Esc") { viewer.detach() }
-        add(keys, "Přepnout celou obrazovku · ⌃⌥F") { desktopWindow()?.toggleFullScreen(nil) }
         let scale = submenu("Rozlišení celé obrazovky")
         for profile in DisplayProfile.allCases {
             add(scale, profile.title, checked: profile == viewer.displayProfile) { viewer.displayProfile = profile }

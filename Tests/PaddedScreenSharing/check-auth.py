@@ -85,6 +85,7 @@ def select_session(peer, case, openssl, session):
     assert receive(peer, 8) == bytes([13, 1, 0, 0, 0, 0, 0, 0])
     assert receive(peer, 8) == bytes([21, 0, 0, 0, 0, 0, 0, 0])
     peer.sendall(struct.pack("!BII", 32, 123, 8201) + b"\xfe" * 8201
+                 + struct.pack("!BBHIII", 31, 1, 0, 123, 0xffffffff, 7) + b"ignored"
                  + struct.pack("!BII", 32, 123, 0) + b"\x07"
                  + struct.pack("!BII", 32, 124, 0xffffffff))
     return "virtual session selected"
