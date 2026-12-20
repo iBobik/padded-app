@@ -144,13 +144,32 @@ shoda s `26B131` není zaručena. Disk, účty a změny služby zaniknou s VM.
   V Limě pomohlo vypnout a zapnout Sdílení obrazovky v GUI. `Setup Assistant`
   znamená nedokončené první přihlášení B. V obou případech není prokázán
   bezobslužný průchod.
+- Po každém připojení sonda pod účtem A volá stejný `AgentLaunch.start`
+  jako aplikace. `Agent launch status: 0` je pouze výsledek zavedení úlohy.
+  `PASS: agent UID, audit session and code in B` navíc dokládá, že klient
+  ověřil protistranu na socketu podle UID, auditního ID a CDHash sondy.
+  Sonda vyžaduje také zprávu `hello` od agenta. Tím kontrolu ukončí
+  před potvrzením QR a přístupem ke schránce. Záznam `receiver transport`
+  po tomto odpojení je očekávaný. Vypršení čekání na socket označuje
+  `INCOMPLETE: agent` a test selže.
 - `PASS: Codemagic A/B session check` nyní vyžaduje tři průchody (první
   připojení a dvě opakování). Při opakování kontroluje pohyb ukazatele v B
   na dvě místa před klikem. Vždy vyžaduje novou značku B při 1280 × 800,
   potvrzení kliku před odesláním `x`, příjem `x` v B, nulu v okně A a stejná auditní ID po
-  odpojení. Pokud je v logu `INCOMPLETE`, první obraz dorazil až po
+  odpojení. Pokud je v logu `INCOMPLETE: no full frame`, první obraz dorazil až po
   explicitním opětovném připojení. Pro ověření opakovatelnosti spusť
   stejný balíček znovu na nové VM.
 
 Test nepoužívá Touch ID, neautomatizuje tlačítka aplikace a vynechává
 experiment s přetažením souboru z lokálního testu.
+
+### Automatický agent, 20. 12. 2026
+
+Na `26B123` v `6b2849586ab779f54a44a34f` nestačil návratový kód 0
+ke spojení do pěti sekund. V `6b2849fb6ab779f54a44a395` se spojení
+podařilo po reconnectu, třetí přihlášení ke Sdílení selhalo. Po změně
+sondy na souběžné čekání s obrazem a použití standardního plánování
+úlohy prošel `6b284aa96ab779f54a44a3fa` (`PASS: Codemagic A/B session
+check (71s)`). První ověření agenta trvalo 40,16 s, další 1,15 a 1,13 s.
+Příčina prvního zpoždění není doložená. Všechny tři průchody potvrdily
+obraz i vstup v B a kontinuitu A. VM byly po zkouškách ukončeny.

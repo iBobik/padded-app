@@ -406,14 +406,6 @@ struct SessionDesktop: View {
                 Text(message).foregroundStyle(.white).padding(10)
                     .background(.black.opacity(0.85), in: RoundedRectangle(cornerRadius: 10))
                     .padding(.bottom, 60).allowsHitTesting(false)
-            } else if viewer.offerAgentSetup && viewer.agentStatus == .disconnected && viewer.controlling && !dropping {
-                HStack(spacing: 12) {
-                    Label("Schránka a soubory jsou volitelné.", systemImage: "doc.on.clipboard")
-                    Button("Propojit bez správce…", action: viewer.explainAgentSetup)
-                    Button("Skrýt", action: viewer.dismissAgentSetup)
-                        .help("Návod zůstane v nabídce domény.")
-                }.padding(12).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
-                    .padding(.bottom, 30)
             }
         }
         .onAppear {

@@ -98,6 +98,12 @@ actor Connection {
                 try trust.confirm(attempt)
                 try await finishOpening()
                 try Task.checkCancellation()
+                #if !PADDED_TEST_APP && !PADDED_LIVE_INPUT_CHECK
+                let pair = try await clipboardPair()
+                Task.detached {
+                    _ = try? AgentLaunch.start(account, identity: target, pair: pair, password: secret)
+                }
+                #endif
             } catch {
                 await close()
                 throw error
@@ -429,32 +435,6 @@ final class Viewer: ObservableObject, ClipboardDesktop {
             }
         }
     }
-    @Published private(set) var offerAgentSetup = false
-    private var agentHintKey: String? { loginIdentity.map { "agentHintDismissed.\($0.uuid)" } }
-
-    func dismissAgentSetup() {
-        if let agentHintKey { UserDefaults.standard.set(true, forKey: agentHintKey) }
-        offerAgentSetup = false
-    }
-
-    func explainAgentSetup() {
-        guard agentStatus == .disconnected, presenting else { return }
-        detach()
-        let alert = NSAlert()
-        alert.messageText = "Propojit schránku a soubory · \(account)"
-        alert.informativeText = """
-        1. Ve Finderu uvnitř domény \(account) stiskni ⇧⌘G a otevři stejnou aplikaci:
-
-        \(Bundle.main.bundlePath)
-
-        2. Zkontroluj, že jako hostitel je uveden účet „\(NSUserName())“. Zvol Povolit při přihlášení nebo Jen pro tuto relaci.
-
-        Pokud macOS žádá schválení, povol Padded v doméně v Obecné → Přihlašovací položky a rozšíření. Propojení se naváže automaticky. Heslo správce do domény nezadávej.
-        """
-        alert.addButton(withTitle: "Zpět na plochu")
-        alert.runModal()
-        if desktopWindow?.isKeyWindow == true { attach() }
-    }
     @Published var displayStrip: DesktopStrip?
     @Published private(set) var notice: String?
     private var queuedPaste: ClipboardPaste?
@@ -522,7 +502,6 @@ final class Viewer: ObservableObject, ClipboardDesktop {
         clipboard?.stop()
         clipboard = nil
         agentStatus = .disconnected
-        offerAgentSetup = false
         audioEnabled = false
         pending.removeAll { if case .paste = $0 { return true }; return false }
     }
@@ -530,13 +509,6 @@ final class Viewer: ObservableObject, ClipboardDesktop {
     func agentStatusChanged(_ status: AgentStatus) {
         if status == .disconnected && audioEnabled { audioEnabled = false }
         if agentStatus != status { agentStatus = status }
-        #if !PADDED_TEST_APP && !PADDED_LIVE_INPUT_CHECK
-        if status == .connected { dismissAgentSetup() }
-        if status == .disconnected, !offerAgentSetup, clipboardFocused, let agentHintKey,
-           !UserDefaults.standard.bool(forKey: agentHintKey) {
-            offerAgentSetup = true
-        }
-        #endif
     }
     private func reportPasteError(_ error: Error) {
         let message = switch error {
@@ -811,13 +783,7 @@ final class Viewer: ObservableObject, ClipboardDesktop {
 enum PaddedEntry {
     @MainActor static func main() {
         let arguments = Array(CommandLine.arguments.dropFirst())
-        if arguments.first == DomainAgent.flag { DomainAgent.run(); return }
-        #if !PADDED_TEST_APP
-        if let pair = try? ConsoleSession.domainPair() {
-            DomainAgent.setup(pair)
-            return
-        }
-        #endif
+        if DomainAgent.handleLaunch(arguments) { return }
         PaddedApp.main()
     }
 }

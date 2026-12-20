@@ -67,8 +67,6 @@ struct SessionMenuButton: NSViewRepresentable {
                 if viewer.agentStatus == .connected { viewer.audioEnabled.toggle() }
             }
             add(menu, "Oprávnění zvuku v doméně…") { viewer.openAudioSettings() }
-        } else if viewer.agentStatus == .disconnected {
-            add(menu, "Jak propojit doménu bez hesla správce…", action: viewer.explainAgentSetup)
         }
         menu.addItem(.separator())
         let scale = submenu("Rozlišení celé obrazovky")

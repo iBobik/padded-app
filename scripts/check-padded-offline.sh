@@ -27,6 +27,6 @@ xcrun swiftc -parse-as-library Padded/DomainConfirmation.swift \
 
 xcrun clang -Wall -Wextra -Werror -c Padded/ClipboardFiles.c -o "$work/files.o"
 xcrun swiftc -parse-as-library -lbsm -import-objc-header Padded/ClipboardFiles.h "$work/files.o" \
-  Padded/Clipboard*.swift Padded/ConsoleSession.swift Padded/DomainAccount.swift Padded/DomainAgent.swift Padded/DomainAudio.swift \
+  Padded/Clipboard*.swift Padded/ConsoleSession.swift Padded/DomainAccount.swift Padded/AgentLaunch.swift Padded/DomainAgent.swift Padded/DomainAudio.swift \
   Tests/PaddedDomainAgent/ClipboardChecks.swift -o "$work/clipboard"
 "$work/clipboard"

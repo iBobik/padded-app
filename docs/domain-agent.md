@@ -4,13 +4,13 @@
 
 Padded používá VNC pro obraz a vstup. Funkce, které potřebují přístup k AppKitu nebo souborům účtu domény, obsluhuje malý `PaddedDomainAgent` v jeho grafické relaci. Prvními funkcemi jsou schránka a výslovný přenos souborů. Agent je běžný uživatelský proces; Padded ani agent kvůli přenosu nemění oprávnění domovských adresářů.
 
-### První připojení bez hesla správce
+### Automatické spuštění při připojení
 
-Po připojení můžeš používat plochu i bez agenta. Nabídka **Propojit bez správce…** ukáže postup, **Skrýt** ji pro toto UUID domény schová. Návod zůstane dostupný v nabídce štítku. Ve Finderu **uvnitř domény** otevři stejnou kopii Padded jako na hostiteli (⇧⌘G). Oba účty musí mít k aplikaci přístup, typicky v `/Applications`.
+Po úspěšném připojení Padded automaticky spouští agenta pro nové i existující domény. Oba účty potřebují přístup ke stejné aplikaci, typicky v `/Applications`. Stav ukazuje nabídka štítku domény. Při nedostupnosti agenta zůstává plocha použitelná.
 
-Zkontroluj jméno hostitele. **Jen pro tuto relaci** spustí agenta bez registrace, dokud trvá stejná dvojice přihlášených relací macOS. Odpojení obrazu neznamená odhlášení. **Povolit při přihlášení** registruje agenta i pro další přihlášení. Pokud macOS požaduje schválení, otevře se nastavení přihlašovacích položek. Už registrovaného agenta lze obnovit nebo odebrat opětovným otevřením aplikace v doméně.
+Hostitel znovu ověří místní účet a dvojici relací a použije heslo domény už odemčené pro připojení. Předá ho soukromou rourou a pseudoterminálem programu `su` bez další výzvy uživateli. Heslo není v argumentech, prostředí ani v manifestu. Touch ID slouží k původnímu odemčení v Padded. Administrátorskou autorizaci vytvoření účtu dál zajišťuje macOS.
 
-`SMAppService.agent` registruje LaunchAgent v účtu, který souhlas udělil. Při dalším přihlášení ho spouští `launchd` v relaci Aqua tohoto účtu. Hostitel nemusí spouštět příkaz s oprávněním správce. Samotné Touch ID v hostitelské aplikaci nedává oprávnění spustit proces pod jiným UID. Při chybě registrace lze povolit běh jen pro aktuální relaci.
+Pod UID domény zavede `launchctl bootstrap` do `gui/UID` dočasnou úlohu pro Aqua. Po načtení se manifest smaže. Název úlohy obsahuje auditní ID obou relací a hash sestavení. Při opakovaném připojení se existující úloha aktivuje přes `kickstart`. Odpojení obrazu neznamená odhlášení. Při odhlášení domény úloha zaniká; další připojení ji vytvoří znovu. Původní manifest `SMAppService` zůstává v balíčku pro odstranění starších registrací.
 
 ## Experimentální zvuk
 
@@ -53,7 +53,7 @@ Zámek v soukromém dočasném adresáři domény omezuje agenta na jednu instan
 
 Vlastník potvrdil obousměrný přenos textu a vložení PNG souboru z hostitele do domény v předchozí verzi. Nový obousměrný přenos souborů a adresářů ověřuje test na pojmenovaných schránkách se stejným UID, včetně prázdných složek, více položek a odmítnutí úniku z cílového adresáře. Živé vložení ve Finderu mezi účty vyžaduje samostatné ověření.
 
-Offline testy používají pojmenované schránky, syntetický QR kód a `socketpair`. Kontrolují manifest a vazbu na schváleného hostitele. Registrace, spuštění po přihlášení a chování po aktualizaci aplikace čekají na ověření v macOS.
+Offline testy používají pojmenované schránky, syntetický QR kód a `socketpair`. Kontrolují odmítnutí záměny UID a auditních relací. Živá sonda v Codemagic kontroluje identitu agenta přes socket odděleně od obrazu a vstupu. Neověřuje Touch ID, migraci staré registrace ani aktualizaci aplikace.
 
 13. 12. 2026: Jednorázová zkouška `ClipboardChannel` a `DomainClipboard` mezi skutečnými grafickými relacemi `padded` a `test` na pojmenovaných schránkách prošla. Oba konce ověřily UID, auditní ID a CDHash. Přenos textu s emoji a HTML do `test` byl potvrzen bez zpětné kopie, opačným směrem prošel bajtově shodný PNG. Oba procesy spouštěly stejnou binárku ve sdíleném umístění; s kopií v soukromém adresáři protistrany selhalo vyhledání jejího kódu. Zkouška měla explicitní dvojici relací a nepoužívala VNC, QR vazbu ani skutečné ⌘V.
 

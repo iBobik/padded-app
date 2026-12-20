@@ -39,7 +39,7 @@ enum DomainAccount {
         return identity
     }
 
-    static func localRecord(_ name: String) throws -> (record: ODRecord, identity: Identity)? {
+    static func localRecord(_ name: String, allowSelf: Bool = false) throws -> (record: ODRecord, identity: Identity)? {
         try validate(name)
         var pwd = passwd(), result: UnsafeMutablePointer<passwd>?
         var buffer = [CChar](repeating: 0, count: 16384)
@@ -50,7 +50,7 @@ enum DomainAccount {
             guard lstat("/Users/\(name)", &info) == -1, errno == ENOENT else { throw Failure.unavailable }
             return nil
         }
-        guard pwd.pw_uid >= 501, pwd.pw_uid != geteuid(), String(cString: pwd.pw_name) == name else {
+        guard pwd.pw_uid >= 501, allowSelf || pwd.pw_uid != geteuid(), String(cString: pwd.pw_name) == name else {
             throw Failure.unavailable
         }
         let node = try ODNode(session: ODSession.default(), type: ODNodeType(kODNodeTypeLocalNodes))

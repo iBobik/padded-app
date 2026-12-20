@@ -51,6 +51,7 @@ fi
 admin install -m 644 -o "$host" /dev/null challenge
 admin install -m 644 -o paddedb /dev/null response
 admin install -m 644 -o paddedb /dev/null motion
+admin install -m 644 -o paddedb /dev/null agent.log
 code=$(od -An -N4 -tu4 /dev/urandom | tr -d ' ')
 for uid in "$a" "$b"; do
   admin install -m 644 -o "$uid" /dev/null "$uid.log"
@@ -112,6 +113,10 @@ for ((i=0; i<limit; i++)); do
   sleep 1
 done
 cat "$a.log" "$b.log"
+if [[ ${1:-} == --codemagic ]]; then
+  cat agent.log
+  admin launchctl print "gui/$b" | grep 'cz.poboril.padded.session' || true
+fi
 reported=yes
 if grep -q '^Session offer: stage=5 flags=95 ' "$a.log"; then
   echo 'FAIL: unsupported session offer after authentication (also seen in Lima with launchctl alone).'

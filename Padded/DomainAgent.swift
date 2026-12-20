@@ -1,118 +1,50 @@
 import AppKit
 import ServiceManagement
 
-// Register from the domain itself. Neither the host nor the login agent
-// runs as root. The host still needs a matching audit session, signed build
-// and a fresh challenge from the active framebuffer on every connection.
 @MainActor
 enum DomainAgent {
-    static let flag = "--padded-domain-agent"
-    static let plist = "cz.poboril.padded.domain.plist"
-    private static let key = "agent.approvedHost"
-    private static var service: SMAppService { .agent(plistName: plist) }
-
-    struct Approval: Codable, Equatable {
-        let host: DomainAccount.Identity
-        let domain: uid_t
-
-        func permits(_ pair: ConsoleSession.Pair, current: DomainAccount.Identity) -> Bool {
-            guard let target = pair.target else { return false }
-            return domain == target.uid && pair.uid == domain && host == current &&
-                host.uid == pair.host.uid && domain != host.uid && host.uid >= 501 &&
-                target.auditID != pair.host.auditID
+    // Keep the old bundle manifest only so existing registrations can retire.
+    private static func retireLoginItem() {
+        let service = SMAppService.agent(plistName: "cz.poboril.padded.domain.plist")
+        if service.status == .enabled || service.status == .requiresApproval {
+            try? service.unregister()
         }
+        UserDefaults.standard.removeObject(forKey: "agent.approvedHost")
     }
 
-    private static func host(_ pair: ConsoleSession.Pair) throws -> (String, DomainAccount.Identity) {
-        var pwd = passwd(), result: UnsafeMutablePointer<passwd>?
-        var buffer = [CChar](repeating: 0, count: 16384)
-        let size = buffer.count
-        guard getpwuid_r(pair.host.uid, &pwd, &buffer, size, &result) == 0, result != nil else {
-            throw ConsoleSession.Failure.unavailable
+    static func handleLaunch(_ arguments: [String]) -> Bool {
+        if arguments.first == "--padded-domain-agent" {
+            retireLoginItem()
+            return true
         }
-        let name = String(cString: pwd.pw_name)
-        guard let identity = try DomainAccount.lookup(name), identity.uid == pair.host.uid else {
-            throw ConsoleSession.Failure.changed
-        }
-        return (name, identity)
-    }
-
-    static func setup(_ pair: ConsoleSession.Pair) {
-        let app = NSApplication.shared
-        app.setActivationPolicy(.regular)
-        app.activate(ignoringOtherApps: true)
+        guard arguments.first == AgentLaunch.prepare || arguments.first == AgentLaunch.flag else { return false }
         do {
-            let (name, identity) = try host(pair)
-            let approval = Approval(host: identity, domain: geteuid())
-            guard approval.permits(pair, current: identity) else { throw ConsoleSession.Failure.changed }
-            let alert = NSAlert()
-            alert.messageText = "Povolit agenta v doméně \(NSUserName())?"
-            alert.informativeText = "Propojíš schránku, soubory a volitelný zvuk s účtem „\(name)“. Agent běží pod účtem \(NSUserName()), bez hesla správce. Samotná plocha funguje i bez něj."
-            let registered = service.status != .notRegistered && service.status != .notFound
-            alert.addButton(withTitle: registered ? "Obnovit registraci" : "Povolit při přihlášení")
-            alert.addButton(withTitle: "Zrušit")
-            alert.addButton(withTitle: registered ? "Odebrat registraci" : "Jen pro tuto relaci")
-            let choice = alert.runModal()
-            guard choice != .alertSecondButtonReturn else { return }
-            guard try ConsoleSession.domainPair() == pair, try host(pair).1 == identity else {
-                throw ConsoleSession.Failure.changed
+            let ticket = try AgentLaunch.decode(arguments)
+            if arguments.first == AgentLaunch.prepare { exit(try ticket.bootstrap(arguments[1])) }
+            #if PADDED_CODEMAGIC
+            setbuf(stdout, nil)
+            print("Agent: decoded launch, uid \(geteuid())")
+            #endif
+            let pair = try ConsoleSession.domainPair()
+            guard ticket.matches(pair), try DomainAccount.lookup(ticket.hostName) == ticket.host,
+                  let hash = ClipboardChannel.buildHash else { throw ConsoleSession.Failure.changed }
+            let app = NSApplication.shared
+            app.setActivationPolicy(.accessory)
+            #if !PADDED_LIVE_INPUT_CHECK
+            retireLoginItem()
+            #endif
+            Task {
+                await listen(pair, hash: hash)
+                app.terminate(nil)
             }
-            if registered {
-                try service.unregister()
-                UserDefaults.standard.removeObject(forKey: key)
-            } else if choice == .alertThirdButtonReturn {
-                try runOnce(pair, identity: identity)
-                return
-            }
-            guard choice == .alertFirstButtonReturn else { return }
-            UserDefaults.standard.set(try JSONEncoder().encode(approval), forKey: key)
-            guard UserDefaults.standard.synchronize() else { throw CocoaError(.fileWriteUnknown) }
-            do { try service.register() }
-            catch {
-                UserDefaults.standard.removeObject(forKey: key)
-                let fallback = NSAlert()
-                fallback.messageText = "macOS nepovolil registraci agenta"
-                fallback.informativeText = error.localizedDescription
-                fallback.addButton(withTitle: "Spustit jen pro tuto relaci")
-                fallback.addButton(withTitle: "Zrušit")
-                if fallback.runModal() == .alertFirstButtonReturn { try runOnce(pair, identity: identity) }
-                return
-            }
-            if service.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
-        } catch { NSAlert(error: error).runModal() }
-    }
-
-    private static func runOnce(_ pair: ConsoleSession.Pair, identity: DomainAccount.Identity) throws {
-        guard try ConsoleSession.domainPair() == pair, try host(pair).1 == identity,
-              let hash = ClipboardChannel.buildHash else { throw ConsoleSession.Failure.changed }
-        let app = NSApplication.shared
-        app.setActivationPolicy(.accessory)
-        Task {
-            await listen(pair, hash: hash)
-            app.terminate(nil)
+            app.run()
+        } catch {
+            #if PADDED_CODEMAGIC
+            print("Agent: rejected launch \(error)")
+            #endif
+            exit(8)
         }
-        app.run()
-    }
-
-    static func run() {
-        guard let data = UserDefaults.standard.data(forKey: key),
-              let approval = try? JSONDecoder().decode(Approval.self, from: data),
-              approval.domain == geteuid(), service.status == .enabled,
-              let hash = ClipboardChannel.buildHash else { return }
-        let app = NSApplication.shared
-        app.setActivationPolicy(.accessory)
-        Task {
-            // launchd may start us before the virtual login has completed.
-            while !Task.isCancelled {
-                if let pair = try? ConsoleSession.domainPair(), let identity = try? host(pair).1,
-                   approval.permits(pair, current: identity) {
-                    await listen(pair, hash: hash)
-                }
-                try? await Task.sleep(for: .seconds(5))
-            }
-            app.terminate(nil)
-        }
-        app.run()
+        return true
     }
 
     private static func listen(_ pair: ConsoleSession.Pair, hash: String) async {
@@ -120,11 +52,19 @@ enum DomainAgent {
         let lock = FileManager.default.temporaryDirectory
             .appendingPathComponent("cz.poboril.padded.agent.\(target.auditID).\(hash)").path
         let fd = Darwin.open(lock, O_CREAT | O_EXLOCK | O_NONBLOCK | O_CLOEXEC | O_NOFOLLOW, 0o600)
+        #if PADDED_CODEMAGIC
+        print("Agent: session \(target.auditID), lock \(fd), errno \(errno)")
+        #endif
         guard fd >= 0 else { return }
         defer { close(fd) }
         while !Task.isCancelled, (try? ConsoleSession.domainPair()) == pair {
             let receiver = ClipboardReceiver()
-            try? await receiver.serve(pair)
+            do { try await receiver.serve(pair) }
+            catch {
+                #if PADDED_CODEMAGIC
+                print("Agent: receiver \(error), errno \(errno)")
+                #endif
+            }
             if !receiver.authenticated { try? await Task.sleep(for: .seconds(1)) }
         }
     }

@@ -180,6 +180,24 @@ private enum Probe {
             print("Connected: A audit \(session.host.auditID), B audit \(target.auditID)")
             let size = WindowResolution(size: CGSize(width: 1280, height: 800), scale: 1)!
             guard await client.resize(size, requireFrame: false) == .sent else { throw Failure.resize }
+            #if PADDED_CODEMAGIC
+            let agent = Task.detached {
+                let start = ContinuousClock.now
+                let status = try AgentLaunch.start(account, identity: identity, pair: session, password: secret)
+                print("Agent launch status: \(status)")
+                while .now < start.advanced(by: .seconds(45)) {
+                    if let socket = try? ClipboardChannel.open(session, listening: false) {
+                        defer { socket.cancel() }
+                        guard try socket.receive().op == .hello else { throw ClipboardChannel.Failure.protocolError }
+                        print("PASS: agent UID, audit session and code in B after \(start.duration(to: .now))")
+                        return
+                    }
+                    try await Task.sleep(for: .milliseconds(200))
+                }
+                print("INCOMPLETE: agent UID, audit session and code in B")
+                throw ClipboardChannel.Failure.transport
+            }
+            #endif
             // Never arm a reconnect with a cached frame or stale acknowledgement.
             var bits = UInt32.random(in: .min ... .max)
             while !usedMarkers.insert(bits).inserted { bits = UInt32.random(in: .min ... .max) }
@@ -207,6 +225,9 @@ private enum Probe {
             }
             // Exercise the same explicit reconnect offered by the UI. Never
             // retry authentication failures or send input on an unverified image.
+            #if PADDED_CODEMAGIC
+            try await agent.value
+            #endif
             if allowLogin && lastSize.isEmpty {
                 print("INCOMPLETE: no full frame on initial login; testing explicit reconnect")
                 await client.close()
@@ -310,6 +331,9 @@ private enum Probe {
 @main
 struct SessionCheck {
     @MainActor static func main() {
+        #if PADDED_CODEMAGIC
+        if DomainAgent.handleLaunch(Array(CommandLine.arguments.dropFirst())) { return }
+        #endif
         guard CommandLine.arguments.count == 3,
               CommandLine.arguments[1].hasPrefix("/Users/Shared/padded-vm."),
               UInt32(CommandLine.arguments[2]) != nil else { exit(2) }
