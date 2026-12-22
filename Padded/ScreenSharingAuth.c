@@ -24,6 +24,8 @@ static __thread const char *padded_auth_error;
 static __thread int padded_missing_proof;
 int padded_rfb_missing_proof(void) { return padded_missing_proof; }
 static __thread int padded_peer_closed;
+static __thread int padded_timed_out, padded_banner_timeout;
+int padded_rfb_banner_timeout(void) { return padded_banner_timeout; }
 const char *padded_rfb_auth_error(void) { return padded_auth_error; }
 
 static int padded_auth_diagnostics(void)
@@ -44,11 +46,17 @@ static int padded_wait(int socket, short events, uint64_t deadline)
     for (;;) {
         uint64_t now = tm_monotonic_microseconds();
         if (!now) return padded_io_failure("clock unavailable");
-        if (now >= deadline) return padded_io_failure("deadline expired");
+        if (now >= deadline) {
+            padded_timed_out = 1;
+            return padded_io_failure("deadline expired");
+        }
         struct pollfd fd = { .fd = socket, .events = events };
         int ready = poll(&fd, 1, (int)((deadline - now + 999) / 1000));
         if (ready < 0 && errno == EINTR) continue;
-        if (ready == 0) return padded_io_failure("deadline expired");
+        if (ready == 0) {
+            padded_timed_out = 1;
+            return padded_io_failure("deadline expired");
+        }
         if (ready < 0) return padded_io_failure("poll failed");
         if (fd.revents & events) return 1;
         padded_peer_closed = (fd.revents & POLLHUP) != 0;
@@ -123,9 +131,11 @@ int padded_rfb_read_host_key(rfbClient *client, uint8_t der[PADDED_KEY_SIZE])
     char banner[12];
     uint8_t count, offered[255], reply[301];
     int socket = client->sock;
-    uint64_t deadline = tm_monotonic_microseconds() + 5000000;
+    uint64_t deadline = tm_monotonic_microseconds() + 15000000;
+    padded_timed_out = padded_banner_timeout = 0;
     padded_peer_closed = 0;
     if (!padded_read(socket, banner, sizeof(banner), deadline)) {
+        padded_banner_timeout = padded_timed_out;
         padded_auth_error = padded_peer_closed
             ? "Sdílení obrazovky ukončilo spojení před přihlášením. Heslo se ještě nepoužilo. Zkus to za několik minut."
             : "Sdílení obrazovky neodpovědělo při navazování spojení. Heslo se ještě nepoužilo. Zkus to později.";
@@ -135,8 +145,18 @@ int padded_rfb_read_host_key(rfbClient *client, uint8_t der[PADDED_KEY_SIZE])
     if (memcmp(banner, version, sizeof(banner)) != 0) return 0;
     padded_auth_error = "Sdílení obrazovky neposkytlo nabídku přihlášení. Zkus to později.";
     if (!padded_write(socket, version, sizeof(banner), deadline) ||
-        !padded_read(socket, &count, 1, deadline) || !count ||
-        !padded_read(socket, offered, count, deadline)) return 0;
+        !padded_read(socket, &count, 1, deadline)) {
+        padded_auth_error = padded_peer_closed
+            ? "Server ukončil spojení před nabídkou přihlášení."
+            : "Server neodpověděl při čekání na nabídku přihlášení.";
+        return 0;
+    }
+    if (!count) {
+        padded_auth_error = "Server odmítl spojení bez nabídky přihlášení.";
+        return 0;
+    }
+    if (!padded_read(socket, offered, count, deadline)) return 0;
+    deadline = tm_monotonic_microseconds() + 5000000;
     padded_auth_error = "Sdílení obrazovky nenabídlo požadované přihlášení RSA/SRP (typ 33).";
     if (!memchr(offered, PADDED_RSA_SRP, count)) return 0;
     padded_auth_error = "Nepodařilo se načíst a ověřit veřejný klíč Sdílení obrazovky.";

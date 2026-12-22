@@ -21,6 +21,28 @@ struct ClipboardChecks {
         precondition(!launch.matches(.init(host: host, uid: target.uid, target: otherTarget)))
         precondition((try? AgentLaunch.decode([AgentLaunch.flag, "not-a-ticket"])) == nil)
         print("PASS: session agent rejects mismatched UID, replaced sessions and invalid tickets")
+        do {
+            let file = FileManager.default.temporaryDirectory.appendingPathComponent("Agent's test \(UUID())")
+            try Data("#!/bin/sh\n[ \"$1\" = '--prepare-domain-agent' ] && [ \"$2\" = fixture ]\n".utf8)
+                .write(to: file, options: .withoutOverwriting)
+            defer { try? FileManager.default.removeItem(at: file) }
+            for mode in [0o600, 0o700] {
+                try FileManager.default.setAttributes([.posixPermissions: mode], ofItemAtPath: file.path)
+                let process = Process()
+                process.executableURL = URL(fileURLWithPath: "/bin/sh")
+                process.arguments = ["-c", AgentLaunch.prepareCommand(path: file.path, ticket: "fixture")]
+                try process.run()
+                process.waitUntilExit()
+                precondition(process.terminationStatus == (mode == 0o600 ? 126 : 0))
+            }
+            print("PASS: agent executable access check, including spaces and apostrophes")
+        }
+        let frame = CGRect(x: -1470, y: 80, width: 1470, height: 956)
+        let sample = AgentDisplay(frame: frame, scale: 2, pointer: CGPoint(x: -735, y: 797))
+        let display = try JSONDecoder().decode(AgentDisplay.self, from: JSONEncoder().encode(sample))
+        precondition(display == sample && display.cursor == CGPoint(x: 735, y: 239))
+        precondition(AgentDisplay(frame: frame, scale: 2, pointer: .zero).cursor == nil)
+        print("PASS: agent reports logical cursor from upper left and ignores other displays")
         try ClipboardPayload.checkLocalTransfer()
         let source = NSPasteboard.withUniqueName()
         let destination = NSPasteboard.withUniqueName()

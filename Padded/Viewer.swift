@@ -63,15 +63,19 @@ private final class OpeningCancellation: Sendable {
 
 // Keep the C client, including its mutable framebuffer, on one serial executor.
 actor Connection {
+    nonisolated let log = SessionLog()
     private let queue = DispatchSerialQueue(label: "cz.poboril.padded.connection")
     nonisolated var unownedExecutor: UnownedSerialExecutor { queue.asUnownedSerialExecutor() }
 
     private var handle: OpaquePointer?
     private var sequence: UInt64 = 0
     private var sessions: ConsoleSession.Pair?
+    private var suspension: ConsoleSession.Suspension?
+    private var pauseReported = false
     private var nextSessionCheck = ContinuousClock.now
     private var waitingSince: ContinuousClock.Instant?
     private var refreshRequested = false
+    private var releaseAfterSelection = false
     private(set) var requestedRaw = false
     private let opening = OpeningCancellation()
 
@@ -80,31 +84,46 @@ actor Connection {
 
     @MainActor
     func open(account: String, identity: DomainAccount.Identity? = nil, allowLogin: Bool = false,
+              launchIssue: (@MainActor @Sendable (String) -> Void)? = nil,
               password: () async throws -> String) async throws {
         let trust = ScreenSharingTrust.local
+        log.record("opening", ["login": allowLogin ? 1 : 0])
         try await withTaskCancellationHandler {
             do {
                 try Task.checkCancellation()
                 let target = try identity ?? DomainAccount.checkedIdentity(account)
                 let key = try await readHostKey(uid: target.uid, allowLogin: allowLogin)
+                log.record("greeting_complete")
                 try Task.checkCancellation()
                 let attempt = try trust.begin(fingerprint: Data(SHA256.hash(data: key)))
                 defer { trust.end(attempt) }
                 let secret = try await password()
                 try Task.checkCancellation()
                 try trust.check(attempt)
+                log.record("auth_start")
                 try await authenticate(key: key, account: account, target: target, password: secret)
                 try Task.checkCancellation()
                 try trust.confirm(attempt)
+                log.record("auth_confirmed")
                 try await finishOpening()
+                log.record("connected", ["raw": await requestedRaw ? 1 : 0])
                 try Task.checkCancellation()
                 #if !PADDED_TEST_APP && !PADDED_LIVE_INPUT_CHECK
                 let pair = try await clipboardPair()
-                Task.detached {
-                    _ = try? AgentLaunch.start(account, identity: target, pair: pair, password: secret)
+                Task.detached { [log] in
+                    do {
+                        let code = try AgentLaunch.start(account, identity: target, pair: pair, password: secret)
+                        log.record("agent_launch", ["status": Int(code)])
+                        if code != 0 { await launchIssue?(AgentLaunch.launchIssue(code)) }
+                    } catch {
+                        log.record("agent_launch_failed")
+                        await launchIssue?("Spuštění agenta v doméně se nezdařilo.")
+                    }
                 }
                 #endif
             } catch {
+                log.record("opening_failed", ["cancelled": Task.isCancelled ? 1 : 0,
+                                              "console": error is ConsoleSession.Failure ? 1 : 0])
                 await close()
                 throw error
             }
@@ -113,10 +132,26 @@ actor Connection {
         }
     }
 
-    private func readHostKey(uid: uid_t, allowLogin: Bool) throws -> Data {
+    private func readHostKey(uid: uid_t, allowLogin: Bool) async throws -> Data {
         guard !opening.isCancelled else { throw CancellationError() }
-        sessions = try ConsoleSession.current(target: uid, allowLogin: allowLogin)
+        let expected = try ConsoleSession.current(target: uid, allowLogin: allowLogin)
+        sessions = expected
         guard tm_vnc_available() != 0 else { throw ViewerError("Chybí knihovna virtuálních relací.") }
+        if let key = try readGreeting(allowRetry: true) { return key }
+        log.record("greeting_timeout_retry")
+        // Only a timeout before the server version, before sending any bytes.
+        // Dispose of both the old socket and its cancellation descriptor.
+        opening.finish()
+        if let handle { tm_vnc_destroy(handle) }
+        handle = nil
+        try await Task.sleep(for: .seconds(1))
+        guard !opening.isCancelled, sessions == expected else { throw CancellationError() }
+        try expected.check()
+        guard let key = try readGreeting(allowRetry: false) else { throw ViewerError("Sdílení obrazovky neodpovědělo.") }
+        return key
+    }
+
+    private func readGreeting(allowRetry: Bool) throws -> Data? {
         guard let client = tm_vnc_create("127.0.0.1", 5900, "", "") else {
             throw ViewerError("VNC klienta se nepodařilo vytvořit.")
         }
@@ -128,16 +163,22 @@ actor Connection {
             return cancellation.watch(socket) ? 1 : 0
         }, Unmanaged.passUnretained(opening).toOpaque())
         guard !opening.isCancelled else { throw CancellationError() }
-        guard received != 0 else { throw ViewerError(String(cString: tm_vnc_error(client))) }
+        if received == -1 && allowRetry { return nil }
+        guard received == 1 else { throw ViewerError(String(cString: tm_vnc_error(client))) }
         return Data(der)
     }
 
     private func checkSessions(force: Bool = true) throws {
         guard let sessions else { throw ConsoleSession.Failure.changed }
+        guard suspension == nil else { throw ConsoleSession.Failure.inconsistent }
         guard force || .now >= nextSessionCheck else { return }
         do {
             try sessions.check()
             nextSessionCheck = .now.advanced(by: .milliseconds(250))
+        } catch ConsoleSession.Failure.inconsistent where sessions.target != nil {
+            log.record("console_paused")
+            suspension = try ConsoleSession.Suspension(sessions)
+            throw ConsoleSession.Failure.inconsistent
         } catch {
             // Invalidate queued input, including key releases during close.
             self.sessions = nil
@@ -175,7 +216,16 @@ actor Connection {
         sessions = try plan.connected(ConsoleSession.current(target: plan.uid))
     }
 
-    enum Update { case unchanged, waiting, frame(CGImage) }
+    enum Update { case unchanged, waiting, suspended, frame(CGImage) }
+
+    #if PADDED_DISPLAY_LAB && PADDED_CODEMAGIC
+    func requestLabDisplays() throws {
+        try checkSessions()
+        guard let handle, padded_lab_three_displays(handle) == 1 else {
+            throw ViewerError("VM: požadavek na tři displeje selhal.")
+        }
+    }
+    #endif
 
     func clipboardPair() throws -> ConsoleSession.Pair {
         try checkSessions()
@@ -183,11 +233,30 @@ actor Connection {
         return sessions
     }
 
-    func resize(_ target: WindowResolution, requireFrame: Bool = true) -> ResizeAttempt {
+    func refreshDisplay() throws {
+        guard let handle, suspension == nil else { return }
+        guard padded_vnc_display_pending(handle) == 0 else { return }
+        try checkSessions()
+        guard tm_vnc_request_frame(handle) != 0 else {
+            throw ViewerError("Nepodařilo se vyžádat úplný snímek.")
+        }
+    }
+
+    func resize(_ target: WindowResolution, requireFrame: Bool = true, skipMatching: Bool = false) -> ResizeAttempt {
         guard !Task.isCancelled, let handle else { return .failed }
         do { try checkSessions() } catch { return .failed }
+        guard padded_vnc_display_pending(handle) == 0 else { return .notReady }
         guard !requireFrame || tm_vnc_sequence(handle) != 0 else { return .notReady }
+        if skipMatching, padded_vnc_display_matches(handle, target.width, target.height,
+                                                   target.pixelWidth, target.pixelHeight) != 0 {
+            return .matched
+        }
+        // Avoid creating another virtual display if the selected screen
+        // hasn't supplied its logical dimensions yet.
+        if padded_vnc_selected_display(handle) != 0 && padded_vnc_display_points(handle) == 0 { return .selected }
         let result = padded_resize_display(handle, target.width, target.height, target.pixelWidth, target.pixelHeight)
+        log.record("resize", ["width": Int(target.pixelWidth), "height": Int(target.pixelHeight),
+                              "points_w": Int(target.width), "points_h": Int(target.height), "result": Int(result)])
         if result < 0 {
             // A partial write may have left the stream between messages.
             tm_vnc_destroy(handle)
@@ -222,41 +291,146 @@ actor Connection {
 
     private var recentMessages: [UInt32] = []
 
-    func poll() throws -> Update {
+    private func displayCount() -> Int? {
+        guard let handle else { return nil }
+        let count = padded_vnc_display_count(handle)
+        return count >= 0 ? Int(count) : nil
+    }
+
+    func selectedDisplay() -> UInt32? {
+        guard let handle, padded_vnc_display_pending(handle) == 0 else { return nil }
+        let id = padded_vnc_selected_display(handle)
+        return id == 0 ? nil : id
+    }
+
+    func displayPoints() -> CGSize? {
+        guard let handle, padded_vnc_display_pending(handle) == 0 else { return nil }
+        let packed = padded_vnc_display_points(handle)
+        guard packed != 0 else { return nil }
+        return CGSize(width: Int(packed >> 16), height: Int(packed & 65535))
+    }
+
+    func pollDisplay(wait: UInt32 = 40) async throws -> (Update, Int?) {
+        if let pause = suspension {
+            if !pauseReported {
+                pauseReported = true
+                return (.suspended, displayCount())
+            }
+            try await Task.sleep(for: .milliseconds(200))
+            guard let handle, sessions == pause.expected else { throw ConsoleSession.Failure.changed }
+            guard try pause.confirmed(read: { try ConsoleSession.current(target: pause.expected.uid) })
+            else { return (.suspended, displayCount()) }
+            suspension = nil
+            log.record("console_resumed")
+            pauseReported = false
+            try input(.release)
+            guard padded_vnc_refresh_after_pause(handle) != 0 else {
+                throw ViewerError("Po ověření relace se nepodařilo vyžádat nový obraz.")
+            }
+            sequence = 0
+            waitingSince = nil
+            refreshRequested = false
+            return (.waiting, displayCount())
+        }
+        do {
+            return (try poll(wait: wait), displayCount())
+        } catch ConsoleSession.Failure.inconsistent where suspension != nil {
+            pauseReported = true
+            return (.suspended, displayCount())
+        }
+    }
+
+    private var nextSample = ContinuousClock.now
+    private var lastPollEnd: ContinuousClock.Instant?
+    private var stats = SessionStats()
+    private var dragging = false
+    private var dragReleasedAt: ContinuousClock.Instant?
+
+    func poll(wait: UInt32 = 40) throws -> Update {
         guard let client = handle else { throw ViewerError("Odpojeno.") }
-        let result = tm_vnc_poll(client, 40)
-        if result != 0 {
+        let started = ContinuousClock.now
+        if let lastPollEnd {
+            let gap = lastPollEnd.duration(to: started).logMilliseconds
+            if gap >= 500 { log.record("poll_gap", ["gap_ms": gap]) }
+        }
+        defer { lastPollEnd = .now }
+        let selectingBefore = padded_vnc_display_pending(client)
+        var transition = false
+        let messages = try FramePump.drain(wait: wait, read: { timeout in
+            guard !transition else { return false }
+            let result = tm_vnc_poll(client, timeout)
+            guard result != 0 else { return false }
             let type = padded_vnc_last_message(client)
             if type <= 255 && type != recentMessages.last {
                 if recentMessages.count == 12 { recentMessages.removeFirst() }
                 recentMessages.append(type)
             }
             if result < 0 {
+                for (index, message) in recentMessages.enumerated() {
+                    log.record("rfb_history", ["index": index, "type": Int(message)])
+                }
+                log.record("rfb_failed", ["type": Int(type), "encoding": Int(padded_vnc_last_encoding(client)),
+                                           "read_ms": started.duration(to: .now).logMilliseconds])
                 let trace = recentMessages.map(String.init).joined(separator: " → ")
-                throw ViewerError(String(cString: tm_vnc_error(client)) + "\nRFB: " + trace)
+                let count = displayCount().map { " · displeje: \($0)" } ?? ""
+                throw ViewerError(String(cString: tm_vnc_error(client)) + "\nRFB: " + trace + count)
             }
+            if type == 31 || type == 32 { log.record("rfb_offer", ["type": Int(type)]) }
+            // Return to the viewer before consuming a selection confirmation
+            // or refilling an invalidated framebuffer with new geometry.
+            transition = padded_vnc_display_pending(client) != selectingBefore ||
+                (sequence != 0 && tm_vnc_sequence(client) == 0)
+            return true
+        })
+        let readMS = started.duration(to: .now).logMilliseconds
+        stats.messages += messages
+        stats.peakRead = max(stats.peakRead, readMS)
+        if messages > 1 { stats.batches += 1 }
+        if readMS >= 500 {
+            log.record("slow_read", ["read_ms": readMS, "type": Int(padded_vnc_last_message(client)),
+                                     "backlog_bytes": Int(padded_vnc_backlog(client))])
+        }
+        if .now >= nextSample {
+            log.record("sample", stats.fields(backlog: Int(padded_vnc_backlog(client))))
+            stats = SessionStats()
+            nextSample = .now.advanced(by: .seconds(10))
         }
         try checkSessions(force: false)
-        let current = tm_vnc_sequence(client)
+        let selecting = padded_vnc_display_pending(client) != 0
+        if selecting {
+            releaseAfterSelection = true
+        } else if releaseAfterSelection {
+            try input(.release)
+            releaseAfterSelection = false
+        }
+        let current = selecting ? 0 : tm_vnc_sequence(client)
         guard current != 0 else {
             sequence = 0
             let start = waitingSince ?? .now
             waitingSince = start
             let elapsed = start.duration(to: .now)
             if elapsed >= .seconds(20) {
-                throw ViewerError("Relace se připojila, ale ani po obnově nedorazil úplný snímek.")
+                log.record("frame_timeout", ["selecting": selecting ? 1 : 0, "pixels": Int(padded_vnc_received_pixels(client)),
+                                             "width": Int(tm_vnc_width(client)), "height": Int(tm_vnc_height(client))])
+                let count = displayCount().map { " · počet displejů: \($0)" } ?? ""
+                if selecting { throw ViewerError("Server nepotvrdil výběr hlavního displeje\(count).") }
+                let pixels = padded_vnc_received_pixels(client)
+                throw ViewerError("Relace se připojila, ale ani po obnově nedorazil úplný snímek.\nObraz: \(tm_vnc_width(client)) × \(tm_vnc_height(client)) px\(count) · přijato: \(pixels) px")
             }
-            if elapsed >= .seconds(3), !refreshRequested {
+            if !selecting, elapsed >= .seconds(3), !refreshRequested,
+               tm_vnc_width(client) > 0, tm_vnc_height(client) > 0 {
                 guard tm_vnc_request_frame(client) != 0 else {
                     throw ViewerError("Nepodařilo se vyžádat úplný snímek.")
                 }
                 refreshRequested = true
+                log.record("refresh", ["pixels": Int(padded_vnc_received_pixels(client))])
             }
             return .waiting
         }
         waitingSince = nil
         refreshRequested = false
         guard sequence != current else { return .unchanged }
+        let copyStart = ContinuousClock.now
         let width = Int(tm_vnc_width(client)), height = Int(tm_vnc_height(client))
         guard let pixels = tm_vnc_pixels(client), WindowResolution.supportsPixels(width: width, height: height),
               let provider = CGDataProvider(data: Data(bytes: pixels, count: width * height * 4) as CFData),
@@ -265,6 +439,17 @@ actor Connection {
                                   bitmapInfo: [.byteOrder32Little, CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipFirst.rawValue)],
                                   provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
         else { throw ViewerError("Neplatný obraz relace.") }
+        if let dragReleasedAt {
+            log.record("frame_after_drag", ["delay_ms": dragReleasedAt.duration(to: .now).logMilliseconds])
+            self.dragReleasedAt = nil
+        }
+        if sequence == 0 {
+            let points = displayPoints()
+            log.record("frame_ready", ["width": width, "height": height, "screens": displayCount() ?? -1,
+                                       "points_w": Int(points?.width ?? 0), "points_h": Int(points?.height ?? 0)])
+        }
+        stats.frames += 1
+        stats.peakCopy = max(stats.peakCopy, copyStart.duration(to: .now).logMilliseconds)
         sequence = current
         return .frame(image)
     }
@@ -277,14 +462,30 @@ actor Connection {
         if down { pressed.insert(symbol) } else { pressed.remove(symbol) }
     }
 
-    func input(_ event: DesktopInput) throws {
+    func input(_ event: DesktopInput, queuedAt: ContinuousClock.Instant? = nil) throws {
         guard let handle else { throw ViewerError("Odpojeno.") }
+        let start = ContinuousClock.now
+        if let queuedAt {
+            let delay = queuedAt.duration(to: start).logMilliseconds
+            stats.peakQueue = max(stats.peakQueue, delay)
+        }
+        defer {
+            let elapsed = start.duration(to: .now).logMilliseconds
+            stats.peakSend = max(stats.peakSend, elapsed)
+            if elapsed >= 500 { log.record("slow_send", ["send_ms": elapsed]) }
+        }
         try checkSessions(force: false)
+        guard padded_vnc_display_pending(handle) == 0 else { return }
         if case .release = event {
+            if dragging { log.record("drag_cancel"); dragging = false }
             var ok = true
             for symbol in pressed where tm_vnc_key(handle, symbol, 0) == 0 { ok = false }
             pressed.removeAll()
-            if lastPointer.2 != 0 { ok = tm_vnc_pointer(handle, lastPointer.0, lastPointer.1, 0) != 0 && ok }
+            if lastPointer.2 != 0 {
+                let x = min(lastPointer.0, max(0, tm_vnc_width(handle) - 1))
+                let y = min(lastPointer.1, max(0, tm_vnc_height(handle) - 1))
+                ok = tm_vnc_pointer(handle, x, y, 0) != 0 && ok
+            }
             lastPointer.2 = 0
             guard ok else { throw ViewerError("Nepodařilo se uvolnit vzdálený vstup.") }
             return
@@ -309,8 +510,14 @@ actor Connection {
             if needsModifier { try key(handle, modifier, down: false) }
         case .key(let symbol, let down):
             try key(handle, symbol, down: down)
-        case .pointer(let x, let y, let mask, _):
+        case .pointer(let x, let y, let mask, let motion):
             guard tm_vnc_pointer(handle, x, y, mask) != 0 else { throw ViewerError("Spojení nepřijalo událost myši.") }
+            if motion && mask != 0 && !dragging { log.record("drag_start"); dragging = true }
+            if mask == 0 && dragging {
+                log.record("drag_release")
+                dragReleasedAt = .now
+                dragging = false
+            }
             lastPointer = (x,y,mask)
         case .wheel(let x, let y, let delta):
             guard tm_vnc_scroll(handle, x, y, 0, delta) != 0 else { throw ViewerError("Spojení nepřijalo posun.") }
@@ -318,6 +525,7 @@ actor Connection {
     }
 
     func close() {
+        if let handle { log.record("closing", stats.fields(backlog: Int(padded_vnc_backlog(handle)))) }
         opening.finish()
         try? input(.release)
         if let handle { tm_vnc_destroy(handle) }
@@ -327,10 +535,20 @@ actor Connection {
 
 @MainActor
 final class Viewer: ObservableObject, ClipboardDesktop {
+    private static let startups = DisplayStartupQueue()
+    private var startupDeadline: Task<Void, Never>?
+
+    private func finishStartup(_ client: Connection) {
+        startupDeadline?.cancel()
+        startupDeadline = nil
+        Self.startups.finish(client)
+    }
+
     enum Phase: String {
         case ready = "Připraveno k připojení"
         case connecting = "Připojuji…"
         case waiting = "Čekám na úplný obraz…"
+        case verifying = "Ověřuji relaci…"
         case connected = "Připojeno"
         case signedOut = "Účet je odhlášený"
         case password = "Je potřeba heslo"
@@ -342,7 +560,6 @@ final class Viewer: ObservableObject, ClipboardDesktop {
     private(set) var phase: Phase = .ready {
         didSet { if phase != oldValue { onPhase?(phase) } }
     }
-    enum ResolutionStatus { case sending, sent, failed }
 
     let account: String
     private(set) var requestedRaw = false
@@ -353,6 +570,26 @@ final class Viewer: ObservableObject, ClipboardDesktop {
         didSet { UserDefaults.standard.set(displayProfile.rawValue, forKey: "displayProfile.\(account)") }
     }
     @Published private(set) var resolutionRequest: (target: WindowResolution, status: ResolutionStatus)?
+    var viewportTarget: WindowResolution?
+    private(set) var displayCount: Int?
+    private(set) var primaryDisplay: UInt32?
+    private(set) var remotePoints: CGSize?
+    private(set) var recovery = DisplayRecovery()
+
+    private func recoverDisplay(_ client: Connection) async throws {
+        let target = viewportTarget
+        let sent = resolutionRequest?.target == target && resolutionRequest?.status.configured == true
+        let size = image.map { CGSize(width: $0.width, height: $0.height) }
+        guard let action = recovery.action(target: target, sent: sent, frame: size), let target else { return }
+        if action == .refresh {
+            do { try await client.refreshDisplay() }
+            catch ConsoleSession.Failure.inconsistent { return }
+            return
+        }
+        let result = await client.resize(target, requireFrame: false)
+        guard connection === client, viewportTarget == target else { return }
+        resolutionRequest = (target, ResolutionStatus(result))
+    }
 
     func resize(to target: WindowResolution?) async {
         #if !PADDED_TEST_APP
@@ -371,7 +608,7 @@ final class Viewer: ObservableObject, ClipboardDesktop {
             resolutionRequest = (target, .sending)
             guard let result = await ResizeAttempt.sendWithRetry(send: {
                 guard self.connection === client, self.image != nil else { return nil }
-                let result = await client.resize(target)
+                let result = await client.resize(target, skipMatching: true)
                 // The first reply can clear the framebuffer and cancel the
                 // SwiftUI task before sendWithRetry returns. Remember a sent
                 // request even in that case, but never for another session.
@@ -380,19 +617,15 @@ final class Viewer: ObservableObject, ClipboardDesktop {
                 }
                 return result
             }), connection === client, !Task.isCancelled else { return }
-            if result != .sent { resolutionRequest = (target, .failed) }
+            if result != .sent { resolutionRequest = (target, ResolutionStatus(result)) }
         }
         let deadline = ContinuousClock.now.advanced(by: .seconds(2))
         while !Task.isCancelled, connection === client, let frame = image {
-            switch target.presentation(width: frame.width, height: frame.height,
-                                       failed: resolutionRequest?.status == .failed, expired: .now >= deadline) {
-            case .match:
-                presentFrame(warning: target.limited ? "Limit přenosu: \(frame.width) × \(frame.height) px." : nil)
+            let size = CGSize(width: frame.width, height: frame.height)
+            if case .ready(let warning) = target.decision(frame: size, points: remotePoints,
+                                                         status: resolutionRequest?.status, expired: .now >= deadline) {
+                presentFrame(warning: warning)
                 return
-            case .fallback:
-                presentFrame(warning: "Požadováno \(target.pixelWidth) × \(target.pixelHeight) px, přijato \(frame.width) × \(frame.height) px.")
-                return
-            case .wait: break
             }
             do { try await Task.sleep(for: .milliseconds(40)) } catch { return }
         }
@@ -400,8 +633,9 @@ final class Viewer: ObservableObject, ClipboardDesktop {
     }
 
     private func presentFrame(warning: String?) {
-        guard image != nil, connection != nil else { return }
+        guard image != nil, let client = connection else { return }
         if !presenting {
+            finishStartup(client)
             phase = .connected
             presenting = true
         }
@@ -412,6 +646,9 @@ final class Viewer: ObservableObject, ClipboardDesktop {
     @Published var active = false
     @Published private(set) var controlling = false
     @Published private(set) var agentStatus = AgentStatus.disconnected
+    private(set) var agentDisplay: AgentDisplay?
+    private(set) var agentFailure: String?
+    private(set) var launchFailure: String?
     func fileCopyFailed() {
         showNotice("Soubory z domény nelze zkopírovat. Zkontroluj výběr, oprávnění a volné místo.")
     }
@@ -502,14 +739,31 @@ final class Viewer: ObservableObject, ClipboardDesktop {
         clipboard?.stop()
         clipboard = nil
         agentStatus = .disconnected
+        agentDisplay = nil
+        agentFailure = nil
+        launchFailure = nil
         audioEnabled = false
-        pending.removeAll { if case .paste = $0 { return true }; return false }
+        pending.removeAll { if case .paste = $0.event { return true }; return false }
     }
 
     func agentStatusChanged(_ status: AgentStatus) {
+        if status != .connected { agentDisplay = nil }
+        if status == .connected { agentFailure = nil; launchFailure = nil }
         if status == .disconnected && audioEnabled { audioEnabled = false }
-        if agentStatus != status { agentStatus = status }
+        if agentStatus != status {
+            connection?.log.record("agent_state", ["connected": status == .connected ? 1 : 0])
+            agentStatus = status
+        }
     }
+    func agentDisplayChanged(_ display: AgentDisplay?) {
+        if let display, display.width != agentDisplay?.width || display.height != agentDisplay?.height ||
+            display.scale != agentDisplay?.scale {
+            connection?.log.record("agent_display", ["points_w": display.width, "points_h": display.height,
+                                                     "scale_pct": Int(exactly: display.scale * 100) ?? -1])
+        }
+        agentDisplay = display
+    }
+    func agentConnectionFailed(_ reason: String) { agentFailure = reason }
     private func reportPasteError(_ error: Error) {
         let message = switch error {
         case ClipboardPayload.Failure.empty: "Schránka je prázdná nebo macOS nepovolil její čtení."
@@ -533,7 +787,12 @@ final class Viewer: ObservableObject, ClipboardDesktop {
             self?.notice = nil
         }
     }
-    private var pending: [DesktopInput] = []
+    private struct QueuedInput {
+        let event: DesktopInput
+        let time = ContinuousClock.now
+    }
+    private var pending: [QueuedInput] = []
+    private(set) var logID: String?
     private var connection: Connection?
     private var opening: Task<Void, Never>?
     private var closing: Task<Void, Never>?
@@ -565,7 +824,6 @@ final class Viewer: ObservableObject, ClipboardDesktop {
 
     func connect(password entered: String = "", allowLogin: Bool = false, alreadyStored: Bool = false) {
         guard !active else { return }
-        started = .now
         activity = FrameActivity()
         phase = .connecting
         signedOut = false
@@ -574,22 +832,30 @@ final class Viewer: ObservableObject, ClipboardDesktop {
         let user = account.trimmingCharacters(in: .whitespacesAndNewlines)
         let client = Connection()
         connection = client
+        logID = client.log.id
+        client.log.record("queued")
         active = true
         controlling = false
         pending.removeAll()
-        status = allowLogin ? "Přihlašuji účet \(user)…" : "Připojování účtu \(user)…"
+        let connecting = allowLogin ? "Přihlašuji účet \(user)…" : "Připojování účtu \(user)…"
+        status = Self.startups.enqueue(client) ? connecting : "Čekám na připojení předchozí domény…"
         let previousClose = closing
-        opening = Task {
+        opening = Task { [self] in
             defer {
                 if connection === client { opening = nil }
             }
             await previousClose?.value
-            guard connection === client else { return }
+            guard await Self.startups.wait(client), connection === client else { return }
+            status = connecting
+            started = .now
             do {
                 let target = try DomainAccount.checkedIdentity(user)
                 try loginIdentity?.verify(target)
                 loginIdentity = target
-                try await client.open(account: user, identity: target, allowLogin: allowLogin) {
+                try await client.open(account: user, identity: target, allowLogin: allowLogin, launchIssue: { [weak self] reason in
+                    guard let self, self.connection === client, self.agentStatus != .connected else { return }
+                    self.launchFailure = reason
+                }) {
                     if !entered.isEmpty { return entered }
                     let stored: String?
                     do { stored = try await LoginStore.load(user) }
@@ -621,6 +887,15 @@ final class Viewer: ObservableObject, ClipboardDesktop {
                 }
                 status = "Připojeno jako \(user)." + storageNote
                 if image == nil { phase = .waiting }
+                // A hidden Space may not run its SwiftUI presentation task.
+                // Never let that block subsequent windows indefinitely.
+                if !presenting {
+                    startupDeadline = Task { [weak self] in
+                        do { try await Task.sleep(for: .seconds(23)) } catch { return }
+                        guard let self, self.connection === client else { return }
+                        self.finishStartup(client)
+                    }
+                }
                 receiveFrames(from: client)
             } catch {
                 if connection === client {
@@ -656,7 +931,7 @@ final class Viewer: ObservableObject, ClipboardDesktop {
                 guard connection === client, clipboard === sharing, clipboardFocused else {
                     throw ClipboardPaste.Failure.focus
                 }
-                pending.insert(.shortcut(key: 0x76, modifier: 0xffe7), at: 0)
+                pending.insert(QueuedInput(event: .shortcut(key: 0x76, modifier: 0xffe7)), at: 0)
             } catch {
                 if !Task.isCancelled && connection === client { reportPasteError(error) }
             }
@@ -670,22 +945,45 @@ final class Viewer: ObservableObject, ClipboardDesktop {
                     // Yield between sends: focus loss can discard queued input
                     // before the next event reaches the transport.
                     for _ in 0..<8 where transferringPaste == nil && !pending.isEmpty {
-                        let event = pending.removeFirst()
-                        if case .paste = event {
+                        let queued = pending.removeFirst()
+                        if case .paste = queued.event {
                             transferPaste(to: client)
                             break
                         }
-                        try await client.input(event)
+                        do { try await client.input(queued.event, queuedAt: queued.time) }
+                        catch ConsoleSession.Failure.inconsistent { break }
                         guard connection === client else { return }
                     }
-                    let update = try await client.poll()
+                    let ready = !pending.isEmpty && transferringPaste == nil
+                    let (update, count) = try await client.pollDisplay(wait: ready ? 0 : 40)
                     guard connection === client else { return }
+                    displayCount = count
+                    if (count ?? 0) > 1 {
+                        let selected = await client.selectedDisplay()
+                        guard connection === client else { return }
+                        primaryDisplay = selected
+                    } else { primaryDisplay = nil }
                     let newFrame: Bool
                     if case .frame = update { newFrame = true } else { newFrame = false }
                     activity.record(frame: newFrame, elapsed: started.duration(to: .now))
                     switch update {
                     case .unchanged: break
+                    case .suspended:
+                        if phase != .verifying {
+                            detach()
+                            stopClipboard()
+                            pending.removeAll()
+                            image = nil
+                            presenting = false
+                            phase = .verifying
+                            status = "Ověřuji původní relaci po změně konzole…"
+                        }
+                        continue
                     case .waiting:
+                        if phase == .verifying {
+                            phase = .waiting
+                            status = "Připojeno jako \(account)."
+                        }
                         if image != nil {
                             savePreview()
                             detach()
@@ -694,6 +992,9 @@ final class Viewer: ObservableObject, ClipboardDesktop {
                             phase = .waiting
                         }
                     case .frame(let frame):
+                        let points = await client.displayPoints()
+                        guard connection === client else { return }
+                        remotePoints = points
                         #if PADDED_TEST_APP
                         if image == nil { NSLog("Padded Test: first VNC frame %d × %d", frame.width, frame.height) }
                         #endif
@@ -703,14 +1004,22 @@ final class Viewer: ObservableObject, ClipboardDesktop {
                         #endif
                         if .now >= nextPreview { savePreview() }
                         if clipboard == nil {
-                            let pair = try await client.clipboardPair()
+                            let pair: ConsoleSession.Pair
+                            do { pair = try await client.clipboardPair() }
+                            catch ConsoleSession.Failure.inconsistent { continue }
                             guard connection === client else { return }
                             clipboard = ClipboardSharing(viewer: self, pair: pair)
                         }
                     }
+                    #if !PADDED_TEST_APP
+                    try await recoverDisplay(client)
+                    #endif
                 }
             } catch {
-                if connection === client { disconnect(error.localizedDescription) }
+                if connection === client {
+                    client.log.record("stream_failed", ["console": error is ConsoleSession.Failure ? 1 : 0])
+                    disconnect(error.localizedDescription)
+                }
             }
         }
     }
@@ -728,11 +1037,13 @@ final class Viewer: ObservableObject, ClipboardDesktop {
                 return
             }
         }
-        if event.canReplace(pending.last) {
-            pending[pending.count - 1] = event
+        let queued = QueuedInput(event: event)
+        if event.canReplace(pending.last?.event) {
+            pending[pending.count - 1] = queued
         } else if pending.count < 128 {
-            pending.append(event)
+            pending.append(queued)
         } else {
+            connection?.log.record("input_overflow")
             detach()
         }
     }
@@ -749,11 +1060,12 @@ final class Viewer: ObservableObject, ClipboardDesktop {
         clipboard?.deactivate()
         guard controlling else { return }
         controlling = false
-        pending = [.release]
+        pending = [QueuedInput(event: .release)]
     }
 
     func disconnect(_ message: String = "Odpojeno.") {
         guard let previous = connection else { return }
+        previous.log.record("disconnect", ["pending": pending.count])
         stopClipboard()
         #if PADDED_TEST_APP
         NSLog("Padded Test: %@", message)
@@ -761,8 +1073,13 @@ final class Viewer: ObservableObject, ClipboardDesktop {
         opening?.cancel()
         opening = nil
         let mustFinishClosing = previous.cancelOpening()
+        finishStartup(previous)
         connection = nil
         resolutionRequest = nil
+        recovery = DisplayRecovery()
+        displayCount = nil
+        primaryDisplay = nil
+        remotePoints = nil
         controlling = false
         pending.removeAll()
         savePreview()

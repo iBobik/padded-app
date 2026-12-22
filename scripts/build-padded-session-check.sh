@@ -12,6 +12,8 @@ case ${1:-} in
   --codemagic)
     export MACOSX_DEPLOYMENT_TARGET=27.0
     flags=(-D PADDED_CODEMAGIC -target arm64-apple-macos27.0 Tests/PaddedVM/SetupAssistant.swift)
+    if [[ ${PADDED_DISPLAY_LAB:-0} == 1 ]]; then flags+=(-D PADDED_DISPLAY_LAB); fi
+    if [[ ${PADDED_DRAG_LAB:-0} == 1 ]]; then flags+=(-D PADDED_DRAG_LAB); fi
     ;;
   '') ;;
   *) exit 2 ;;

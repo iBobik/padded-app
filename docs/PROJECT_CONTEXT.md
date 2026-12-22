@@ -15,6 +15,8 @@ Uživatel vybere doménu (běžný účet macOS) a otevře její plochu ve vlast
 
 ## Co je skutečně ověřené
 
+- [Čtyři domény na Codemagic](padded-codemagic.md) na `26B123`, build `6b287dc56ab779f54a44b66b`: A/B prošlo včetně dvou reconnectů. Při nejednoznačné konzoli se klient na nejvýše 15 s pozastaví a vyžaduje shodné relace a nový úplný snímek. Sonda ověřila pět obnovení obrazu při přihlašování dalších domén. Čtyři domény ve frontě dodaly 2×, pouze tři i 1×; souběžný reconnect selhal před přihlášením. Přesné zdvojení 5880 × 1912 z fotografie se zatím ve VM nezopakovalo.
+
 - [Codemagic](padded-codemagic.md) `6b284aa96ab779f54a44a3fa` na `26B123`: sonda po prvním přihlášení B i dvou reconnectech bez další interakce ověřila agenta v B, obraz B, klik a `x` v B, nulový vstup v A a zachování obou auditních ID po odpojení. Ověření agenta trvalo 40,16 s, 1,15 s a 1,13 s. Sonda používá vlastní binárku se stejnou cestou spuštění; neměří Touch ID, registraci starší verze ani přenos schránky v běžné aplikaci.
 
 - [Diagnostika opětovného připojení](padded-codemagic.md) na `26B123`: při `6b23fde131fc09bae70ed35b` po reconnectu souhlasila nová značka B i auditní ID, B ale nepotvrdil klik a sonda `x` neposlala. V `6b24004a31fc09bae70ed484` selhala už kontrola obrazu nebo fokusu před prvním klikem. Stabilita vstupu po reconnectu není doložená.
@@ -37,6 +39,20 @@ Uživatel vybere doménu (běžný účet macOS) a otevře její plochu ve vlast
 
 ## Lokální sestavení po `17d454a`
 
+- **Diagnostika → Logy** otevře `~/Library/Logs/Padded/`. Klient střídá
+  `sessions.log` a `sessions.previous.log` (každý nejvýše 2 MiB). Spojení
+  odlišuje náhodné ID v informacích o obrazu. Časy jsou UTC a `ms` od
+  vytvoření spojení. Log neobsahuje jména účtů, soubory, obraz, obsah
+  schránky, souřadnice, klávesy ani přihlašovací údaje.
+- Při zpoždění porovnej `queued` → `opening` (fronta domén),
+  `auth_confirmed` → `connected` (otevření relace) a `frame_ready`.
+  `sample` shrnuje přibližně 10 s: maxima `max_queue_ms` (vstup čekající
+  v klientovi), `max_send_ms`, `max_read_ms` (čekání i dekódování dávky)
+  a `max_copy_ms` (kopie obrazu). `backlog_bytes` je okamžitý počet
+  nepřečtených bajtů, `poll_gap` prodleva mimo čtení od 500 ms.
+  `frame_after_drag` je první zpracovaný obraz po odeslání uvolnění myši,
+  nikoli doklad převzetí souboru nebo měření odezvy serveru.
+
 - **Diagnostika…** v přehledu ověřuje místní záznam účtu a stav relace bez připojení. Uložený otisk či existence šifrovaného souboru nejsou důkazem aktuální dostupnosti serveru nebo platnosti hesla. Export používá předem definované položky bez jmen účtů a bez obsahu plochy.
 - **Rozlišení celé obrazovky** se ukládá pro každou doménu. Při prvním úplném snímku klient vyžádá cílové rozlišení; po odeslání čeká na shodu nejvýše dvě sekundy, pokud má úplný obraz. Odlišné rozměry oznámí. **Informace o obrazu** rozlišují požadované a přijaté pixely. Počet změn za sekundu může na nehybné ploše klesnout na nulu.
 - Zaměřená plocha se pokouší zachytit ⌘Tab, ⌘Mezerník a ⌃↑/↓. Čtyři prsty dolů ve fullscreen vyvolají ⌃↑, pokud AppKit dodá dotyky. ⌃←/→ slouží hostiteli, ⌘. nebo ⌃⌥Esc uvolní vstup. Testy pokrývají směrování a rozpoznání gesta, nikoliv souběh se systémovými zkratkami macOS.
@@ -55,6 +71,6 @@ Lokální změny rozhraní: barva profilu a první dva znaky zobrazovaného jmé
 
 Ruční zadání hesla se nabízí při chybějícím či nedostupném záznamu nebo uzavření spojení při čekání na důkaz SRP (samo o sobě nedokazuje špatné heslo). Změna hesla používá Open Directory a vyžaduje současné heslo účtu. U svázané domény ho lze odemknout z úložiště přes Touch ID nebo zadat ručně. Po změně se klient pokusí uložit nové heslo ještě před připojením. Není to administrátorský reset.
 
-[Přehled důkazů k transportu](standard-transport-evidence.json) nedokládá, že na `26B131` klient ověří protistranu včas, obdrží chráněné udělení oddělené relace B a sváže s ní obraz i vstup. Chybí také živý důkaz kontinuity A. Offline práce na aplikaci, simulaci a testech může pokračovat. Živé připojení nebo zásah do skutečných účtů vyžaduje výslovný souhlas.
+[Přehled důkazů k transportu](standard-transport-evidence.json) nedokládá, že na `26B131` klient ověří protistranu včas, obdrží chráněné udělení oddělené relace B a sváže s ní obraz i vstup. Chybí také živý důkaz kontinuity A. Offline testy a živé testy s testovacími účty uvnitř jednorázové VM Codemagic jsou předem schválené podle `AGENTS.md`. Připojení ke skutečným účtům nebo zásah do nich vyžaduje výslovný souhlas.
 
 Původní plány, rozhodnutí a úplné záznamy jsou v Git tagu `archive/gsd-path-final` (např. `git show archive/gsd-path-final:.project/STATE.md`). Slouží k dohledání historie.

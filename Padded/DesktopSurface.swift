@@ -431,8 +431,9 @@ final class DesktopView: NSView {
             point.y += bounds.height
         }
         guard focused, let image = frameImage, !rect.isEmpty, clamp || rect.contains(point) else { return nil }
-        let x = (point.x - rect.minX) / rect.width * CGFloat(image.width)
-        let y = (rect.maxY - point.y) / rect.height * CGFloat(image.height)
+        // Multiply first so exact Retina boundaries survive integer truncation.
+        let x = (point.x - rect.minX) * CGFloat(image.width) / rect.width
+        let y = (rect.maxY - point.y) * CGFloat(image.height) / rect.height
         return (Int32(max(0, min(CGFloat(image.width - 1), x))), Int32(max(0, min(CGFloat(image.height - 1), y))))
     }
     private func pointer(_ event: NSEvent, bit: Int32 = 0, down: Bool = false) {

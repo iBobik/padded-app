@@ -25,6 +25,9 @@ cd "$work"
 job=cz.poboril.padded.check.${work##*.}
 cleanup() {
   local status=$?
+  if [[ -n ${CM_BUILD_ID:-} && -f "$HOME/Library/Logs/Padded/sessions.log" ]]; then
+    tail -n 120 "$HOME/Library/Logs/Padded/sessions.log" || true
+  fi
   for uid in "$a" "$b"; do
     admin launchctl bootout "gui/$uid/$job" 2>/dev/null || true
   done
@@ -47,10 +50,17 @@ admin install -m 400 -o "$host" "$lab/paddedb" fixture
 if [[ ${1:-} == --codemagic ]]; then
   # Bind the password-change test to this build's newly created fixture.
   awk '/^GeneratedUID: / { print $2 }' "$lab/paddedb.id" > fixture.uuid
+  for user in paddedc paddedd paddede; do
+    dscl . -read "/Users/$user" GeneratedUID | cmp - "$lab/$user.id"
+    admin install -m 400 -o "$host" "$lab/$user" "$user"
+    awk '/^GeneratedUID: / { print $2 }' "$lab/$user.id" > "$user.uuid"
+  done
 fi
 admin install -m 644 -o "$host" /dev/null challenge
 admin install -m 644 -o paddedb /dev/null response
 admin install -m 644 -o paddedb /dev/null motion
+admin install -m 644 -o paddedb /dev/null screens
+admin install -m 644 -o paddedb /dev/null retina
 admin install -m 644 -o paddedb /dev/null agent.log
 code=$(od -An -N4 -tu4 /dev/urandom | tr -d ' ')
 for uid in "$a" "$b"; do
@@ -94,8 +104,19 @@ admin launchctl bootstrap "gui/$a" "$work/$a.plist"
 started=false
 assistant_ticks=0
 limit=160
-if [[ ${1:-} == --codemagic ]]; then limit=300; fi
-for ((i=0; i<limit; i++)); do
+if [[ ${1:-} == --codemagic ]]; then limit=390; fi
+deadline=$((SECONDS + limit))
+next_report=$((SECONDS + 15))
+lines=0
+while (( SECONDS < deadline )); do
+  if [[ ${1:-} == --codemagic ]] && (( SECONDS >= next_report )); then
+    end=$(wc -l < "$a.log")
+    if (( end > lines )); then
+      sed -n "$((lines+1)),${end// /}p" "$a.log"
+      lines=$end
+    fi
+    next_report=$((SECONDS + 15))
+  fi
   if grep -qE '^(FAIL:|PASS: VM round trip)' "$a.log" "$b.log"; then break; fi
   if ! "$started"; then
     if pgrep -u paddedb -x 'Setup Assistant' >/dev/null; then
@@ -112,8 +133,13 @@ for ((i=0; i<limit; i++)); do
   fi
   sleep 1
 done
-cat "$a.log" "$b.log"
+tail -n "+$((lines+1))" "$a.log"
+cat "$b.log"
 if [[ ${1:-} == --codemagic ]]; then
+  if "$started" && ! grep -q '^B marker running in audit ' "$b.log"; then
+    echo "INCOMPLETE: B marker did not confirm its audit session; launchd status:"
+    admin launchctl print "gui/$b/$job" | grep -E '^[[:space:]]*(state|pid|runs|last exit code|last terminating signal) =' || true
+  fi
   cat agent.log
   admin launchctl print "gui/$b" | grep 'cz.poboril.padded.session' || true
 fi

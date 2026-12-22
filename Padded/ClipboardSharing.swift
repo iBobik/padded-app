@@ -2,6 +2,26 @@ import AppKit
 import CoreImage
 import Vision
 
+// Report the primary screen as AppKit sees it in B, independently of RFB.
+// Cursor coordinates are relative to its upper left, in logical points.
+struct AgentDisplay: Codable, Equatable {
+    let width, height: Int
+    let scale: CGFloat
+    let cursor: CGPoint?
+
+    init(frame: CGRect, scale: CGFloat, pointer: CGPoint) {
+        width = Int(frame.width)
+        height = Int(frame.height)
+        self.scale = scale
+        cursor = frame.contains(pointer) ?
+            CGPoint(x: pointer.x - frame.minX, y: frame.maxY - pointer.y) : nil
+    }
+
+    func matches(_ frame: CGImage) -> Bool {
+        CGFloat(width) * scale == CGFloat(frame.width) && CGFloat(height) * scale == CGFloat(frame.height)
+    }
+}
+
 enum ClipboardChallenge {
     // Keep all UUID bits. Base64 fits version 2 (25 modules) with a
     // four-module quiet zone on each side inside a 33-point camera strip.
@@ -157,6 +177,14 @@ final class ClipboardReceiver {
             try Task.checkCancellation()
             id &+= 1
             guard request.id == id, try ConsoleSession.domainPair() == pair else { throw ConsoleSession.Failure.changed }
+            if request.op == .display {
+                guard request.data.isEmpty else { throw ClipboardChannel.Failure.protocolError }
+                let display = NSScreen.screens.first.map {
+                    AgentDisplay(frame: $0.frame, scale: $0.backingScaleFactor, pointer: NSEvent.mouseLocation)
+                }
+                try socket.send(.ok, id: id, data: try JSONEncoder().encode(display))
+                continue
+            }
             if request.op == .audioSettings {
                 guard request.data.isEmpty else { throw ClipboardChannel.Failure.protocolError }
                 // Open only the fixed privacy pane, in the capturing account.
@@ -208,6 +236,8 @@ protocol ClipboardDesktop: AnyObject {
     var audioEnabled: Bool { get }
     func audioFailed(_ message: String)
     func agentStatusChanged(_ status: AgentStatus)
+    func agentDisplayChanged(_ display: AgentDisplay?)
+    func agentConnectionFailed(_ reason: String)
 }
 
 enum AgentStatus: String {
@@ -279,7 +309,18 @@ final class ClipboardSharing {
         task = Task { [weak viewer] in
             while !Task.isCancelled, viewer != nil {
                 if viewer?.clipboardActive == true {
-                    try? await run()
+                    do { try await run() }
+                    catch {
+                        if !Task.isCancelled {
+                            let reason = switch error {
+                            case ClipboardChannel.Failure.transport: "Agent není dostupný na místním spojení."
+                            case ClipboardChannel.Failure.identity: "Nepodařilo se ověřit identitu agenta nebo značku v obrazu."
+                            case is ConsoleSession.Failure: "macOS nepotvrdil původní dvojici relací."
+                            default: "Spojení s agentem bylo přerušeno."
+                            }
+                            viewer?.agentConnectionFailed(reason)
+                        }
+                    }
                     channel?.cancel()
                     channel = nil
                     deactivate()
@@ -296,7 +337,11 @@ final class ClipboardSharing {
         playback = nil
     }
 
-    func deactivate() { activation.invalidate(); stopAudio() }
+    func deactivate() {
+        activation.invalidate()
+        viewer?.agentDisplayChanged(nil)
+        stopAudio()
+    }
     func stop() { deactivate(); task?.cancel(); channel?.cancel() }
 
     private func run() async throws {
@@ -323,6 +368,7 @@ final class ClipboardSharing {
             throw ClipboardChannel.Failure.identity
         }
         try Task.checkCancellation()
+        var nextDisplay = ContinuousClock.now
         while !Task.isCancelled {
             let active = viewer?.clipboardActive == true
             if !active && activation.armed { deactivate() }
@@ -331,6 +377,17 @@ final class ClipboardSharing {
             let audio = poll && viewer?.audioEnabled == true
             if !pasting {
                 try pair.check()
+                if poll, .now >= nextDisplay {
+                    nextDisplay = .now.advanced(by: .seconds(1))
+                    let reply = try await socket.request(.display)
+                    try Task.checkCancellation()
+                    guard reply.op == .ok else { throw ClipboardChannel.Failure.protocolError }
+                    try pair.check()
+                    if activation.accepts(current, focused: viewer?.clipboardActive == true) {
+                        viewer?.agentDisplayChanged(try JSONDecoder().decode(AgentDisplay?.self, from: reply.data))
+                    }
+                    continue
+                }
                 let reply = try await socket.request(active ? (poll ? .poll : .baseline) : .pause,
                                                      data: audio ? Data([1]) : Data())
                 try Task.checkCancellation()

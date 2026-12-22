@@ -39,6 +39,29 @@ struct ConsoleSession: Equatable {
         }
     }
 
+    // Keep an established connection quarantined while macOS updates the
+    // console owner during another user's login. Never adopt a new pair.
+    struct Suspension {
+        let expected: Pair
+        let deadline: ContinuousClock.Instant
+
+        init(_ pair: Pair, now: ContinuousClock.Instant = .now) throws {
+            guard pair.target != nil else { throw Failure.changed }
+            expected = pair
+            deadline = now.advanced(by: .seconds(15))
+        }
+
+        func confirmed(now: ContinuousClock.Instant = .now, read: () throws -> Pair) throws -> Bool {
+            guard now < deadline else { throw Failure.inconsistent }
+            do {
+                guard try read() == expected else { throw Failure.changed }
+                return true
+            } catch Failure.inconsistent {
+                return false
+            }
+        }
+    }
+
     static func current(target: uid_t, allowLogin: Bool = false) throws -> Pair {
         try localPair(target: target, allowLogin: allowLogin, domain: false)
     }

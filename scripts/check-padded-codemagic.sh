@@ -28,7 +28,15 @@ step sudo
 [[ $(sudo -n id -u) == 0 ]]
 step console-A
 a=$(id -u)
-[[ $a -ge 501 && $(stat -f %u /dev/console) == "$a" ]]
+[[ $a -ge 501 ]]
+# The runner can receive SSH before launchd publishes the GUI domain.
+for _ in {1..30}; do
+  if [[ $(stat -f %u /dev/console) == "$a" ]] && sudo -n launchctl print "gui/$a" >/dev/null 2>&1; then
+    break
+  fi
+  sleep 1
+done
+[[ $(stat -f %u /dev/console) == "$a" ]]
 sudo -n launchctl print "gui/$a" >/dev/null
 if ! pgrep -u "$a" -x Finder >/dev/null; then
   echo "NOTE: Finder absent; checking the GUI with AppKit directly."
@@ -39,23 +47,25 @@ step local-build
 codesign --verify --deep --strict .build/padded-adhoc/Padded.app
 codesign --verify --strict .build/padded-adhoc/SessionCheck
 
-step create-B
-if id paddedb >/dev/null 2>&1 || [[ -e /Users/paddedb || -L /Users/paddedb ]]; then
-  echo "Refusing to reuse an account or home."
-  exit 1
-fi
+step create-domains
 fixtures=$(mktemp -d)
-/usr/bin/openssl rand -hex 20 > "$fixtures/paddedb"
-sudo -n sysadminctl -addUser paddedb -fullName paddedb -password - < "$fixtures/paddedb"
-dscl . -read /Users/paddedb GeneratedUID > "$fixtures/paddedb.id"
-[[ $(id -u paddedb) -gt 501 && " $(id -Gn paddedb) " != *" admin "* ]]
-dscl . -authonly paddedb < "$fixtures/paddedb"
-echo "PASS: fresh standard account B authenticated"
-step first-login-B
+domains=(paddedb paddedc paddedd paddede)
+for user in "${domains[@]}"; do
+  if id "$user" >/dev/null 2>&1 || [[ -e /Users/$user || -L /Users/$user ]]; then
+    echo "Refusing to reuse an account or home."
+    exit 1
+  fi
+  /usr/bin/openssl rand -hex 20 > "$fixtures/$user"
+  sudo -n sysadminctl -addUser "$user" -fullName "$user" -password - < "$fixtures/$user"
+  dscl . -read "/Users/$user" GeneratedUID > "$fixtures/$user.id"
+  [[ $(id -u "$user") -gt 501 && " $(id -Gn "$user") " != *" admin "* ]]
+  dscl . -authonly "$user" < "$fixtures/$user"
+  echo "PASS: fresh standard account $user authenticated"
+done
+step first-login-domains
 # On macOS 27, UserAccountUpdater can schedule MiniBuddy for a new user
 # even with DidSee* set. See https://github.com/trycua/cua/pull/4027.
 # Generate only version/setup state for the new fixture, never copy A's prefs.
-prefs=/Users/paddedb/Library/Preferences
 python3 - "$fixtures" "$(sw_vers -buildVersion)" "$(sw_vers -productVersion)" <<'PY'
 import pathlib, plistlib, re, sys
 
@@ -93,10 +103,13 @@ for pane in ("Accessibility ActivationLock AppStore AppearanceSetup ApplePaySetu
 for name, data in [("loginwindow", login), ("com.apple.SetupAssistant", setup)]:
     (pathlib.Path(directory) / (name + ".plist")).write_bytes(plistlib.dumps(data))
 PY
-sudo -n install -d -o paddedb -g staff -m 700 "$prefs"
-for name in loginwindow com.apple.SetupAssistant; do
-  sudo -n install -o paddedb -g staff -m 600 "$fixtures/$name.plist" "$prefs/"
-  sudo -n cmp "$fixtures/$name.plist" "$prefs/$name.plist"
+for user in "${domains[@]}"; do
+  prefs="/Users/$user/Library/Preferences"
+  sudo -n install -d -o "$user" -g staff -m 700 "$prefs"
+  for name in loginwindow com.apple.SetupAssistant; do
+    sudo -n install -o "$user" -g staff -m 600 "$fixtures/$name.plist" "$prefs/"
+    sudo -n cmp "$fixtures/$name.plist" "$prefs/$name.plist"
+  done
 done
 
 step sharing-access
@@ -105,8 +118,10 @@ if ! dscl . -read "/Groups/$group" >/dev/null 2>&1; then
   sudo -n dseditgroup -o create "$group"
   sudo -n dseditgroup -o edit -a "$(id -un)" -t user "$group"
 fi
-sudo -n dseditgroup -o edit -a paddedb -t user "$group"
-dseditgroup -o checkmember -m paddedb "$group"
+for user in "${domains[@]}"; do
+  sudo -n dseditgroup -o edit -a "$user" -t user "$group"
+  dseditgroup -o checkmember -m "$user" "$group"
+done
 
 step sharing-service
 service=system/com.apple.screensharing

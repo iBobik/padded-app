@@ -81,13 +81,34 @@ private struct DomainChecks {
 extension Viewer {
     var imageDiagnostics: [DiagnosticRow] {
         var rows = [DiagnosticRow]()
+        if let logID { rows.append(.init("ID spojení v logu", logID)) }
         if let frame = image {
             rows.append(.init("Přijatý obraz", "\(frame.width) × \(frame.height) px", .ok))
+            if let displayCount { rows.append(.init("Displeje hlášené serverem", "\(displayCount)")) }
+            if recovery.attempted { rows.append(.init("Obnova displeje", "Vyzkoušena")) }
+            if let primaryDisplay { rows.append(.init("Hlavní displej", "ID \(primaryDisplay)")) }
+            if let display = agentDisplay {
+                rows.append(.init("Plocha v doméně", "\(display.width) × \(display.height) bodů · \(display.scale)×",
+                                  display.matches(frame) ? .ok : .warning))
+                if let p = display.cursor {
+                    rows.append(.init("Kurzor v doméně", "\(Int(p.x)), \(Int(p.y)) bodů"))
+                }
+            } else if let failure = launchFailure ?? agentFailure {
+                rows.append(.init("Agent", failure, .warning))
+            }
+            rows.append(.init("Vstup", controlling ? "Převzatý" : "Odpoutaný"))
             if let request = resolutionRequest {
                 let target = request.target
-                rows.append(.init("Plocha", "\(target.width) × \(target.height) bodů"))
-                let matches = frame.width == target.pixelWidth && frame.height == target.pixelHeight
-                let detail = target.limited ? " · limit rozlišení" : (matches ? " · shoda" : " · odlišný obraz")
+                rows.append(.init("Cílová plocha", "\(target.width) × \(target.height) bodů"))
+                if let points = remotePoints {
+                    rows.append(.init("Plocha serveru", "\(Int(points.width)) × \(Int(points.height)) bodů",
+                                      target.matchesPoints(points) ? .ok : .warning))
+                }
+                let pixelsMatch = frame.width == target.pixelWidth && frame.height == target.pixelHeight
+                let matches = pixelsMatch && remotePoints.map(target.matchesPoints) == true &&
+                    (agentDisplay.map { $0.matches(frame) && $0.width == target.width && $0.height == target.height } ?? true)
+                let detail = target.limited ? " · limit rozlišení" : (matches ? (agentDisplay == nil ? " · shoda dle serveru" : " · shoda") :
+                    (pixelsMatch ? " · shoda jen v pixelech" : " · odlišný obraz"))
                 rows.append(.init("Požadováno", "\(target.pixelWidth) × \(target.pixelHeight) px\(detail)",
                                   matches && !target.limited ? .ok : .warning))
             }
@@ -113,8 +134,11 @@ struct DomainDiagnostics: View {
     @State private var saveFailed = false
 
     private var session: [DiagnosticRow] {
-        guard let viewer = workspace.viewer(for: account), viewer.active else {
-            return [.init("Spojení", "Odpojeno · dostupnost služby se ověří při připojení")]
+        let current = workspace.viewer(for: account)
+        guard let viewer = current, viewer.active else {
+            var rows = [DiagnosticRow("Spojení", "Odpojeno · dostupnost služby se ověří při připojení")]
+            if let id = current?.logID { rows.append(.init("Poslední ID spojení v logu", id)) }
+            return rows
         }
         var rows = [DiagnosticRow("Spojení", viewer.presenting ? "Připojeno přes RSA/SRP" : viewer.phase.rawValue)]
         rows.append(.init("Profil celé obrazovky", viewer.displayProfile.title))
@@ -191,6 +215,8 @@ struct DomainDiagnostics: View {
             } else { ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity) }
             HStack {
                 Button("Obnovit") { refresh = UUID() }
+                Button("Logy") { NSWorkspace.shared.open(SessionLog.directory) }
+                    .disabled(!FileManager.default.fileExists(atPath: SessionLog.directory.path))
                 Button("Nastavení sdílení…") { NSWorkspace.shared.open(ScreenSharingSettings.url) }
                 Button("Uložit bez jmen…", action: saveReport).disabled(checks == nil)
                 Spacer()

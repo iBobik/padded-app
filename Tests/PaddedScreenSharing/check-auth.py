@@ -10,6 +10,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import zlib
 
 
 VERSION = b"RFB 003.889\n"
@@ -84,10 +85,17 @@ def select_session(peer, case, openssl, session):
     assert receive(peer, 4) == bytes([10, 0, 0, 1])
     assert receive(peer, 8) == bytes([13, 1, 0, 0, 0, 0, 0, 0])
     assert receive(peer, 8) == bytes([21, 0, 0, 0, 0, 0, 0, 0])
+    rect = struct.pack("!BBHHHHH", 0, 0, 1, 0, 0, 2, 2)
+    stream = zlib.compressobj()
+    tile = stream.compress(b"\x01\x54\x54\x54") + stream.flush(zlib.Z_SYNC_FLUSH)
     peer.sendall(struct.pack("!BII", 32, 123, 8201) + b"\xfe" * 8201
                  + struct.pack("!BBHIII", 31, 1, 0, 123, 0xffffffff, 7) + b"ignored"
-                 + struct.pack("!BII", 32, 123, 0) + b"\x07"
+                 + struct.pack("!BII", 32, 123, 0)
+                 + rect + struct.pack("!I", 0) + b"\x37" * 16
+                 + rect + struct.pack("!II", 16, len(tile)) + tile + b"\x07"
                  + struct.pack("!BII", 32, 124, 0xffffffff))
+    for _ in range(2):
+        assert receive(peer, 10) == struct.pack("!BBHHHH", 3, 1, 0, 0, 2, 2)
     return "virtual session selected"
 
 
@@ -155,7 +163,9 @@ def exercise(client, openssl, key, public_key, case):
         pass_fds=(child.fileno(),), stdout=subprocess.PIPE, text=True,
     ) as process:
         child.close()
-        peer.settimeout(8)
+        # The production greeting deadline is 15 s. Keep the fixture open
+        # until the client, not the test harness, terminates a silent peer.
+        peer.settimeout(20 if case == "silent-server" else 8)
         try:
             if case in ("no-banner", "silent-server"):
                 if case == "no-banner":
@@ -176,6 +186,7 @@ def exercise(client, openssl, key, public_key, case):
             peer.close()
         output, _ = process.communicate(timeout=8)
         assert process.returncode == 0 and expected in output.strip(), output
+        assert ("retryable greeting timeout" in output) == (case == "silent-server"), case
 
 
 def main():
@@ -192,7 +203,8 @@ def main():
                      "no-banner", "silent-server", "missing-server-proof"):
             exercise(client, openssl, key, public_key, case)
     print("PASS: type 33, sealed version-2 virtual session selection and denial, wrong M2, and no type-30 fallback")
-    print("PASS: Apple drag events, next message framing and oversized payload rejection")
+    print("PASS: Apple drag events, RAW and ZRLE frames after drop, incremental requests and oversized payload rejection")
+    print("PASS: only a silent greeting is retryable, not EOF or a failed login")
 
 
 if __name__ == "__main__":

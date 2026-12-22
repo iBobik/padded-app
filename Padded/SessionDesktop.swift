@@ -227,7 +227,8 @@ struct SessionDesktop: View {
                        image.width != request.target.pixelWidth || image.height != request.target.pixelHeight {
                         switch request.status {
                         case .sending: Text("Vyjednávám rozlišení…")
-                        case .sent: Text("Požadováno: \(request.target.pixelWidth) × \(request.target.pixelHeight)")
+                        case .selected: Text("Hlavní displej")
+                        case .sent, .matched: Text("Požadováno: \(request.target.pixelWidth) × \(request.target.pixelHeight)")
                         case .failed: Text("Rozlišení se nepodařilo vyžádat.")
                         }
                     }
@@ -306,15 +307,16 @@ struct SessionDesktop: View {
         VStack(spacing: 0) {
             ZStack {
                 Color.black
-                if viewer.image != nil {
-                    GeometryReader { geometry in
-                        let size = CGSize(width: geometry.size.width,
-                                          height: geometry.size.height + (viewer.displayStrip?.bounds.height ?? 0))
-                        let scale = viewer.displayProfile.scale(backing: displayScale, fullscreen: fullscreen)
-                        let target = WindowResolution(size: size, scale: scale)
+                GeometryReader { geometry in
+                    let size = CGSize(width: geometry.size.width,
+                                      height: geometry.size.height + (viewer.displayStrip?.bounds.height ?? 0))
+                    let scale = viewer.displayProfile.scale(backing: displayScale, fullscreen: fullscreen)
+                    let target = WindowResolution(size: size, scale: scale)
+                    Color.clear.onChange(of: target, initial: true) { _, value in viewer.viewportTarget = value }
+                    if viewer.image != nil {
                         Color.clear.task(id: target) { await viewer.resize(to: target) }
-                    }.allowsHitTesting(false)
-                }
+                    }
+                }.allowsHitTesting(false)
                 if viewer.presenting, let image = viewer.image {
                     liveDesktop(image)
                 } else {

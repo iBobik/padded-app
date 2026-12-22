@@ -26,8 +26,12 @@ struct WindowResolution: Equatable {
     let limited: Bool
     enum Presentation { case wait, match, fallback }
 
-    func presentation(width: Int, height: Int, failed: Bool, expired: Bool) -> Presentation {
-        if width == pixelWidth && height == pixelHeight { return .match }
+    func matchesPoints(_ points: CGSize) -> Bool {
+        points.width == CGFloat(width) && points.height == CGFloat(height)
+    }
+
+    func presentation(width: Int, height: Int, failed: Bool, expired: Bool, points: CGSize? = nil) -> Presentation {
+        if width == pixelWidth && height == pixelHeight && (points.map(matchesPoints) ?? true) { return .match }
         return failed || expired ? .fallback : .wait
     }
 
@@ -69,6 +73,44 @@ struct WindowResolution: Equatable {
     }
 }
 
+// One recovery per target. Once the display was configured, refresh only
+// the pixels: resending VirtualDisplay can race a pending display change.
+struct DisplayRecovery {
+    enum Action { case configure, refresh }
+    private var target: WindowResolution?
+    private var since: ContinuousClock.Instant?
+    private var missing = false
+    private(set) var attempted = false
+
+    mutating func action(target: WindowResolution?, sent: Bool, frame: CGSize?,
+                         now: ContinuousClock.Instant = .now) -> Action? {
+        if self.target != target {
+            self = Self()
+            self.target = target
+        }
+        guard let target, !attempted else { return nil }
+        if let frame, !sent || !target.isCombined(frame) {
+            since = nil
+            return nil
+        }
+        if since == nil || missing != (frame == nil) {
+            since = now
+            missing = frame == nil
+        }
+        guard let since, since.duration(to: now) >= (missing ? .seconds(5) : .seconds(2)) else { return nil }
+        attempted = true
+        return sent ? .refresh : .configure
+    }
+}
+
+extension WindowResolution {
+    func isCombined(_ frame: CGSize) -> Bool {
+        let panel = CGFloat(pixelWidth)
+        return frame.height == CGFloat(pixelHeight) && frame.width >= 2 * panel &&
+            frame.width.truncatingRemainder(dividingBy: panel) == 0
+    }
+}
+
 // Count completed framebuffer changes, not panel refreshes. An unchanged
 // desktop can legitimately have zero updates in a measurement interval.
 struct FrameActivity {
@@ -91,7 +133,7 @@ struct FrameActivity {
 }
 
 enum ResizeAttempt {
-    case sent, notReady, failed
+    case sent, matched, selected, notReady, failed
 
     @MainActor
     static func sendWithRetry(

@@ -218,6 +218,20 @@ viewport.surface.mouseUp(with: mouse(.leftMouseUp, Int(crossing.x), Int(crossing
 precondition(pointers.last! == (800, 42, 0))
 print("PASS: notch strip and main viewport share one continuous pointer mapping")
 
+for width in [5880, 2940] {
+    viewport.surface.frameImage = CGContext(data: nil, width: width, height: 1912, bitsPerComponent: 8,
+        bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
+        bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!.makeImage()
+    viewport.updateGeometry()
+    strip.mouseDown(with: stripDown)
+    precondition(pointers.last! == (Int32(width / 2), 2, 1))
+    viewport.surface.mouseUp(with: mouse(.leftMouseUp, Int(crossing.x), Int(crossing.y)))
+    precondition(pointers.last! == (Int32(width / 2), 68, 0))
+}
+viewport.surface.frameImage = large
+viewport.updateGeometry()
+print("PASS: pointer mapping follows recovery from 5880 to 2940 pixels")
+
 let fixture = UUID().uuidString
 let preview = DesktopPreview.thumbnail(viewport.surface.frameImage!)!
 precondition(preview.width == 64 && preview.height == 48)

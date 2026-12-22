@@ -22,6 +22,20 @@ struct ConsoleChecks {
         precondition(valid.target?.id == 258)
         let renewed = try check([host, entry(505, 262, active: false)])
         precondition(valid != renewed)
+        let start = ContinuousClock.now
+        let pause = try ConsoleSession.Suspension(valid, now: start)
+        let blocked = try pause.confirmed(now: start) { throw ConsoleSession.Failure.inconsistent }
+        let restored = try pause.confirmed(now: start.advanced(by: .seconds(8))) { valid }
+        precondition(!blocked && restored)
+        do {
+            _ = try pause.confirmed(now: start) { renewed }
+            preconditionFailure("Resumed a replaced desktop")
+        } catch ConsoleSession.Failure.changed {}
+        do {
+            _ = try pause.confirmed(now: pause.deadline) { valid }
+            preconditionFailure("Resumed after the quarantine deadline")
+        } catch ConsoleSession.Failure.inconsistent {}
+        print("PASS: transient console quarantine, exact pair recovery, replacement and timeout")
         do {
             _ = try check([host, remote], owner: 509)
             preconditionFailure("Accepted unknown console owner")

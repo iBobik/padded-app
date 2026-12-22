@@ -39,6 +39,20 @@ struct AgentLaunch: Codable {
     }
     """#
 
+    // Test traversal and execution from the domain user's shell, not as the
+    // owner of the development build. Keep the existing single su invocation.
+    static func prepareCommand(path: String, ticket: String) -> String {
+        let quoted = path.replacingOccurrences(of: "'", with: "'\\''")
+        return "/bin/test -x '\(quoted)' || exit 126; exec '\(quoted)' \(prepare) \(ticket)"
+    }
+
+    static func launchIssue(_ code: Int32) -> String {
+        if code == 126 {
+            return "Doména nemůže spustit agenta. Spusť Padded ze složky /Applications (stav 126)."
+        }
+        return "Spuštění agenta selhalo (stav \(code))."
+    }
+
     static func start(_ account: String, identity: DomainAccount.Identity,
                       pair: ConsoleSession.Pair, password: String) throws -> Int32 {
         try pair.check()
@@ -52,8 +66,7 @@ struct AgentLaunch: Codable {
                                  console: pair.host.auditID, desktop: target.auditID)
         guard ticket.matches(pair) else { throw ConsoleSession.Failure.changed }
         let value = try JSONEncoder().encode(ticket).base64EncodedString()
-        let quoted = path.replacingOccurrences(of: "'", with: "'\\''")
-        let command = "exec '\(quoted)' \(prepare) \(value)"
+        let command = prepareCommand(path: path, ticket: value)
         let process = Process(), pipe = Pipe()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/expect")
         process.arguments = ["-N", "-n", "-c", script]

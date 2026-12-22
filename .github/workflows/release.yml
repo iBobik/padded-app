@@ -33,12 +33,12 @@ jobs:
           [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" && "$GITHUB_WORKFLOW_SHA" == "$GITHUB_SHA" ]]
           xcodebuild -version
           cmake --version
-          bash scripts/check-padded-offline.sh
           bash scripts/check-padded-keychain.sh - mock
       - name: Build the release app without the project key
         run: |
           set -euo pipefail
           bash scripts/build-padded.sh --release "$GITHUB_SHA"
+          bash scripts/check-padded-offline.sh .build/padded-release
           bash scripts/check-padded-rsa-srp.sh .build/padded-release
           mkdir release-input
           ditto -c -k --sequesterRsrc --keepParent .build/padded-release/Padded.app release-input/Padded-stage.zip

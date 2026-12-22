@@ -1,6 +1,42 @@
 --- a/src/libvncclient/rfbclient.c
 +++ b/src/libvncclient/rfbclient.c
-@@ -1048,3 +1048,7 @@
+@@ -1048,3 +1048,43 @@
++static uint16_t tm_u16(const unsigned char *);
++static uint32_t tm_u32(const unsigned char *);
++#include "padded_display_selection.h"
++unsigned int padded_received_pixels(rfbClient *client)
++{
++  struct tm_coverage *coverage = rfbClientGetClientData(client, &terminalMacCoverageTag);
++  return coverage ? (unsigned int)coverage->count : 0;
++}
++
++void padded_discard_coverage(rfbClient *client)
++{
++  tm_reset_coverage(client);
++}
++
++int padded_display_matches(rfbClient *client, uint32_t points, uint32_t pixels)
++{
++  return padded_display_points(client) == points &&
++         (((uint32_t)client->width << 16) | (uint32_t)client->height) == pixels;
++}
++
++static char padded_failure_tag, padded_dimensions_tag;
++const char *padded_display_failure(rfbClient *client)
++{
++  return rfbClientGetClientData(client, &padded_failure_tag);
++}
++uint32_t padded_display_dimensions(rfbClient *client)
++{
++  return (uint32_t)(uintptr_t)rfbClientGetClientData(client, &padded_dimensions_tag);
++}
++#define PADDED_DISPLAY_STAGE(reason) \
++  rfbClientSetClientData(client, &padded_failure_tag, (void *)(reason))
++static char padded_display_count_tag;
++int padded_display_count(rfbClient *client)
++{
++  return (int)(uintptr_t)rfbClientGetClientData(client, &padded_display_count_tag) - 1;
++}
 +static char padded_login_tag;
 +static void padded_clear_login(rfbClient *client);
 +static rfbBool padded_select_login(rfbClient *client);
@@ -34,7 +70,7 @@
      uint32_t status;
      if (!tm_read_session_body(client, body, sizeof(body), &length) || tm_u16(body) != 1) return FALSE;
      status = tm_u32(body + 2);
-@@ -2427,3 +2440,23 @@
+@@ -2427,3 +2440,30 @@
 +  case 31: /* Apple ServerClipboard: format, padding, session, raw and compressed sizes. */
 +  case 32: /* Apple ServerDragEvent: session ID, byte count, opaque data.
 +              noVNC-ARD d699293: _ardHandleServerClipboard / _ardHandleServerDrag.
@@ -43,18 +79,93 @@
 +    unsigned char header[15], discard[4096];
 +    const unsigned int length = msg.type == 31 ? 15 : 8;
 +    uint32_t remaining;
++    PADDED_DISPLAY_STAGE(msg.type == 32 ? "Neúplná hlavička zprávy o přetažení." :
++                                          "Neúplná hlavička zprávy schránky.");
 +    if (!terminal_mac_virtual_session(client) ||
 +        !ReadFromRFBServer(client, (char *)header, length)) return FALSE;
 +    remaining = tm_u32(header + length - 4);
-+    if (remaining > 16U * 1024U * 1024U)
++    if (remaining > 16U * 1024U * 1024U) {
++      PADDED_DISPLAY_STAGE("Doprovodná zpráva překročila limit 16 MiB.");
 +      return FALSE;
++    }
++    PADDED_DISPLAY_STAGE(msg.type == 32 ? "Nedočetla se zpráva o přetažení." :
++                                          "Nedočetla se zpráva schránky.");
 +    while (remaining) {
 +      uint32_t size = remaining < sizeof(discard) ? remaining : sizeof(discard);
 +      if (!ReadFromRFBServer(client, (char *)discard, size)) return FALSE;
 +      remaining -= size;
 +    }
++    PADDED_DISPLAY_STAGE(NULL);
 +    break;
 +  }
    case 81: /* Apple DisplayInfo2, also used for lock/unlock and display changes. */
      if (!tm_display_info2(client, 0, 0)) return FALSE;
      break;
+--- a/src/libvncclient/rfbclient.c
++++ b/src/libvncclient/rfbclient.c
+@@ -1165,2 +1165,3 @@
+   unsigned char message[16] = {9, 0, 0, 1, 0, 0, 0, 0};
++  if (padded_display_pending(client)) return TRUE;
+   if (width <= 0 || height <= 0 || width > 8192 || height > 8192 || x < 0 || y < 0) return FALSE;
+@@ -2011,2 +2011,3 @@
+   rfbBool ok = FALSE;
++  PADDED_DISPLAY_STAGE("Neúplná nebo neplatná zpráva o displejích.");
+   if (!ReadFromRFBServer(client, (char *)lengthBytes, 2)) return FALSE;
+@@ -2016,2 +2017,3 @@
+   if (count > 64 || length < 20 + count * 56) goto done;
++  rfbClientSetClientData(client, &padded_display_count_tag, (void *)(uintptr_t)(count + 1));
+   {
+@@ -2031,6 +2033,19 @@
+   height = rectangleHeight > 0 ? rectangleHeight : tm_u16(payload + 8);
++  rfbClientSetClientData(client, &padded_dimensions_tag, (void *)(uintptr_t)((width << 16) | height));
++  PADDED_DISPLAY_STAGE("Server oznámil nepodporované rozměry plochy.");
+-  if (!width || !height || width > 8192 || height > 8192 || (uint64_t)width * height > 16777216) goto done;
++  if (!padded_wire_size(width, height, count > 1)) goto done;
++  PADDED_DISPLAY_STAGE("Server nepotvrdil jednoznačný hlavní displej.");
++  int reset = padded_select_main(client, payload, length, width, height);
++  if (reset < 0 || !padded_wire_size(width, height, padded_display_pending(client))) goto done;
++  PADDED_DISPLAY_STAGE("Nepodařilo se změnit velikost obrazu.");
+-  if ((client->width != (int)width || client->height != (int)height) &&
++  if ((reset || client->width != (int)width || client->height != (int)height) &&
+       !ResizeClientBuffer(client, width, height)) goto done;
++  if (padded_display_pending(client)) {
++    PADDED_DISPLAY_STAGE(NULL);
++    ok = TRUE;
++    goto done;
++  }
++  PADDED_DISPLAY_STAGE("Nepodařilo se vyžádat obraz po změně displeje.");
+   ok = SendFramebufferUpdateRequest(client, 0, 0, width, height, FALSE);
++  if (ok) PADDED_DISPLAY_STAGE(NULL);
+ done:
+@@ -2494,2 +2501,3 @@
+     unsigned char header[3], payload[4096];
++    PADDED_DISPLAY_STAGE("Neúplná nebo neplatná zpráva o stavu relace.");
+     size_t length;
+@@ -2500,4 +2508,7 @@
++    PADDED_DISPLAY_STAGE("Server oznámil ukončení relace (stav 1).");
+     if (tm_u16(payload + 2) == 1) return FALSE; /* Local user closed this session. */
++    PADDED_DISPLAY_STAGE("Nepodařilo se obnovit přenos obrazu (stav 4).");
+     if (tm_u16(payload + 2) == 4 && client->width > 0 && client->height > 0 &&
+         !tm_auto_update(client, 0, 0, client->width, client->height)) return FALSE;
++    PADDED_DISPLAY_STAGE(NULL);
+     break;
+@@ -2543,7 +2554,10 @@
+-        if (count > 64 || !width || !height || width > 8192 || height > 8192 || (uint64_t)width * height > 16777216) return FALSE;
++        if (count > 64 || !padded_wire_size(width, height, count > 1)) return FALSE;
+         for (unsigned int display = 0; display < count; display++)
+           if (!ReadFromRFBServer(client, (char *)entry, sizeof(entry))) return FALSE;
++        rfbClientSetClientData(client, &padded_display_count_tag, (void *)(uintptr_t)(count + 1));
+-        if (client->width != (int)width || client->height != (int)height) {
++        if (padded_legacy_display(client, count,
++              client->width != (int)width || client->height != (int)height)) {
+           if (!ResizeClientBuffer(client, width, height)) return FALSE;
+-          if (!SendFramebufferUpdateRequest(client, 0, 0, width, height, FALSE)) return FALSE;
++          if (!padded_display_pending(client) &&
++              !SendFramebufferUpdateRequest(client, 0, 0, width, height, FALSE)) return FALSE;
+         }
+@@ -3020,3 +3035,4 @@
+-        int frameReady = tm_mark_frame(client, rect.r.x, rect.r.y, rect.r.w, rect.r.h);
++        int frameReady = padded_display_pending(client) ? 0 :
++            tm_mark_frame(client, rect.r.x, rect.r.y, rect.r.w, rect.r.h);
+         if (frameReady < 0) return FALSE;
+         if (frameReady) client->GotFrameBufferUpdate(client, rect.r.x, rect.r.y, rect.r.w, rect.r.h);

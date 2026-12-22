@@ -7,6 +7,7 @@ final class ClipboardChannel: @unchecked Sendable {
     enum Op: UInt8 {
         case hello = 1, ready, baseline, poll, paste, ok, changed, rejected, pause, files
         case audio, audioUnavailable, fileFailure, drop, audioSettings
+        case display
     }
     struct Packet {
         let op: Op

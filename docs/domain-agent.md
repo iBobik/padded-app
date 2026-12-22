@@ -8,6 +8,12 @@ Padded používá VNC pro obraz a vstup. Funkce, které potřebují přístup k 
 
 Po úspěšném připojení Padded automaticky spouští agenta pro nové i existující domény. Oba účty potřebují přístup ke stejné aplikaci, typicky v `/Applications`. Stav ukazuje nabídka štítku domény. Při nedostupnosti agenta zůstává plocha použitelná.
 
+Lokální balíček vytvoří `bash scripts/package-padded-local.sh`. Po ukončení
+Padded přetáhni `Padded Lab.app` z `.build/padded-adhoc/Padded-Lab.dmg`
+do `/Applications` a spusť nainstalovanou kopii. Doména před spuštěním
+agenta zkontroluje spustitelnost stejné binárky ve své relaci. Stav 126
+může znamenat například nepřístupný nadřazený adresář vývojového sestavení.
+
 Hostitel znovu ověří místní účet a dvojici relací a použije heslo domény už odemčené pro připojení. Předá ho soukromou rourou a pseudoterminálem programu `su` bez další výzvy uživateli. Heslo není v argumentech, prostředí ani v manifestu. Touch ID slouží k původnímu odemčení v Padded. Administrátorskou autorizaci vytvoření účtu dál zajišťuje macOS.
 
 Pod UID domény zavede `launchctl bootstrap` do `gui/UID` dočasnou úlohu pro Aqua. Po načtení se manifest smaže. Název úlohy obsahuje auditní ID obou relací a hash sestavení. Při opakovaném připojení se existující úloha aktivuje přes `kickstart`. Odpojení obrazu neznamená odhlášení. Při odhlášení domény úloha zaniká; další připojení ji vytvoří znovu. Původní manifest `SMAppService` zůstává v balíčku pro odstranění starších registrací.
@@ -91,6 +97,23 @@ Vlastník potvrdil v dřívějším Preview obousměrný text a soubor PNG z hos
 
 Přetažení z Finderu hostitele ukládá jednotlivý soubor nebo složku přímo na plochu domény. Při kolizi jmen nebo více položkách se na ploše vytvoří samostatná složka `Padded XXXXXXXX`. Test ověřuje obsah kolekce, zachování existujícího souboru a nezměněnou schránku. Změna Space zruší čekající požadavek; již odeslaný přenos se může dokončit.
 
-Přetažení uvnitř vzdáleného Finderu ovládají události myši. Klient čte a zahazuje doprovodné zprávy Apple ServerDragEvent (typ 32), bez přenosu dat na hostitele. Test `check-padded-rsa-srp.sh` ověřuje pokračování spojení po syntetických zprávách s prázdným i vícedílným obsahem. Živý průchod zbývá ověřit.
+Přetažení uvnitř vzdáleného Finderu ovládají události myši. Klient čte a zahazuje doprovodné zprávy Apple ServerDragEvent (typ 32), bez přenosu dat na hostitele. Test `check-padded-rsa-srp.sh` ověřuje pokračování spojení po syntetických zprávách s prázdným i vícedílným obsahem.
+
+`PADDED_DRAG_LAB=1 python3 scripts/codemagic-lab.py run 6b23eb77b136de7a928ac5d6`
+testuje přetažení souboru mezi zdrojem a cílem AppKit v jedné doméně B.
+`PASS: internal file drag accepted in B` vyžaduje převzetí správného souboru
+a dokončení operace kopírování. Zvlášť se ověřuje doručení `x` přes totéž
+spojení po uvolnění myši. Při prvním spojení se žádá ZRLE, při druhém RAW.
+Jde o požadavek na kódování; skutečný formát jednotlivých obdélníků vybírá
+server. Test nekopíruje data do A a nepoužívá doménového agenta.
+
+22. 12. 2026: Uživatel potvrdil soubor v cíli a odpojení při puštění.
+Běhy `6b2a57e89e05d0a8ecc1c033` a `6b2a5d699e05d0a8ecc1c310` zůstaly
+ve frontě bez SSH (oba `canceled`). Živá reprodukce tedy chybí.
+Syntetický test prošel před i po rozšíření diagnostiky: po zprávách
+32 → 31 → 32 klient přečetl RAW a ZRLE snímek, požádal o další aktualizace
+a odmítl nadlimitní zprávu. Příčina odpojení tím prokázána není.
+Také běh `6b2a61dd9e05d0a8ecc1c56a` s dávkováním obrazu a logováním
+zůstal ve frontě bez SSH. Stav `canceled` potvrzen samostatným dotazem.
 
 Volitelný zvuk používá ScreenCaptureKit a přenáší stereo PCM 48 kHz. Agent vybírá běžící aplikace své relace s odpovídajícím UID, vynechá sebe a při změně seznamu upraví filtr. Offline testy ověřují pravidla výběru, frontu a přenos syntetických vzorků. Oprávnění, slyšitelnost a izolace mezi účty vyžadují živou zkoušku z fyzické konzole se souhlasem vlastníka; viz [kontext projektu](PROJECT_CONTEXT.md).

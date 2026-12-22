@@ -4,6 +4,31 @@ import Foundation
 struct ResolutionChecks {
     @MainActor
     static func main() async {
+        let queue = DisplayStartupQueue()
+        let clients = (0..<4).map { _ in NSObject() }
+        precondition(clients.map { queue.enqueue($0) } == [true, false, false, false])
+        var admitted: [Int] = []
+        let tasks = clients.indices.map { index in
+            Task { @MainActor in
+                if await queue.wait(clients[index]) { admitted.append(index) }
+            }
+        }
+        await tasks[0].value
+        queue.finish(clients[2])
+        await tasks[2].value
+        precondition(admitted == [0])
+        queue.finish(clients[0])
+        await tasks[1].value
+        queue.finish(clients[0])
+        precondition(admitted == [0, 1])
+        queue.finish(clients[1])
+        await tasks[3].value
+        precondition(admitted == [0, 1, 3])
+        queue.finish(clients[3])
+        precondition(queue.enqueue(clients[2]))
+        queue.finish(clients[2])
+        print("PASS: ordered desktop startup, queued cancellation and stale disconnect")
+
         let standard = WindowResolution(size: CGSize(width: 960, height: 640), scale: 2)!
         precondition(DisplayProfile.standard.scale(backing: 2, fullscreen: true) == 1)
         precondition(DisplayProfile.standard.scale(backing: 2, fullscreen: false) == 2)
@@ -15,6 +40,37 @@ struct ResolutionChecks {
         precondition(standard.presentation(width: 1920, height: 1280, failed: false, expired: true) == .match)
         precondition(standard.presentation(width: 960, height: 640, failed: true, expired: false) == .fallback)
         precondition(standard.presentation(width: 960, height: 640, failed: false, expired: true) == .fallback)
+
+        let panel = CGSize(width: 1470, height: 956)
+        let native = WindowResolution(size: panel, scale: 2)!
+        let unscaled = CGSize(width: 2940, height: 1912)
+        precondition(native.presentation(width: 2940, height: 1912, failed: false, expired: false, points: unscaled) == .wait)
+        precondition(native.presentation(width: 2940, height: 1912, failed: false, expired: true, points: unscaled) == .fallback)
+        precondition(native.presentation(width: 2940, height: 1912, failed: false, expired: false, points: panel) == .match)
+        let economy = WindowResolution(size: panel, scale: 1)!
+        let doubled = CGSize(width: 5880, height: 1912)
+        let start = ContinuousClock.now
+        var recovery = DisplayRecovery()
+        func retry(_ seconds: Int, _ frame: CGSize?, target: WindowResolution = native, sent: Bool = true) -> Bool {
+            let action = recovery.action(target: target, sent: sent, frame: frame, now: start.advanced(by: .seconds(seconds)))
+            if let action { precondition(action == (sent ? .refresh : .configure)) }
+            return action != nil
+        }
+        precondition(!retry(0, doubled, sent: false))
+        precondition(!retry(3, doubled))
+        precondition(!retry(4, CGSize(width: 2940, height: 1912)))
+        precondition(!retry(6, doubled))
+        precondition(retry(8, doubled))
+        precondition(!retry(9, nil) && !retry(15, nil) && !retry(20, doubled))
+        precondition(!retry(21, nil, target: economy))
+        precondition(retry(26, nil, target: economy))
+        recovery = DisplayRecovery()
+        precondition(!retry(0, nil, sent: false) && !retry(3, nil, sent: false))
+        precondition(retry(5, nil, sent: false))
+        precondition(!retry(15, nil, sent: false))
+        recovery = DisplayRecovery()
+        let triple = CGSize(width: 8820, height: 1912)
+        precondition(!retry(0, triple) && retry(2, triple) && !retry(5, triple))
 
         let exact = WindowResolution(size: CGSize(width: 2048, height: 2048), scale: 2)!
         precondition(exact.pixelWidth == 4096 && exact.pixelHeight == 4096)

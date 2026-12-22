@@ -329,6 +329,7 @@ final class Workspace: NSObject, ObservableObject, NSApplicationDelegate {
         guard !creatingAccount else { return .terminateCancel }
         terminating = true
         for viewer in viewers.values { viewer.savePreview() }
+        SessionLog.writer.flush()
         return .terminateNow
     }
 

@@ -10,15 +10,7 @@ static void display_mm(uint8_t *out, int points) {
     memcpy(&bits, &mm, sizeof(bits));
     display_u32(out, bits);
 }
-// 1: sent; 0: rejected before writing; -1: failed write, possibly partial.
-int padded_resize_display(TMVNC *c, int width, int height, int pixels_w, int pixels_h) {
-    if (!c || !c->client || !virtual_session(c->client) || width < 1 || height < 1 ||
-        pixels_w < width || pixels_h < height || pixels_w > 8192 || pixels_h > 8192 ||
-        (int64_t)pixels_w * pixels_h > 16777216) return 0;
-    __typeof__(&WriteToRFBServer) write_message = dlsym(library, "WriteToRFBServer");
-    if (!write_message) return 0;
-    uint8_t message[196] = {29, 0, 0, 192, 0, 1, 0, 1};
-    uint8_t *record = message + 12;
+static void display_record(uint8_t *record, int width, int height, int pixels_w, int pixels_h) {
     record[1] = 184;
     memcpy(record + 2, "Screen Sharing Virtual Display", sizeof("Screen Sharing Virtual Display"));
     display_mm(record + 130, width);
@@ -32,5 +24,26 @@ int padded_resize_display(TMVNC *c, int width, int height, int pixels_w, int pix
     display_u32(record + 164, width);
     display_u32(record + 168, height);
     record[172] = 0x40; record[173] = 0x4e; // IEEE-754 binary64: 60 Hz
+}
+// 1: sent; 0: rejected before writing; -1: failed write, possibly partial.
+int padded_resize_display(TMVNC *c, int width, int height, int pixels_w, int pixels_h) {
+    if (!c || !c->client || !virtual_session(c->client) || width < 1 || height < 1 ||
+        pixels_w < width || pixels_h < height || !padded_wire_size(pixels_w, pixels_h, 0)) return 0;
+    __typeof__(&WriteToRFBServer) write_message = dlsym(library, "WriteToRFBServer");
+    if (!write_message) return 0;
+    uint8_t message[196] = {29, 0, 0, 192, 0, 1, 0, 1};
+    display_record(message + 12, width, height, pixels_w, pixels_h);
     return write_message(c->client, (const char *)message, sizeof(message)) ? 1 : -1;
 }
+
+#ifdef PADDED_VM_CHECK
+int padded_lab_three_displays(TMVNC *c) {
+    if (!c || !c->client || !virtual_session(c->client)) return 0;
+    __typeof__(&WriteToRFBServer) write_message = dlsym(library, "WriteToRFBServer");
+    if (!write_message) return 0;
+    uint8_t message[12 + 3 * 184] = {29, 0, 2, 48, 0, 1, 0, 3};
+    for (int i = 0; i < 3; i++)
+        display_record(message + 12 + i * 184, 1470, 956, 2940, 1912);
+    return write_message(c->client, (const char *)message, sizeof(message)) ? 1 : 0;
+}
+#endif

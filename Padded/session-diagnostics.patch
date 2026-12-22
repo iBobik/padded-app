@@ -1,5 +1,14 @@
 --- a/Sources/CVNCBridge/bridge.c
 +++ b/Sources/CVNCBridge/bridge.c
+@@ -83,4 +83,6 @@
+     size_t w = client->width, h = client->height;
+-    if (!w || !h || w > 8192 || h > 8192 || w * h > 16777216) {
+-        set_error(c, "Screen Sharing returned an unsupported framebuffer size (maximum 64 MiB)");
++    int (*pending)(rfbClient *) = dlsym(library, "padded_display_pending");
++    int aggregate = pending && pending(client);
++    if (!padded_wire_size(w, h, aggregate)) {
++        set_error(c, "Screen Sharing returned an unsupported framebuffer size");
+         return FALSE;
 @@ -171,2 +171,20 @@
          c->client = NULL;
 +        if (!c->error[0] && last_stage) {
@@ -21,6 +30,25 @@
 +            }
 +        }
          if (!c->error[0]) snprintf(c->error, sizeof(c->error), "Screen Sharing handshake failed (stage=%u, flags=%u, allowed=%u, status=%u). Check the agent login, tunnel and Screen Sharing access.", last_stage ? last_stage() : 0, last_flags ? last_flags() : UINT32_MAX, last_allowed ? last_allowed() : UINT32_MAX, last_status ? last_status() : UINT32_MAX);
+@@ -188,3 +206,5 @@
+-    int ready = api_WaitForMessage(c->client, milliseconds * 1000);
++    // ReadFromRFBServer may already have consumed the next message from
++    // the socket. select() alone then stalls until another update arrives.
++    int ready = c->client->buffered ? 1 : api_WaitForMessage(c->client, milliseconds * 1000);
+     if (ready < 0 || (ready && !api_HandleRFBServerMessage(c->client))) {
+         uint32_t message = last_message ? last_message(c->client) : UINT32_MAX;
+@@ -192,2 +212,10 @@
+-        snprintf(c->error, sizeof(c->error), "Screen Sharing disconnected (message=%u, encoding=%u); reconnect and verify the agent desktop before enabling input", message, encoding);
++        const char *(*failure)(rfbClient *) = dlsym(library, "padded_display_failure");
++        uint32_t (*dimensions)(rfbClient *) = dlsym(library, "padded_display_dimensions");
++        const char *reason = failure ? failure(c->client) : NULL;
++        uint32_t size = dimensions ? dimensions(c->client) : 0;
++        snprintf(c->error, sizeof(c->error),
++                 "%s (zpráva=%u, poslední kódování=%u, DisplayInfo2=%u×%u)",
++                 reason ? reason : "Spojení se Sdílením obrazovky bylo přerušeno.",
++                 message, encoding,
++                 size >> 16, size & 65535);
+         return -1;
 --- a/scripts/test-session-rfb.py
 +++ b/scripts/test-session-rfb.py
 @@ -71,2 +71,5 @@

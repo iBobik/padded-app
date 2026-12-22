@@ -15,7 +15,8 @@ import urllib.parse
 import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
-BUNDLE = ROOT / ".build/padded-lab.tar"
+BUNDLE = ROOT / ".build" / ("padded-display-lab.tar" if os.environ.get("PADDED_DISPLAY_LAB") == "1"
+                            else "padded-lab.tar")
 
 
 def prepare():
@@ -135,7 +136,7 @@ def run_lab(app_id, branch):
                     raise SystemExit(f"No SSH access: {status}")
                 time.sleep(6)
         print("Bundle sent; waiting for session check", flush=True)
-        deadline = time.monotonic() + 360
+        deadline = time.monotonic() + 465
         while time.monotonic() < deadline:
             step = next((a for a in api(base + "/actions") if a["type"] == "script"), None)
             if step and step["status"]:
@@ -156,7 +157,11 @@ def run_lab(app_id, branch):
     finally:
         # A debug build can keep the VM allocated after the test has ended.
         if api(base)["status"] not in TERMINAL:
-            api(base + "/cancel", {})
+            try:
+                api(base + "/cancel", {})
+            except NotReady:
+                # HTTP 202 can acknowledge cancellation before the VM stops.
+                pass
         print(f"Codemagic: {api(base)['status']}", flush=True)
 
 

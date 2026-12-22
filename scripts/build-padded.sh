@@ -60,12 +60,18 @@ tar -xzf "$archive" -C "$work"
 patch -d "$source" -p1 < "$root/Padded/session-diagnostics.patch"
 cat "$root/Padded/session-info.patch" >> "$source/patches/libvncclient-virtual-session.patch"
 cat "$root/Padded/session-rsa-srp.patch" >> "$source/patches/libvncclient-virtual-session.patch"
+append_decoder_source() {
+  printf '%s\n' '--- /dev/null' "+++ b/src/libvncclient/$2"
+  printf '@@ -0,0 +1,%s @@\n' "$(wc -l < "$root/Padded/$1" | tr -d ' ')"
+  sed 's/^/+/' "$root/Padded/$1"
+}
 {
-  printf '%s\n' '--- /dev/null' '+++ b/src/libvncclient/padded_screen_sharing_auth.inc'
-  printf '@@ -0,0 +1,%s @@\n' "$(wc -l < "$root/Padded/ScreenSharingAuth.c" | tr -d ' ')"
-  sed 's/^/+/' "$root/Padded/ScreenSharingAuth.c"
+  append_decoder_source DisplayLimits.h DisplayLimits.h
+  append_decoder_source DisplaySelection.h padded_display_selection.h
+  append_decoder_source ScreenSharingAuth.c padded_screen_sharing_auth.inc
 } >> "$source/patches/libvncclient-virtual-session.patch"
 bash "$root/scripts/build-padded-libraries.sh" "$work" "$source"
+decoder_fingerprint "$root" > "$source/.build/session-library/decoder-inputs"
 app="$work/Padded.app"
 if "$test_run"; then app="$work/Padded Test.app"; fi
 staging="$(mktemp -d "$work/staging.XXXXXX")"
@@ -94,6 +100,8 @@ if "$release"; then
   /usr/libexec/PlistBuddy -c 'Add :LSMinimumSystemVersion string 26.0' "$contents/Info.plist"
 fi
 bridge="$source/Sources/CVNCBridge"
+cat "$root/Padded/DisplayLimits.h" "$bridge/bridge.c" > "$bridge/combined.c"
+mv "$bridge/combined.c" "$bridge/bridge.c"
 if "$test_run" && [[ ${PADDED_TEST_RAW:-0} == 1 ]]; then
   echo '#define PADDED_TEST_RAW 1' >> "$bridge/bridge.c"
 fi
@@ -105,6 +113,16 @@ int padded_vnc_read_host_key(TMVNC *, uint8_t *, int (*)(int, void *), void *);
 int padded_vnc_authenticate(TMVNC *, const uint8_t *, const char *, const char *, int);
 int padded_vnc_finish(TMVNC *, int, int);
 uint32_t padded_vnc_last_message(TMVNC *);
+uint32_t padded_vnc_last_encoding(TMVNC *);
+int padded_vnc_backlog(TMVNC *);
+int padded_vnc_display_count(TMVNC *);
+int padded_lab_three_displays(TMVNC *);
+int padded_vnc_display_pending(TMVNC *);
+uint32_t padded_vnc_selected_display(TMVNC *);
+uint32_t padded_vnc_display_points(TMVNC *);
+int padded_vnc_refresh_after_pause(TMVNC *);
+unsigned int padded_vnc_received_pixels(TMVNC *);
+int padded_vnc_display_matches(TMVNC *, int, int, int, int);
 EOF
 lib="$source/.build/session-library"
 xcrun clang -O2 -I"$bridge/include" -I"$lib/build/include" -I"$lib/source/include" \

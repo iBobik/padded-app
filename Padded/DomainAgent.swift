@@ -57,7 +57,19 @@ enum DomainAgent {
         #endif
         guard fd >= 0 else { return }
         defer { close(fd) }
-        while !Task.isCancelled, (try? ConsoleSession.domainPair()) == pair {
+        while !Task.isCancelled {
+            do {
+                guard try ConsoleSession.domainPair() == pair else { return }
+            } catch ConsoleSession.Failure.inconsistent {
+                // A concurrent virtual login can briefly change /dev/console.
+                // The old receiver is closed. Reopen only for the exact pair.
+                do {
+                    let pause = try ConsoleSession.Suspension(pair)
+                    while try !pause.confirmed(read: ConsoleSession.domainPair) {
+                        try await Task.sleep(for: .milliseconds(200))
+                    }
+                } catch { return }
+            } catch { return }
             let receiver = ClipboardReceiver()
             do { try await receiver.serve(pair) }
             catch {
