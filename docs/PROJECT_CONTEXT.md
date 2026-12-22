@@ -4,6 +4,11 @@
 
 Aktuální aplikace se jmenuje **Padded**. Vyvíjí se v `Padded/`; sestavení a spuštění: `bash scripts/build-padded.sh --run`.
 
+Na čistém checkoutu nebo po změně dekodéru spusť před `bash scripts/check-padded-offline.sh`
+nejprve `bash scripts/build-padded.sh --adhoc`. Test obrazového proudu vyžaduje
+aktuální sestavenou knihovnu. Release workflow testuje přímo svou kopii přes
+`bash scripts/check-padded-offline.sh .build/padded-release`.
+
 Uživatel vybere doménu (běžný účet macOS) a otevře její plochu ve vlastním fullscreen Space bez ručního kopírování hesla. Obraz i vstup mají patřit zvolenému účtu B a místní relace A má zůstat zachovaná. Podrobnosti o rozsahu produktu zachycuje [původní zadání](../.project/CHARTER.md).
 
 ## Proč padla klíčová rozhodnutí
