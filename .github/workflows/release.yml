@@ -16,125 +16,363 @@ concurrency:
 jobs:
   build-1:
     if: ${{ !github.event.repository.private && !github.event.deleted }}
-    uses: ./.github/workflows/build-padded.yml
+    runs-on: macos-26
+    timeout-minutes: 45
+    env: &build-env
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+    steps: &build-steps
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Record toolchain and run the offline credential check
+        run: |
+          set -euo pipefail
+          [[ "$(uname -m)" == arm64 ]]
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" && "$GITHUB_WORKFLOW_SHA" == "$GITHUB_SHA" ]]
+          xcodebuild -version
+          cmake --version
+          bash scripts/check-padded-keychain.sh - mock
+      - name: Build the release app without the project key
+        run: |
+          set -euo pipefail
+          bash scripts/build-padded.sh --release "$GITHUB_SHA"
+          bash scripts/check-padded-offline.sh .build/padded-release
+          bash scripts/check-padded-rsa-srp.sh .build/padded-release
+          mkdir release-input
+          ditto -c -k --sequesterRsrc --keepParent .build/padded-release/Padded.app release-input/Padded-stage.zip
+          bash scripts/package-padded-source.sh "$GITHUB_SHA" "release-input/Padded-$GITHUB_SHA-source.tar.gz"
+          (cd release-input && shasum -a 256 Padded-stage.zip "Padded-$GITHUB_SHA-source.tar.gz" > SHA256SUMS)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: padded-release-input
+          path: release-input/
+          overwrite: true
+          if-no-files-found: error
+          retention-days: 7
 
-  # A hosted runner allocation failure can appear as a cancelled job.
-  # Each gate inspects only its immediate predecessor, never an earlier failure.
   capacity-build-1:
     needs: build-1
-    if: always() && contains(fromJSON('["failure","cancelled"]'), needs.build-1.result)
+    # Inspect the actual hosted job even when GitHub cancels it before assignment.
+    # No retry decision is based on the parent workflow's failure status.
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
     permissions: &inspect-permissions
       actions: read
       checks: read
-    uses: ./.github/workflows/runner-capacity.yml
-    with: &inspect-inputs
-      predecessor: ${{ toJSON(needs) }}
+    outputs: &inspect-outputs
+      retry: ${{ steps.capacity.outputs.retry }}
+    steps: &inspect-steps
+      - id: capacity
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          name=${GITHUB_JOB#capacity-}
+          label=macos-26
+          case "$name" in
+            build-[1-4]|sign-[24]) ;;
+            sign-[13]) label=macos-26-intel ;;
+            *) exit 1 ;;
+          esac
+          repo="repos/$GITHUB_REPOSITORY"
+          jobs="$repo/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100"
+          record=$(gh api "$jobs" | jq -ec --arg name "$name" '
+            [.jobs[] | select(.name == $name)] | select(length == 1) | .[0]')
+          if jq -e '.conclusion == "success" or .conclusion == "skipped"' <<< "$record" >/dev/null; then
+            exit 0
+          fi
+          check=$(jq -er --arg label "$label" '
+            select(.labels == [$label] and .status == "completed" and
+              (.conclusion == "cancelled" or .conclusion == "failure") and
+              .runner_id == 0 and .runner_name == "" and .steps == []) |
+            .check_run_url | capture("/check-runs/(?<id>[0-9]+)$").id' <<< "$record")
+          gh api "$repo/check-runs/$check/annotations" | jq -e '
+            any(.[]; .annotation_level == "failure" and
+              .message == "The job was not acquired by Runner of type hosted even after multiple attempts")'
+          echo "No runner assigned to $name ($label). Allowing one more attempt." >> "$GITHUB_STEP_SUMMARY"
+          echo 'retry=true' >> "$GITHUB_OUTPUT"
 
   build-2:
     needs: capacity-build-1
     if: ${{ !cancelled() && needs.capacity-build-1.outputs.retry == 'true' }}
-    uses: ./.github/workflows/build-padded.yml
+    runs-on: macos-26
+    timeout-minutes: 45
+    env: *build-env
+    steps: *build-steps
 
   capacity-build-2:
     needs: build-2
-    if: always() && contains(fromJSON('["failure","cancelled"]'), needs.build-2.result)
+    if: always() && needs.build-2.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
     permissions: *inspect-permissions
-    uses: ./.github/workflows/runner-capacity.yml
-    with: *inspect-inputs
+    outputs: *inspect-outputs
+    steps: *inspect-steps
 
   build-3:
     needs: capacity-build-2
     if: ${{ !cancelled() && needs.capacity-build-2.outputs.retry == 'true' }}
-    uses: ./.github/workflows/build-padded.yml
+    runs-on: macos-26
+    timeout-minutes: 45
+    env: *build-env
+    steps: *build-steps
 
   capacity-build-3:
     needs: build-3
-    if: always() && contains(fromJSON('["failure","cancelled"]'), needs.build-3.result)
+    if: always() && needs.build-3.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
     permissions: *inspect-permissions
-    uses: ./.github/workflows/runner-capacity.yml
-    with: *inspect-inputs
+    outputs: *inspect-outputs
+    steps: *inspect-steps
 
   build-4:
     needs: capacity-build-3
     if: ${{ !cancelled() && needs.capacity-build-3.outputs.retry == 'true' }}
-    uses: ./.github/workflows/build-padded.yml
+    runs-on: macos-26
+    timeout-minutes: 45
+    env: *build-env
+    steps: *build-steps
 
   capacity-build-4:
     needs: build-4
-    if: always() && contains(fromJSON('["failure","cancelled"]'), needs.build-4.result)
+    if: always() && needs.build-4.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
     permissions: *inspect-permissions
-    uses: ./.github/workflows/runner-capacity.yml
-    with: *inspect-inputs
+    outputs: *inspect-outputs
+    steps: *inspect-steps
 
   build-5:
     needs: capacity-build-4
     if: ${{ !cancelled() && needs.capacity-build-4.outputs.retry == 'true' }}
-    uses: ./.github/workflows/build-padded.yml
+    runs-on: macos-26
+    timeout-minutes: 45
+    env: *build-env
+    steps: *build-steps
 
   sign-1:
     needs: [build-1, build-2, build-3, build-4, build-5]
     if: >-
       !cancelled() && (needs.build-1.result == 'success' || needs.build-2.result == 'success' ||
       needs.build-3.result == 'success' || needs.build-4.result == 'success' || needs.build-5.result == 'success')
-    uses: ./.github/workflows/sign-padded.yml
-    with:
-      intel: true
+    runs-on: macos-26-intel
+    timeout-minutes: 15
+    environment: release
+    permissions:
+      contents: read
+    outputs:
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+    steps: &sign-steps
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: padded-release-input
+          path: release-input
+      - name: Verify the build artifact before accessing the signing key
+        run: |
+          set -euo pipefail
+          (cd release-input && shasum -a 256 --check SHA256SUMS)
+          ditto -x -k release-input/Padded-stage.zip staged
+          app=staged/Padded.app
+          plist="$app/Contents/Info.plist"
+          [[ "$(/usr/libexec/PlistBuddy -c 'Print :PaddedSourceCommit' "$plist")" == "$GITHUB_SHA" ]]
+          [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")" == cz.poboril.padded ]]
+          codesign --verify --deep --strict "$app"
+          [[ "$(xcrun lipo -archs "$app/Contents/MacOS/Padded")" == arm64 ]]
+          [[ "$(xcrun lipo -archs "$app/Contents/Frameworks/libvncclient-session.dylib")" == arm64 ]]
+      - name: Prepare and test the project signing identity
+        id: signing
+        timeout-minutes: 2
+        env:
+          PADDED_CODESIGN_IDENTITY: ${{ vars.PADDED_CODESIGN_IDENTITY }}
+          CERTIFICATE_P12_BASE64: ${{ secrets.PADDED_CERTIFICATE_P12_BASE64 }}
+          CERTIFICATE_PASSWORD: ${{ secrets.PADDED_CERTIFICATE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${PADDED_CODESIGN_IDENTITY:?}" "${CERTIFICATE_P12_BASE64:?}" "${CERTIFICATE_PASSWORD:?}"
+          signing="$(mktemp -d "$RUNNER_TEMP/padded-signing.XXXXXX")"
+          keychain="$signing/release.keychain-db"
+          certificate="$signing/codesign.pem"
+          p12="$signing/certificate.p12"
+          trap 'rm -f "$p12"' EXIT
+
+          log() {
+            printf '[%s] %s\n' "$(date -u '+%H:%M:%SZ')" "$1"
+          }
+
+          log 'Creating and unlocking the temporary keychain'
+          password="$(openssl rand -hex 32)"
+          echo "::add-mask::$password"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          log 'Importing the signing identity'
+          printf '%s' "$CERTIFICATE_P12_BASE64" | base64 -D > "$p12"
+          security import "$p12" -k "$keychain" -P "$CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          rm "$p12"
+          unset CERTIFICATE_P12_BASE64 CERTIFICATE_PASSWORD
+          log 'Setting key access for codesign'
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" >/dev/null
+          unset password
+          security list-keychains -d user -s "$keychain" /Library/Keychains/System.keychain
+          security list-keychains -d user
+          security find-certificate -a -c "$PADDED_CODESIGN_IDENTITY" -p "$keychain" > "$certificate"
+          if [[ "$(grep -c '^-----BEGIN CERTIFICATE-----$' "$certificate")" != 1 ]]; then
+            echo 'The PKCS#12 must contain one certificate matching PADDED_CODESIGN_IDENTITY.' >&2
+            exit 1
+          fi
+          # The VM discards the temporary keychain and trust settings when the job ends.
+          log 'Trusting the public certificate for code signing on the runner'
+          sudo -n security add-trusted-cert -d -r trustRoot -p codeSign \
+            -k /Library/Keychains/System.keychain "$certificate"
+
+          log 'Checking valid code-signing identities'
+          identities="$(security find-identity -v -p codesigning "$keychain")"
+          printf '%s\n' "$identities"
+          fingerprint="$(awk -F '"' -v identity="$PADDED_CODESIGN_IDENTITY" '
+            $2 == identity {
+              sub(/^[[:space:]]*[0-9]+\)[[:space:]]*/, "", $1)
+              sub(/[[:space:]]+$/, "", $1)
+              print $1
+            }
+          ' <<< "$identities")"
+          if [[ ! "$fingerprint" =~ ^[[:xdigit:]]{40}$ ]]; then
+            echo 'Expected exactly one valid identity matching PADDED_CODESIGN_IDENTITY.' >&2
+            exit 1
+          fi
+
+          log 'Testing codesign with the imported private key'
+          probe="$signing/probe"
+          printf 'int main(void) { return 0; }\n' | xcrun clang -arch arm64 -x c - -o "$probe"
+          codesign --force --timestamp=none --keychain "$keychain" --sign "$fingerprint" "$probe"
+          codesign --verify --strict --test-requirement "=certificate leaf = H\"$fingerprint\"" "$probe"
+          log 'Test signature verified'
+          printf 'directory=%s\nfingerprint=%s\n' "$signing" "$fingerprint" >> "$GITHUB_OUTPUT"
+
+      - name: Sign with the project certificate and verify the final ZIP
+        timeout-minutes: 3
+        env:
+          SIGNING_DIR: ${{ steps.signing.outputs.directory }}
+          SIGNING_FINGERPRINT: ${{ steps.signing.outputs.fingerprint }}
+        run: |
+          set -euo pipefail
+          signing="$SIGNING_DIR"
+          keychain="$signing/release.keychain-db"
+          fingerprint="$SIGNING_FINGERPRINT"
+          app=staged/Padded.app
+          requirement="identifier \"cz.poboril.padded\" and certificate leaf = H\"$fingerprint\""
+          codesign --force --timestamp=none --keychain "$keychain" --sign "$fingerprint" \
+            "$app/Contents/Frameworks/libvncclient-session.dylib"
+          codesign --force --timestamp=none --keychain "$keychain" --sign "$fingerprint" \
+            --requirements "=designated => $requirement" "$app"
+          mkdir -p release
+          archive="release/Padded-$GITHUB_SHA-arm64.zip"
+          ditto -c -k --sequesterRsrc --keepParent "$app" "$archive"
+          ditto -x -k "$archive" "$signing/unpacked"
+          codesign --verify --deep --strict "$signing/unpacked/Padded.app"
+          codesign --verify --test-requirement "=$requirement" "$signing/unpacked/Padded.app"
+          for notice in LICENSE THIRD_PARTY_NOTICES.md Agent-Desktop-Notices.md \
+                        TerminalMac-MIT.txt LibVNCServer-COPYING.txt OpenSSL-LICENSE.txt; do
+            test -s "$signing/unpacked/Padded.app/Contents/Resources/Licenses/$notice"
+          done
+          cp "release-input/Padded-$GITHUB_SHA-source.tar.gz" release/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: upload
+        with:
+          name: padded-release
+          path: |
+            release/Padded-${{ github.sha }}-arm64.zip
+            release/Padded-${{ github.sha }}-source.tar.gz
+          overwrite: true
+          if-no-files-found: error
+          retention-days: 7
 
   capacity-sign-1:
     needs: sign-1
-    if: always() && contains(fromJSON('["failure","cancelled"]'), needs.sign-1.result)
+    if: always() && needs.sign-1.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
     permissions: *inspect-permissions
-    uses: ./.github/workflows/runner-capacity.yml
-    with: *inspect-inputs
+    outputs: *inspect-outputs
+    steps: *inspect-steps
 
   sign-2:
     needs: capacity-sign-1
     if: ${{ !cancelled() && needs.capacity-sign-1.outputs.retry == 'true' }}
-    uses: ./.github/workflows/sign-padded.yml
-    with:
-      intel: false
+    runs-on: macos-26
+    timeout-minutes: 15
+    environment: release
+    permissions:
+      contents: read
+    outputs:
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+    steps: *sign-steps
 
   capacity-sign-2:
     needs: sign-2
-    if: always() && contains(fromJSON('["failure","cancelled"]'), needs.sign-2.result)
+    if: always() && needs.sign-2.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
     permissions: *inspect-permissions
-    uses: ./.github/workflows/runner-capacity.yml
-    with: *inspect-inputs
+    outputs: *inspect-outputs
+    steps: *inspect-steps
 
   sign-3:
     needs: capacity-sign-2
     if: ${{ !cancelled() && needs.capacity-sign-2.outputs.retry == 'true' }}
-    uses: ./.github/workflows/sign-padded.yml
-    with:
-      intel: true
+    runs-on: macos-26-intel
+    timeout-minutes: 15
+    environment: release
+    permissions:
+      contents: read
+    outputs:
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+    steps: *sign-steps
 
   capacity-sign-3:
     needs: sign-3
-    if: always() && contains(fromJSON('["failure","cancelled"]'), needs.sign-3.result)
+    if: always() && needs.sign-3.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
     permissions: *inspect-permissions
-    uses: ./.github/workflows/runner-capacity.yml
-    with: *inspect-inputs
+    outputs: *inspect-outputs
+    steps: *inspect-steps
 
   sign-4:
     needs: capacity-sign-3
     if: ${{ !cancelled() && needs.capacity-sign-3.outputs.retry == 'true' }}
-    uses: ./.github/workflows/sign-padded.yml
-    with:
-      intel: false
+    runs-on: macos-26
+    timeout-minutes: 15
+    environment: release
+    permissions:
+      contents: read
+    outputs:
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+    steps: *sign-steps
 
   capacity-sign-4:
     needs: sign-4
-    if: always() && contains(fromJSON('["failure","cancelled"]'), needs.sign-4.result)
+    if: always() && needs.sign-4.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
     permissions: *inspect-permissions
-    uses: ./.github/workflows/runner-capacity.yml
-    with: *inspect-inputs
+    outputs: *inspect-outputs
+    steps: *inspect-steps
 
   sign-5:
     needs: capacity-sign-4
     if: ${{ !cancelled() && needs.capacity-sign-4.outputs.retry == 'true' }}
-    uses: ./.github/workflows/sign-padded.yml
-    with:
-      intel: true
+    runs-on: macos-26-intel
+    timeout-minutes: 15
+    environment: release
+    permissions:
+      contents: read
+    outputs:
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+    steps: *sign-steps
 
   # Keep the attestation identity in release.yml and bind it to the signing job's upload.
   attest:

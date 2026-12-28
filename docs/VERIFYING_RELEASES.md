@@ -7,10 +7,10 @@ its session library with the project's self-signed certificate. The workflow
 attests both the **final ZIP** and the **complete corresponding source**
 archive, `Padded-<commit>-source.tar.gz`.
 
-The release allows up to five [build attempts](../.github/workflows/build-padded.yml)
-on `macos-26` and five [signing attempts](../.github/workflows/sign-padded.yml)
+The release allows up to five build attempts
+on `macos-26` and five signing attempts
 alternating between `macos-26-intel` and `macos-26`, starting with Intel.
-Signing retries reuse the completed build. Each [retry check](../.github/workflows/runner-capacity.yml)
+Signing retries reuse the completed build. Each retry check
 requires GitHub's hosted runner acquisition failure annotation for the preceding
 job in the current run attempt, with no runner assigned and no steps started.
 A build or signing error, manual cancellation or missing evidence blocks the retry.
