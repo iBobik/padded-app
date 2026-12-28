@@ -1,0 +1,45 @@
+name: Build Padded
+
+on: workflow_call
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: ${{ !github.event.repository.private && !github.event.deleted }}
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Record toolchain and run the offline credential check
+        run: |
+          set -euo pipefail
+          [[ "$(uname -m)" == arm64 ]]
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" && "$GITHUB_WORKFLOW_SHA" == "$GITHUB_SHA" ]]
+          xcodebuild -version
+          cmake --version
+          bash scripts/check-padded-keychain.sh - mock
+      - name: Build the release app without the project key
+        run: |
+          set -euo pipefail
+          bash scripts/build-padded.sh --release "$GITHUB_SHA"
+          bash scripts/check-padded-offline.sh .build/padded-release
+          bash scripts/check-padded-rsa-srp.sh .build/padded-release
+          mkdir release-input
+          ditto -c -k --sequesterRsrc --keepParent .build/padded-release/Padded.app release-input/Padded-stage.zip
+          bash scripts/package-padded-source.sh "$GITHUB_SHA" "release-input/Padded-$GITHUB_SHA-source.tar.gz"
+          (cd release-input && shasum -a 256 Padded-stage.zip "Padded-$GITHUB_SHA-source.tar.gz" > SHA256SUMS)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: padded-release-input
+          path: release-input/
+          overwrite: true
+          if-no-files-found: error
+          retention-days: 7

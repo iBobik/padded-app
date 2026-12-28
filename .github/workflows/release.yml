@@ -14,107 +14,154 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
+  build-1:
     if: ${{ !github.event.repository.private && !github.event.deleted }}
-    runs-on: macos-26
-    timeout-minutes: 45
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
-      HOMEBREW_NO_AUTO_UPDATE: '1'
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
-      - name: Record toolchain and run the offline credential check
-        run: |
-          set -euo pipefail
-          [[ "$(uname -m)" == arm64 ]]
-          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" && "$GITHUB_WORKFLOW_SHA" == "$GITHUB_SHA" ]]
-          xcodebuild -version
-          cmake --version
-          bash scripts/check-padded-keychain.sh - mock
-      - name: Build the release app without the project key
-        run: |
-          set -euo pipefail
-          bash scripts/build-padded.sh --release "$GITHUB_SHA"
-          bash scripts/check-padded-offline.sh .build/padded-release
-          bash scripts/check-padded-rsa-srp.sh .build/padded-release
-          mkdir release-input
-          ditto -c -k --sequesterRsrc --keepParent .build/padded-release/Padded.app release-input/Padded-stage.zip
-          bash scripts/package-padded-source.sh "$GITHUB_SHA" "release-input/Padded-$GITHUB_SHA-source.tar.gz"
-          (cd release-input && shasum -a 256 Padded-stage.zip "Padded-$GITHUB_SHA-source.tar.gz" > SHA256SUMS)
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: padded-release-input
-          path: release-input/
-          overwrite: true
-          if-no-files-found: error
-          retention-days: 7
+    uses: ./.github/workflows/build-padded.yml
 
-  sign-intel:
-    needs: build
+  # A hosted runner allocation failure can appear as a cancelled job.
+  # Each gate inspects only its immediate predecessor, never an earlier failure.
+  capacity-build-1:
+    needs: build-1
+    if: always() && contains(fromJSON('["failure","cancelled"]'), needs.build-1.result)
+    permissions: &inspect-permissions
+      actions: read
+      checks: read
+    uses: ./.github/workflows/runner-capacity.yml
+    with: &inspect-inputs
+      predecessor: ${{ toJSON(needs) }}
+
+  build-2:
+    needs: capacity-build-1
+    if: ${{ !cancelled() && needs.capacity-build-1.outputs.retry == 'true' }}
+    uses: ./.github/workflows/build-padded.yml
+
+  capacity-build-2:
+    needs: build-2
+    if: always() && contains(fromJSON('["failure","cancelled"]'), needs.build-2.result)
+    permissions: *inspect-permissions
+    uses: ./.github/workflows/runner-capacity.yml
+    with: *inspect-inputs
+
+  build-3:
+    needs: capacity-build-2
+    if: ${{ !cancelled() && needs.capacity-build-2.outputs.retry == 'true' }}
+    uses: ./.github/workflows/build-padded.yml
+
+  capacity-build-3:
+    needs: build-3
+    if: always() && contains(fromJSON('["failure","cancelled"]'), needs.build-3.result)
+    permissions: *inspect-permissions
+    uses: ./.github/workflows/runner-capacity.yml
+    with: *inspect-inputs
+
+  build-4:
+    needs: capacity-build-3
+    if: ${{ !cancelled() && needs.capacity-build-3.outputs.retry == 'true' }}
+    uses: ./.github/workflows/build-padded.yml
+
+  capacity-build-4:
+    needs: build-4
+    if: always() && contains(fromJSON('["failure","cancelled"]'), needs.build-4.result)
+    permissions: *inspect-permissions
+    uses: ./.github/workflows/runner-capacity.yml
+    with: *inspect-inputs
+
+  build-5:
+    needs: capacity-build-4
+    if: ${{ !cancelled() && needs.capacity-build-4.outputs.retry == 'true' }}
+    uses: ./.github/workflows/build-padded.yml
+
+  sign-1:
+    needs: [build-1, build-2, build-3, build-4, build-5]
+    if: >-
+      !cancelled() && (needs.build-1.result == 'success' || needs.build-2.result == 'success' ||
+      needs.build-3.result == 'success' || needs.build-4.result == 'success' || needs.build-5.result == 'success')
     uses: ./.github/workflows/sign-padded.yml
     with:
       intel: true
 
-  check-capacity:
-    needs: [build, sign-intel]
-    # GitHub reports an unassigned hosted job as cancelled, not necessarily failed.
-    if: >-
-      always() && needs.build.result == 'success' &&
-      contains(fromJSON('["failure","cancelled"]'), needs.sign-intel.result)
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    permissions:
-      actions: read
-      checks: read
-    outputs:
-      retry: ${{ steps.capacity.outputs.retry }}
-    steps:
-      - id: capacity
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          repo="repos/$GITHUB_REPOSITORY"
-          jobs="$repo/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs"
-          check=$(gh api "$jobs" | jq -er '
-            [.jobs[] | select((.name | endswith(" / codesign")) and
-              .labels == ["macos-26-intel"] and .status == "completed" and
-              (.conclusion == "cancelled" or .conclusion == "failure") and
-              .runner_id == 0 and .runner_name == "" and .steps == [])]
-            | select(length == 1) | .[0].check_run_url | capture("/check-runs/(?<id>[0-9]+)$").id')
-          gh api "$repo/check-runs/$check/annotations" | jq -e '
-            any(.[]; .annotation_level == "failure" and
-              .message == "The job was not acquired by Runner of type hosted even after multiple attempts")'
-          echo 'retry=true' >> "$GITHUB_OUTPUT"
+  capacity-sign-1:
+    needs: sign-1
+    if: always() && contains(fromJSON('["failure","cancelled"]'), needs.sign-1.result)
+    permissions: *inspect-permissions
+    uses: ./.github/workflows/runner-capacity.yml
+    with: *inspect-inputs
 
-  sign-arm:
-    needs: check-capacity
-    if: ${{ !cancelled() && needs.check-capacity.outputs.retry == 'true' }}
+  sign-2:
+    needs: capacity-sign-1
+    if: ${{ !cancelled() && needs.capacity-sign-1.outputs.retry == 'true' }}
     uses: ./.github/workflows/sign-padded.yml
     with:
       intel: false
 
+  capacity-sign-2:
+    needs: sign-2
+    if: always() && contains(fromJSON('["failure","cancelled"]'), needs.sign-2.result)
+    permissions: *inspect-permissions
+    uses: ./.github/workflows/runner-capacity.yml
+    with: *inspect-inputs
+
+  sign-3:
+    needs: capacity-sign-2
+    if: ${{ !cancelled() && needs.capacity-sign-2.outputs.retry == 'true' }}
+    uses: ./.github/workflows/sign-padded.yml
+    with:
+      intel: true
+
+  capacity-sign-3:
+    needs: sign-3
+    if: always() && contains(fromJSON('["failure","cancelled"]'), needs.sign-3.result)
+    permissions: *inspect-permissions
+    uses: ./.github/workflows/runner-capacity.yml
+    with: *inspect-inputs
+
+  sign-4:
+    needs: capacity-sign-3
+    if: ${{ !cancelled() && needs.capacity-sign-3.outputs.retry == 'true' }}
+    uses: ./.github/workflows/sign-padded.yml
+    with:
+      intel: false
+
+  capacity-sign-4:
+    needs: sign-4
+    if: always() && contains(fromJSON('["failure","cancelled"]'), needs.sign-4.result)
+    permissions: *inspect-permissions
+    uses: ./.github/workflows/runner-capacity.yml
+    with: *inspect-inputs
+
+  sign-5:
+    needs: capacity-sign-4
+    if: ${{ !cancelled() && needs.capacity-sign-4.outputs.retry == 'true' }}
+    uses: ./.github/workflows/sign-padded.yml
+    with:
+      intel: true
+
   # Keep the attestation identity in release.yml and bind it to the signing job's upload.
   attest:
-    needs: [sign-intel, sign-arm]
+    needs: [sign-1, sign-2, sign-3, sign-4, sign-5]
     if: >-
       !cancelled() &&
-      ((needs.sign-intel.result == 'success' && needs.sign-intel.outputs.artifact != '') ||
-       (needs.sign-arm.result == 'success' && needs.sign-arm.outputs.artifact != ''))
+      (needs.sign-1.result == 'success' || needs.sign-2.result == 'success' ||
+       needs.sign-3.result == 'success' || needs.sign-4.result == 'success' || needs.sign-5.result == 'success')
     runs-on: ubuntu-latest
     permissions:
       contents: read
       id-token: write
       attestations: write
     outputs:
-      artifact: ${{ needs.sign-arm.result == 'success' && needs.sign-arm.outputs.artifact || needs.sign-intel.outputs.artifact }}
+      artifact: ${{ steps.signed.outputs.artifact }}
     steps:
+      - id: signed
+        env:
+          SIGNERS: ${{ toJSON(needs) }}
+        run: |
+          set -euo pipefail
+          artifact=$(jq -er '[.[] | select(.result == "success")] | select(length == 1)
+            | .[0].outputs.artifact | select(test("^[0-9]+$"))' <<< "$SIGNERS")
+          echo "artifact=$artifact" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          artifact-ids: ${{ needs.sign-arm.result == 'success' && needs.sign-arm.outputs.artifact || needs.sign-intel.outputs.artifact }}
+          artifact-ids: ${{ steps.signed.outputs.artifact }}
           merge-multiple: true
           path: release
       - name: Attest the final ZIP and corresponding source

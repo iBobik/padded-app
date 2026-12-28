@@ -1,0 +1,51 @@
+name: Verify runner availability
+
+on:
+  workflow_call:
+    inputs:
+      predecessor:
+        type: string
+        required: true
+    outputs:
+      retry:
+        value: ${{ jobs.inspect.outputs.retry }}
+
+permissions:
+  actions: read
+  checks: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      retry: ${{ steps.capacity.outputs.retry }}
+    steps:
+      - id: capacity
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREDECESSOR: ${{ inputs.predecessor }}
+        run: |
+          set -euo pipefail
+          job=$(jq -er 'to_entries | select(length == 1) | .[0] |
+            select(.value.result == "cancelled" or .value.result == "failure") | .key' <<< "$PREDECESSOR")
+          label=macos-26
+          case "$job" in
+            build-[1-4]) name="$job / build" ;;
+            sign-[13]) name="$job / codesign"; label=macos-26-intel ;;
+            sign-[24]) name="$job / codesign" ;;
+            *) exit 1 ;;
+          esac
+          repo="repos/$GITHUB_REPOSITORY"
+          jobs="$repo/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100"
+          check=$(gh api "$jobs" | jq -er --arg name "$name" --arg label "$label" '
+            [.jobs[] | select(.name == $name)] | select(length == 1) | .[0] |
+            select(.labels == [$label] and .status == "completed" and
+              (.conclusion == "cancelled" or .conclusion == "failure") and
+              .runner_id == 0 and .runner_name == "" and .steps == []) |
+            .check_run_url | capture("/check-runs/(?<id>[0-9]+)$").id')
+          gh api "$repo/check-runs/$check/annotations" | jq -e '
+            any(.[]; .annotation_level == "failure" and
+              .message == "The job was not acquired by Runner of type hosted even after multiple attempts")'
+          echo "No runner assigned to $name ($label). Allowing one more attempt." >> "$GITHUB_STEP_SUMMARY"
+          echo 'retry=true' >> "$GITHUB_OUTPUT"

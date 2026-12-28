@@ -7,12 +7,15 @@ its session library with the project's self-signed certificate. The workflow
 attests both the **final ZIP** and the **complete corresponding source**
 archive, `Padded-<commit>-source.tar.gz`.
 
-The [signing workflow](../.github/workflows/sign-padded.yml) first requests
-`macos-26-intel`. A single `macos-26` fallback is allowed only if GitHub
-reports a hosted runner acquisition failure for the current attempt, with
-no runner assigned and no steps started. A signing error, manual cancellation
-or missing evidence blocks the retry. Check the `publish` job for the release
-outcome: the original Intel job may still be marked unsuccessful after recovery.
+The release allows up to five [build attempts](../.github/workflows/build-padded.yml)
+on `macos-26` and five [signing attempts](../.github/workflows/sign-padded.yml)
+alternating between `macos-26-intel` and `macos-26`, starting with Intel.
+Signing retries reuse the completed build. Each [retry check](../.github/workflows/runner-capacity.yml)
+requires GitHub's hosted runner acquisition failure annotation for the preceding
+job in the current run attempt, with no runner assigned and no steps started.
+A build or signing error, manual cancellation or missing evidence blocks the retry.
+Check the `publish` job for the release
+outcome: earlier jobs may still be marked unsuccessful after recovery.
 The parent workflow attests and publishes the same signed artifact by ID.
 
 The full source commit SHA is the version. The `build-<SHA>` Git tag is

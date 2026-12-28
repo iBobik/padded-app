@@ -11,6 +11,13 @@ url="$release_url/$archive"
 scratch="$(mktemp -d "$RUNNER_TEMP/padded-publish.XXXXXX")"
 trap 'rm -rf "$scratch"' EXIT
 
+report() {
+  echo "$1"
+  if [[ -n ${GITHUB_STEP_SUMMARY:-} ]]; then
+    printf '### Padded %s\n\n%s\n' "$commit" "$1" >> "$GITHUB_STEP_SUMMARY"
+  fi
+}
+
 if [[ "$GITHUB_REF" != refs/heads/master || ! "$commit" =~ ^[0-9a-f]{40}$ ||
       "$(git rev-parse HEAD)" != "$commit" ]]; then
   echo 'Publication requires a checkout of the commit that triggered the master build.' >&2
@@ -107,11 +114,11 @@ ruby -c "$scratch/padded.rb"
 git fetch --no-tags origin "$GITHUB_REF"
 git switch --detach FETCH_HEAD
 if cmp -s "$cask" "$scratch/padded.rb"; then
-  echo "Homebrew already points to $tag."
+  report "Homebrew already points to $tag."
   exit 0
 fi
 if [[ "$(git rev-parse HEAD)" != "$commit" ]]; then
-  echo 'Master advanced during the build. The release is published; its cask was not changed.'
+  report 'Master advanced during the build. The release is published; its cask was not changed.'
   exit 0
 fi
 
@@ -128,5 +135,7 @@ if ! push_release_ref "HEAD:$GITHUB_REF"; then
     echo 'The publishing token must be allowed to update master directly.' >&2
     exit 1
   fi
-  echo 'Master advanced before the cask could be updated.'
+  report 'Master advanced before the cask could be updated.'
+else
+  report "Published $tag and updated the Homebrew cask."
 fi
