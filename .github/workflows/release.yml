@@ -54,7 +54,8 @@ jobs:
 
   sign:
     needs: build
-    runs-on: macos-26
+    # Signing verifies the ARM binaries without running them. Use a separate runner pool.
+    runs-on: macos-26-intel
     timeout-minutes: 15
     environment: release
     permissions:
@@ -141,7 +142,7 @@ jobs:
 
           log 'Testing codesign with the imported private key'
           probe="$signing/probe"
-          printf 'int main(void) { return 0; }\n' | xcrun clang -x c - -o "$probe"
+          printf 'int main(void) { return 0; }\n' | xcrun clang -arch arm64 -x c - -o "$probe"
           codesign --force --timestamp=none --keychain "$keychain" --sign "$fingerprint" "$probe"
           codesign --verify --strict --test-requirement "=certificate leaf = H\"$fingerprint\"" "$probe"
           log 'Test signature verified'
