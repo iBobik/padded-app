@@ -7,6 +7,14 @@ its session library with the project's self-signed certificate. The workflow
 attests both the **final ZIP** and the **complete corresponding source**
 archive, `Padded-<commit>-source.tar.gz`.
 
+The [signing workflow](../.github/workflows/sign-padded.yml) first requests
+`macos-26-intel`. A single `macos-26` fallback is allowed only if GitHub
+reports a hosted runner acquisition failure for the current attempt, with
+no runner assigned and no steps started. A signing error, manual cancellation
+or missing evidence blocks the retry. Check the `publish` job for the release
+outcome: the original Intel job may still be marked unsuccessful after recovery.
+The parent workflow attests and publishes the same signed artifact by ID.
+
 The full source commit SHA is the version. The `build-<SHA>` Git tag is
 created during publication to host the release; it does not trigger the build.
 Before updating the Homebrew cask, the workflow downloads and verifies the ZIP
